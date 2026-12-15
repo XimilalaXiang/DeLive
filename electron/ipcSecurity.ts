@@ -1,4 +1,5 @@
-import { app, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { app, type BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from 'electron'
+import { validateIpcArgs } from '../shared/ipcArgumentValidation'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -35,6 +36,46 @@ export function assertTrustedSender(event: IpcMainInvokeEvent, channel: string):
     console.warn(`[IPC Security] Blocked untrusted call to '${channel}' from webContents id=${event.sender.id}`)
     throw new Error(`IPC channel '${channel}' rejected: untrusted sender`)
   }
+}
+
+/**
+ * Central guard around Electron's ipcMain. Every handle/on registration
+ * automatically checks the sender and validates known argument shapes, so a
+ * forgetful handler can no longer bypass IPC security.
+ */
+export function createTrustedIpcMain(rawIpcMain: IpcMain): IpcMain {
+  return new Proxy(rawIpcMain, {
+    get(target, property, receiver) {
+      if (property === 'handle') {
+        return (channel: string, listener: (...args: any[]) => unknown) => {
+          target.handle(channel, (event, ...args) => {
+            assertTrustedSender(event, channel)
+            validateIpcArgs(channel, args)
+            return listener(event, ...args)
+          })
+        }
+      }
+      if (property === 'on') {
+        return (channel: string, listener: (...args: any[]) => void) => {
+          target.on(channel, (event, ...args) => {
+            if (!isTrustedSender(event)) {
+              console.warn(`[IPC Security] Blocked untrusted event on '${channel}'`)
+              return
+            }
+            try {
+              validateIpcArgs(channel, args)
+            } catch (error) {
+              console.warn(`[IPC Security] Rejected invalid args on '${channel}':`, error)
+              return
+            }
+            listener(event, ...args)
+          })
+        }
+      }
+      const value = Reflect.get(target, property, receiver)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
 }
 
 const SAFE_PATH_ROOTS: string[] = []

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, session, Tray, globalShortcut } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain as electronIpcMain, session, Tray, globalShortcut } from 'electron'
 import { registerAppIpc } from './appIpc'
 import { setupAutoUpdater } from './autoUpdater'
 import { registerCaptionIpc } from './captionIpc'
@@ -11,7 +11,7 @@ import { registerAppShortcuts } from './shortcuts'
 import { createAppTray, findIconPath, rebuildTrayMenu } from './tray'
 import { registerUpdaterIpc } from './updaterIpc'
 import { installLogInterceptor, registerDiagnosticsIpc } from './diagnosticsIpc'
-import { assertTrustedSender, registerTrustedWindow } from './ipcSecurity'
+import { assertTrustedSender, createTrustedIpcMain, registerTrustedWindow } from './ipcSecurity'
 import { registerSafeStorageIpc } from './safeStorageIpc'
 import { startVolcProxyServer, getProxyPort } from './volcProxy'
 import { registerApiIpc } from './apiIpc'
@@ -20,6 +20,8 @@ import { registerCloudBackupIpc } from './cloudBackup/cloudBackupIpc'
 import { refreshElectronLang, getElectronStrings } from './i18n'
 
 installLogInterceptor()
+
+const ipcMain = createTrustedIpcMain(electronIpcMain)
 
 process.on('uncaughtException', (error) => {
   console.error('[Main] uncaughtException:', error)
@@ -167,7 +169,7 @@ if (!gotTheLock) {
     try {
       const { server: httpServer, port: proxyPort } = await startVolcProxyServer()
       console.log(`[Main] 代理服务器运行在端口: ${proxyPort}`)
-      attachApiServer({ server: httpServer })
+      attachApiServer({ server: httpServer, ipcMain })
     } catch (error) {
       // Still open the window: without it the app looks like it never started.
       // Providers that need the proxy will report connection errors instead.

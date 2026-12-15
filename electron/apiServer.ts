@@ -1,6 +1,6 @@
 import type { Server, IncomingMessage, ServerResponse } from 'http'
 import { timingSafeEqual } from 'crypto'
-import { app, ipcMain } from 'electron'
+import { app, type IpcMain } from 'electron'
 import { WebSocketServer } from 'ws'
 import { isLoopbackHostHeader } from '../shared/localApiGuard'
 import { isTrustedSender } from './ipcSecurity'
@@ -17,6 +17,7 @@ import { addLiveClient, removeLiveClient, getLiveClients } from './apiBroadcast'
 
 interface ApiServerOptions {
   server: Server
+  ipcMain: IpcMain
 }
 
 interface OpenApiRuntimeConfig {
@@ -93,7 +94,7 @@ function checkAuth(req: IncomingMessage, res: ServerResponse): boolean {
   return true
 }
 
-export function attachApiServer({ server }: ApiServerOptions): void {
+export function attachApiServer({ server, ipcMain }: ApiServerOptions): void {
   ipcMain.on('api-update-open-api-config', (event, config: { enabled: boolean; token: string }) => {
     if (!isTrustedSender(event)) return
     updateOpenApiConfig(config)
