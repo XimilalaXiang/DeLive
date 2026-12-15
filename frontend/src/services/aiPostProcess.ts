@@ -373,7 +373,7 @@ async function prepareLongContextSession(
   const summaries: string[] = []
   for (let index = 0; index < chunks.length; index += 1) {
     const summary = await requestChatText(config, baseUrl, model, [
-      { role: 'system', content: buildChunkSummarySystemPrompt(promptLanguage) },
+      { role: 'system', content: buildChunkSummarySystemPrompt(promptLanguage, config.glossary) },
       {
         role: 'user',
         content: buildChunkSummaryUserPrompt(session.title, chunks[index], index + 1, chunks.length, promptLanguage),
@@ -416,7 +416,7 @@ export async function generateSessionBriefing(
     config,
     baseUrl,
     model,
-    buildStructuredBriefingMessages(promptSession, promptLanguage, config.preferCorrectedText),
+    buildStructuredBriefingMessages(promptSession, promptLanguage, config.preferCorrectedText, config.glossary),
   )
   const postProcess = parseAiBriefingResponse(content, model)
 
@@ -463,7 +463,7 @@ export async function askQuestionForSession(
       model,
       temperature: 0.2,
       messages: [
-        { role: 'system', content: buildAskSystemPrompt(promptLanguage) },
+        { role: 'system', content: buildAskSystemPrompt(promptLanguage, config.glossary) },
         {
           role: 'user',
           content: buildAskUserPrompt({
@@ -530,7 +530,7 @@ export async function askQuestionForSessionStreaming(
       temperature: 0.2,
       stream: true,
       messages: [
-        { role: 'system', content: buildAskSystemPrompt(promptLanguage) },
+        { role: 'system', content: buildAskSystemPrompt(promptLanguage, config.glossary) },
         {
           role: 'user',
           content: buildAskUserPrompt({
@@ -627,7 +627,7 @@ export async function generateSessionMindMap(
 
   const promptSession = await prepareLongContextSession(session, config, baseUrl, model, promptLanguage)
   const content = await requestChatText(config, baseUrl, model, [
-    { role: 'system', content: buildMindMapSystemPrompt(promptLanguage) },
+    { role: 'system', content: buildMindMapSystemPrompt(promptLanguage, config.glossary) },
     { role: 'user', content: buildMindMapUserPrompt(promptSession, promptLanguage, config.preferCorrectedText) },
   ])
   const mindMap = parseSessionMindMapResponse(content, model)

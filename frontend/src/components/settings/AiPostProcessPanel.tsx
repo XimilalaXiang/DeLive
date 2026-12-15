@@ -206,6 +206,25 @@ export function AiPostProcessPanel({
         )}
       </section>
 
+
+      {/* Glossary */}
+      <section className="workspace-panel-muted p-4 space-y-3">
+        <label className="text-sm font-medium leading-none flex items-center gap-2">
+          <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />
+          {pick('术语表', 'Glossary', '용어집')}
+        </label>
+        <textarea
+          value={cfg.glossary || ''}
+          onChange={(e) => updateAiPostProcessConfig({ glossary: e.target.value })}
+          placeholder={pick('术语、人名、项目名与其固定译法，每行一个', 'Terms, names, projects and preferred spellings, one per line', '용어, 이름, 프로젝트와 선호 표기, 한 줄에 하나씩')}
+          rows={4}
+          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        />
+        <p className="text-xs text-muted-foreground">
+          {pick('会注入 AI 摘要、问答、思维导图与纠错提示词，优先使用这些术语和拼写。', 'Injected into AI briefing, chat, mind map and correction prompts so these terms and spellings are preferred.', 'AI 요약, 대화, 마인드맵, 교정 프롬프트에 주입되어 해당 용어와 표기를 우선 사용합니다.')}
+        </p>
+      </section>
+
       {/* Model list */}
       {(cfg.availableModels?.length ?? 0) > 0 && (
         <section className="workspace-panel-muted p-4 space-y-3">

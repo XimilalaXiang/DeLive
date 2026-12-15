@@ -7,6 +7,7 @@ import type {
 import { resolveModelForFeature } from './aiPostProcess'
 import { throwUserError, userErrorMessage } from '../utils/userErrors'
 import { fetchWithTimeout } from '../utils/fetchWithTimeout'
+import { appendGlossary } from './aiPrompts'
 
 const DEFAULT_AI_BASE_URL = 'http://127.0.0.1:11434/v1'
 const DEFAULT_PROMPT_LANGUAGE: NonNullable<AiPostProcessConfig['promptLanguage']> = 'zh'
@@ -31,9 +32,9 @@ type PromptLang = NonNullable<AiPostProcessConfig['promptLanguage']>
 
 // --------------- Prompt builders ---------------
 
-function buildDetectSystemPrompt(lang: PromptLang): string {
+function buildDetectSystemPrompt(lang: PromptLang, glossary?: string): string {
   if (lang === 'ko') {
-    return [
+    return appendGlossary([
       '너는 음성 인식 오류 검출기다.',
       '사용자가 ASR(자동 음성 인식) 시스템이 만든 전사 텍스트를 준다.',
       '명백한 전사 오류만 찾아라: 동음이의어와 유사 발음 치환, 고유명사 표기 오류, 명백한 문장부호 오류.',
@@ -44,10 +45,10 @@ function buildDetectSystemPrompt(lang: PromptLang): string {
       'reason은 한국어로 작성한다.',
       '오류가 없으면 빈 배열 []을 반환한다.',
       'JSON 배열만 반환하고 다른 내용은 넣지 마라.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
   if (lang === 'en') {
-    return [
+    return appendGlossary([
       'You are a speech-recognition error detector.',
       'The user will provide a transcript produced by an ASR (automatic speech recognition) system.',
       'Identify ONLY clear transcription errors: homophones, near-homophones, misspelled proper nouns, and obvious punctuation mistakes.',
@@ -57,9 +58,9 @@ function buildDetectSystemPrompt(lang: PromptLang): string {
       'category must be one of: homophone, proper-noun, grammar, punctuation, other.',
       'If there are no errors, return an empty array: [].',
       'Return ONLY the JSON array, nothing else.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
-  return [
+  return appendGlossary([
     '你是一个语音识别错误检测器。',
     '用户会提供一段由 ASR（自动语音识别）系统生成的转录文本。',
     '你只需要找出明确的转录错误：同音字/近音字替换、专有名词拼写错误、明显的标点错误。',
@@ -69,7 +70,7 @@ function buildDetectSystemPrompt(lang: PromptLang): string {
     'category 必须是以下之一：homophone, proper-noun, grammar, punctuation, other。',
     '如果没有错误，返回空数组：[]。',
     '只返回 JSON 数组，不要有其他内容。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 function buildDetectUserPrompt(session: TranscriptSession, lang: PromptLang): string {
@@ -83,9 +84,9 @@ function buildDetectUserPrompt(session: TranscriptSession, lang: PromptLang): st
   return `会话标题：${session.title}\n\n转录内容：\n${text}`
 }
 
-function buildQuickCorrectionSystemPrompt(lang: PromptLang): string {
+function buildQuickCorrectionSystemPrompt(lang: PromptLang, glossary?: string): string {
   if (lang === 'ko') {
-    return [
+    return appendGlossary([
       '너는 전사 텍스트 교정자다.',
       '사용자가 ASR 시스템이 만든 전사 텍스트를 준다.',
       '명백한 음성 인식 오류만 고쳐라: 동음이의어와 유사 발음 치환, 고유명사 표기 오류, 명백한 문장부호 오류.',
@@ -93,10 +94,10 @@ function buildQuickCorrectionSystemPrompt(lang: PromptLang): string {
       '오류인지 확실하지 않으면 원문을 그대로 둔다.',
       '원래의 문단 구분과 서식을 모두 유지한다.',
       '교정된 전문을 일반 텍스트로만 출력한다. 설명, JSON, 마크다운은 넣지 마라.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
   if (lang === 'en') {
-    return [
+    return appendGlossary([
       'You are a transcript proofreader.',
       'The user will provide a transcript from an ASR system.',
       'Fix ONLY clear speech-recognition errors: homophones, near-homophones, misspelled proper nouns, and obvious punctuation mistakes.',
@@ -104,9 +105,9 @@ function buildQuickCorrectionSystemPrompt(lang: PromptLang): string {
       'If you are unsure whether something is an error, keep the original text.',
       'Preserve ALL original paragraph breaks and formatting.',
       'Output the full corrected transcript as plain text. No explanations, no JSON, no markdown.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
-  return [
+  return appendGlossary([
     '你是一个转录文本校对员。',
     '用户会提供一段由 ASR 系统生成的转录文本。',
     '你只需要修正明确的语音识别错误：同音字/近音字替换、专有名词拼写错误、明显的标点错误。',
@@ -114,7 +115,7 @@ function buildQuickCorrectionSystemPrompt(lang: PromptLang): string {
     '如果不确定某处是否为错误，保留原文。',
     '保留所有原始段落和格式。',
     '直接输出修正后的完整转录文本（纯文本），不要有解释、JSON 或 markdown。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 function buildQuickCorrectionUserPrompt(session: TranscriptSession, lang: PromptLang): string {
@@ -128,32 +129,32 @@ function buildQuickCorrectionUserPrompt(session: TranscriptSession, lang: Prompt
   return `会话标题：${session.title}\n\n请校对并纠正以下转录内容：\n${text}`
 }
 
-function buildReviewCorrectionSystemPrompt(lang: PromptLang): string {
+function buildReviewCorrectionSystemPrompt(lang: PromptLang, glossary?: string): string {
   if (lang === 'ko') {
-    return [
+    return appendGlossary([
       '너는 전사 텍스트 교정자다.',
       '사용자가 전사 텍스트와 확정된 수정 목록을 준다.',
       '목록에 있는 수정만 적용하고 그 밖의 변경은 하지 마라.',
       '교정된 전문을 일반 텍스트로만 출력한다. 설명, JSON, 마크다운은 넣지 마라.',
       '원래의 문단 구분과 서식을 모두 유지한다.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
   if (lang === 'en') {
-    return [
+    return appendGlossary([
       'You are a transcript proofreader.',
       'The user will provide a transcript and a list of confirmed corrections.',
       'Apply ONLY the corrections listed — do not make any additional changes.',
       'Output the full corrected transcript as plain text. No explanations, no JSON, no markdown.',
       'Preserve ALL original paragraph breaks and formatting.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
-  return [
+  return appendGlossary([
     '你是一个转录文本校对员。',
     '用户会提供一段转录文本和一份已确认的修改清单。',
     '你只需要应用清单中列出的修改，不要做任何额外修改。',
     '直接输出修正后的完整转录文本（纯文本），不要有解释、JSON 或 markdown。',
     '保留所有原始段落和格式。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 function buildReviewCorrectionUserPrompt(
@@ -344,7 +345,7 @@ export async function detectCorrectionIssues(
       model,
       temperature: 0.1,
       messages: [
-        { role: 'system', content: buildDetectSystemPrompt(lang) },
+        { role: 'system', content: buildDetectSystemPrompt(lang, config.glossary) },
         { role: 'user', content: buildDetectUserPrompt(session, lang) },
       ],
     }),
@@ -415,7 +416,7 @@ export async function correctTranscriptQuick(
     config.apiKey,
     model,
     [
-      { role: 'system', content: buildQuickCorrectionSystemPrompt(lang) },
+      { role: 'system', content: buildQuickCorrectionSystemPrompt(lang, config.glossary) },
       { role: 'user', content: buildQuickCorrectionUserPrompt(session, lang) },
     ],
     callbacks,
@@ -443,7 +444,7 @@ export async function correctTranscriptWithReview(
     config.apiKey,
     model,
     [
-      { role: 'system', content: buildReviewCorrectionSystemPrompt(lang) },
+      { role: 'system', content: buildReviewCorrectionSystemPrompt(lang, config.glossary) },
       { role: 'user', content: buildReviewCorrectionUserPrompt(session, acceptedIssues, lang) },
     ],
     callbacks,

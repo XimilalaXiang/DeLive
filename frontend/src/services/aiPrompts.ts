@@ -3,9 +3,17 @@ import type { AiPostProcessConfig, TranscriptSession } from '../types'
 export const MAX_TRANSCRIPT_CHARS = 24_000
 const SUMMARY_CHUNK_CHARS = 16_000
 
-export function buildSystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>): string {
+export function appendGlossary(prompt: string, glossary?: string): string {
+  const terms = glossary?.trim()
+  if (!terms) return prompt
+  return `${prompt}\n\nGlossary (prefer these exact terms/spellings):\n${terms.slice(0, 4000)}`
+}
+
+export function buildSystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>,
+  glossary?: string,
+): string {
   if (language === 'ko') {
-    return [
+    return appendGlossary([
       '너는 전사 내용을 구조화된 회의록으로 정리하는 어시스턴트다.',
       'titleSuggestion, tagSuggestions, summary, actionItems, keywords, chapters 여섯 개 키만 담은 JSON 객체만 반환한다.',
       'titleSuggestion은 짧고 구체적인 제목이다.',
@@ -16,11 +24,11 @@ export function buildSystemPrompt(language: NonNullable<AiPostProcessConfig['pro
       'chapters는 title과 summary로 이루어진 객체의 배열이다.',
       '전사 내용에 근거가 없는 사실은 지어내지 않는다.',
       '모든 출력은 한국어로 작성한다.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
 
   if (language === 'en') {
-    return [
+    return appendGlossary([
       'You are an assistant that converts a transcript into structured meeting notes.',
       'Return only a JSON object with keys: titleSuggestion, tagSuggestions, summary, actionItems, keywords, chapters.',
       'titleSuggestion must be a short, specific title.',
@@ -30,10 +38,10 @@ export function buildSystemPrompt(language: NonNullable<AiPostProcessConfig['pro
       'keywords must be an array of short keywords.',
       'chapters must be an array of objects with title and summary.',
       'Do not invent facts that are not supported by the transcript.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
 
-  return [
+  return appendGlossary([
     '你是一个把转录内容整理成结构化摘要的助手。',
     '你只能返回 JSON 对象，且只允许包含 titleSuggestion、tagSuggestions、summary、actionItems、keywords、chapters 六个字段。',
     'titleSuggestion 是简洁明确的标题建议。',
@@ -43,7 +51,7 @@ export function buildSystemPrompt(language: NonNullable<AiPostProcessConfig['pro
     'keywords 是关键词字符串数组。',
     'chapters 是由 title 和 summary 组成的数组。',
     '不要编造转录中不存在的事实。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 export function buildUserPrompt(
@@ -110,9 +118,11 @@ function buildSessionContextBlock(
     : clippedTranscript
 }
 
-export function buildAskSystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>): string {
+export function buildAskSystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>,
+  glossary?: string,
+): string {
   if (language === 'ko') {
-    return [
+    return appendGlossary([
       '너는 하나의 세션 전사 내용에 대해서만 답하는 어시스턴트다.',
       'answer와 citations 두 개 키만 담은 JSON 객체만 반환한다.',
       'answer는 반드시 전사 내용에만 근거해야 한다.',
@@ -120,28 +130,28 @@ export function buildAskSystemPrompt(language: NonNullable<AiPostProcessConfig['
       '가능하면 전사 내용의 짧은 원문을 그대로 인용한다.',
       '전사 내용에 답이 없으면 없다고 분명히 밝힌다.',
       '모든 출력은 한국어로 작성한다.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
 
   if (language === 'en') {
-    return [
+    return appendGlossary([
       'You answer questions about a single transcript session.',
       'Return only a JSON object with keys: answer, citations.',
       'answer must be grounded in the transcript only.',
       'citations must be an array of objects with quote and optional speakerLabel.',
       'Use exact short quotes from the transcript whenever possible.',
       'If the answer is not in the transcript, say so explicitly.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
 
-  return [
+  return appendGlossary([
     '你是一个只回答单个会话转录内容问题的助手。',
     '你只能返回 JSON 对象，且只允许包含 answer 和 citations 两个字段。',
     'answer 必须严格基于转录内容。',
     'citations 必须是由 quote 和可选 speakerLabel 组成的数组。',
     '尽量引用转录中的原句短片段。',
     '如果转录中没有答案，要明确说明无法从当前会话确认。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 export function buildAskUserPrompt(
@@ -189,9 +199,11 @@ export function buildAskUserPrompt(
   ].filter(Boolean).join('\n\n')
 }
 
-export function buildMindMapSystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>): string {
+export function buildMindMapSystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>,
+  glossary?: string,
+): string {
   if (language === 'ko') {
-    return [
+    return appendGlossary([
       '너는 하나의 세션 전사 내용을 Markmap 호환 Markdown 마인드맵으로 만드는 역할이다.',
       'title과 markdown 두 개 키만 담은 JSON 객체만 반환한다.',
       'markdown은 단일 # 루트 제목으로 시작하는 올바른 Markmap Markdown이어야 한다.',
@@ -199,28 +211,28 @@ export function buildMindMapSystemPrompt(language: NonNullable<AiPostProcessConf
       '구조는 간결하고 읽기 쉬우며 전사 내용에 근거해야 한다.',
       '코드 펜스는 넣지 않는다.',
       '모든 출력은 한국어로 작성한다.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
 
   if (language === 'en') {
-    return [
+    return appendGlossary([
       'You generate a Markmap-compatible Markdown mind map for a single transcript session.',
       'Return only a JSON object with keys: title, markdown.',
       'markdown must be valid Markmap Markdown that starts with a single # root heading.',
       'Use nested headings like ## and ### for branches and sub-branches.',
       'Keep the structure concise, readable, and grounded in the transcript.',
       'Do not include code fences.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
 
-  return [
+  return appendGlossary([
     '你负责为单个会话转录生成兼容 Markmap 的 Markdown 思维导图。',
     '你只能返回 JSON 对象，且只允许包含 title 和 markdown 两个字段。',
     'markdown 必须是合法的 Markmap Markdown，并且以单个 # 根标题开头。',
     '使用 ##、### 这样的层级标题表示分支和子分支。',
     '结构要简洁、清晰，并严格基于转录内容。',
     '不要返回代码块围栏。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 export function buildMindMapUserPrompt(
@@ -360,27 +372,29 @@ export function selectRelevantTranscriptContext(
     : `${text.slice(0, maxChars)}\n\n[truncated]`
 }
 
-export function buildChunkSummarySystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>): string {
+export function buildChunkSummarySystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>,
+  glossary?: string,
+): string {
   if (language === 'ko') {
-    return [
+    return appendGlossary([
       '너는 긴 회의 전사의 한 구간을 요약하는 도우미다.',
       '이름, 결정, 숫자, 실행 항목을 보존하되 600자 이내의 간결한 글머리표로만 답한다.',
       '전사에 없는 내용을 지어내지 않는다.',
       '모든 출력은 한국어로 작성한다.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
   if (language === 'en') {
-    return [
+    return appendGlossary([
       'You summarize one chunk of a long meeting transcript.',
       'Preserve names, decisions, numbers and action items, and answer only with concise bullet points under 600 characters.',
       'Do not invent facts outside the transcript.',
-    ].join(' ')
+    ].join(' '), glossary)
   }
-  return [
+  return appendGlossary([
     '你负责总结长会议转录中的一个片段。',
     '保留人名、决定、数字和行动项，只输出不超过 600 字的简洁要点列表。',
     '不要编造转录之外的事实。',
-  ].join('')
+  ].join(''), glossary)
 }
 
 export function buildChunkSummaryUserPrompt(
@@ -403,9 +417,10 @@ export function buildStructuredBriefingMessages(
   session: TranscriptSession,
   language: NonNullable<AiPostProcessConfig['promptLanguage']>,
   preference?: AiPostProcessConfig['preferCorrectedText'],
+  glossary?: string,
 ): Array<{ role: 'system' | 'user'; content: string }> {
   return [
-    { role: 'system', content: buildSystemPrompt(language) },
+    { role: 'system', content: buildSystemPrompt(language, glossary) },
     { role: 'user', content: buildUserPrompt(session, language, preference) },
   ]
 }
