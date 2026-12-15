@@ -228,6 +228,11 @@ export interface AiPostProcessConfig {
   enableStreaming?: boolean
 }
 
+export interface WebhookConfig {
+  enabled?: boolean
+  url?: string
+}
+
 export interface OpenApiConfig {
   enabled?: boolean
   token?: string
@@ -289,4 +294,6 @@ export interface AppSettings {
   openApi?: OpenApiConfig
   // Cloud Backup
   cloudBackup?: CloudBackupConfig
+  // Session completion webhook
+  webhook?: WebhookConfig
 }

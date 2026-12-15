@@ -190,6 +190,10 @@ export function getDefaultSettings(): AppSettings {
       enabled: false,
       token: '',
     },
+    webhook: {
+      enabled: false,
+      url: '',
+    },
     cloudBackup: {
       enabled: false,
       provider: 's3',

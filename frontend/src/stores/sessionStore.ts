@@ -36,6 +36,7 @@ import {
 } from '../utils/sessionMetadata'
 import { resolveProviderMode } from '../utils/providerMetadata'
 import { buildCrossSessionContext } from '../utils/sessionRag'
+import { dispatchSessionWebhook } from '../utils/sessionWebhook'
 import {
   buildSessionSnapshot,
   buildSourceMeta,
@@ -358,6 +359,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
         const sessions = sessionRepository.completeSession(currentSessionId, snapshot)
         set({ sessions })
         console.log('[SessionStore] 会话已保存, 文本长度:', snapshot.transcript.length)
+        const completedSession = sessions.find((session) => session.id === currentSessionId)
+        if (completedSession) {
+          void dispatchSessionWebhook(completedSession, useSettingsStore.getState().settings)
+        }
         void runAutoCloudBackupAfterComplete()
       } else if (currentSessionId) {
         const sessions = sessionRepository.deleteSession(currentSessionId)

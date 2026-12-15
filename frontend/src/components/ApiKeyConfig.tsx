@@ -23,6 +23,7 @@ import { DataManagementPanel } from './settings/DataManagementPanel'
 import { AboutPanel } from './settings/AboutPanel'
 import { CaptionSettingsPanel } from './settings/CaptionSettingsPanel'
 import { ProviderHealthPanel } from './settings/ProviderHealthPanel'
+import { WebhookPanel } from './settings/WebhookPanel'
 import { ActionDialog } from './ActionDialog'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import type { ASRProviderInfo, ProviderConfigData } from '../types'
@@ -419,11 +420,14 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
             )}
 
             {activeGroup === 'openApi' && (
-              <OpenApiPanel
-                t={t}
-                openApiConfig={settings.openApi || { enabled: false, token: '' }}
-                updateOpenApiConfig={updateOpenApiConfig}
-              />
+              <>
+                <OpenApiPanel
+                  t={t}
+                  openApiConfig={settings.openApi || { enabled: false, token: '' }}
+                  updateOpenApiConfig={updateOpenApiConfig}
+                />
+                <WebhookPanel />
+              </>
             )}
 
             {activeGroup === 'cloudBackup' && (
