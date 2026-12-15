@@ -7,6 +7,8 @@ import type { TranscriptToken } from '../types/asr'
 
 export interface TranscriptRuntimeState {
   finalTokens: TranscriptToken[]
+  /** Concatenated text of finalTokens, maintained incrementally. */
+  finalTokensText: string
   /** Text accumulated from non-token sources (final-text, config-change) before a token-based provider takes over */
   transcriptPrefix: string
   finalTranscript: string
@@ -23,6 +25,7 @@ export interface TranscriptRuntimeState {
 export type TranscriptRuntimeStateShape = Pick<
   TranscriptRuntimeState,
   | 'finalTokens'
+  | 'finalTokensText'
   | 'transcriptPrefix'
   | 'finalTranscript'
   | 'nonFinalTranscript'
@@ -45,6 +48,7 @@ export type TranscriptEvent =
 export function createEmptyTranscriptRuntimeState(): TranscriptRuntimeState {
   return {
     finalTokens: [],
+    finalTokensText: '',
     transcriptPrefix: '',
     finalTranscript: '',
     nonFinalTranscript: '',
@@ -61,6 +65,7 @@ export function createEmptyTranscriptRuntimeState(): TranscriptRuntimeState {
 export function selectTranscriptRuntimeState(source: TranscriptRuntimeStateShape): TranscriptRuntimeState {
   return {
     finalTokens: source.finalTokens,
+    finalTokensText: source.finalTokensText,
     transcriptPrefix: source.transcriptPrefix,
     finalTranscript: source.finalTranscript,
     nonFinalTranscript: source.nonFinalTranscript,
@@ -151,6 +156,85 @@ export function buildSegmentsFromTokens(tokens: TranscriptToken[]): TranscriptSe
   return segments
 }
 
+function appendTokensToSegments(
+  segments: TranscriptSegment[],
+  tokens: TranscriptToken[],
+): TranscriptSegment[] {
+  if (tokens.length === 0) return segments
+
+  const next = segments.slice()
+  let currentSegment: TranscriptSegment | null = next.length > 0
+    ? { ...next[next.length - 1] }
+    : null
+  if (currentSegment) {
+    next[next.length - 1] = currentSegment
+  }
+
+  for (const token of tokens) {
+    if (!token.text) continue
+
+    if (!currentSegment) {
+      currentSegment = {
+        text: token.text,
+        startMs: token.startMs,
+        endMs: token.endMs,
+        speakerId: token.speaker,
+        language: token.language,
+        isFinal: true,
+      }
+      next.push(currentSegment)
+      continue
+    }
+
+    const sameSpeaker = currentSegment.speakerId === token.speaker
+    const sameLanguage = currentSegment.language === token.language
+    if (sameSpeaker && sameLanguage) {
+      currentSegment.text += token.text
+      currentSegment.endMs = token.endMs ?? currentSegment.endMs
+      continue
+    }
+
+    currentSegment = {
+      text: token.text,
+      startMs: token.startMs,
+      endMs: token.endMs,
+      speakerId: token.speaker,
+      language: token.language,
+      isFinal: true,
+    }
+    next.push(currentSegment)
+  }
+
+  return next
+}
+
+function appendSpeakersForTokens(
+  speakers: TranscriptSpeaker[],
+  tokens: TranscriptToken[],
+): TranscriptSpeaker[] {
+  if (tokens.length === 0) return speakers
+
+  const seen = new Set(speakers.map((speaker) => speaker.id))
+  let next: TranscriptSpeaker[] | null = null
+
+  for (const token of tokens) {
+    const speakerId = token.speaker?.trim()
+    if (!speakerId || seen.has(speakerId)) continue
+
+    if (!next) {
+      next = speakers.slice()
+    }
+    seen.add(speakerId)
+    next.push({
+      id: speakerId,
+      label: speakerId,
+      displayName: speakerId,
+    })
+  }
+
+  return next ?? speakers
+}
+
 export function hasPostProcessContent(postProcess: TranscriptPostProcess | undefined): boolean {
   if (!postProcess) {
     return false
@@ -172,7 +256,8 @@ export function applyTranscriptEvent(
 ): TranscriptRuntimeState {
   switch (event.type) {
     case 'tokens': {
-      const newFinalTokens = [...state.finalTokens]
+      const addedFinalTokens: TranscriptToken[] = []
+      let addedFinalText = ''
       let nonFinalText = ''
       let translatedNonFinalText = ''
       let translatedFinalText = state.finalTranslatedTranscript
@@ -192,31 +277,46 @@ export function applyTranscriptEvent(
         }
 
         if (token.isFinal) {
-          newFinalTokens.push({
+          const finalToken = {
             ...token,
             isFinal: true,
-          })
+          }
+          addedFinalTokens.push(finalToken)
+          addedFinalText += token.text
         } else {
           nonFinalText += token.text
         }
       }
 
-      const tokenText = newFinalTokens.map((token) => token.text).join('')
-      const finalText = state.transcriptPrefix + tokenText
+      const finalTokens = addedFinalTokens.length > 0
+        ? state.finalTokens.concat(addedFinalTokens)
+        : state.finalTokens
+      const finalTokensText = state.finalTokensText + addedFinalText
+      const finalText = state.transcriptPrefix + finalTokensText
       const currentTranscript = finalText + nonFinalText
       const currentTranslatedTranscript = translatedFinalText + translatedNonFinalText
+      const hasExistingTokens = state.finalTokens.length > 0
+      const baseSegments = hasExistingTokens ? state.currentSegments : []
+      const baseSpeakers = hasExistingTokens ? state.currentSpeakers : []
+      const shouldRebuildSegments = hasExistingTokens && state.currentSegments.length === 0
+      const shouldRebuildSpeakers = hasExistingTokens && state.currentSpeakers.length === 0
 
       return {
         ...state,
-        finalTokens: newFinalTokens,
+        finalTokens,
+        finalTokensText,
         finalTranscript: finalText,
         nonFinalTranscript: nonFinalText,
         currentTranscript,
         finalTranslatedTranscript: translatedFinalText,
         nonFinalTranslatedTranscript: translatedNonFinalText,
         currentTranslatedTranscript,
-        currentSegments: buildSegmentsFromTokens(newFinalTokens),
-        currentSpeakers: buildSpeakersFromTokens(newFinalTokens),
+        currentSegments: shouldRebuildSegments
+          ? buildSegmentsFromTokens(finalTokens)
+          : appendTokensToSegments(baseSegments, addedFinalTokens),
+        currentSpeakers: shouldRebuildSpeakers
+          ? buildSpeakersFromTokens(finalTokens)
+          : appendSpeakersForTokens(baseSpeakers, addedFinalTokens),
       }
     }
 
@@ -271,6 +371,7 @@ export function applyTranscriptEvent(
         ...state,
         transcriptPrefix: finalTranscript,
         finalTokens: [],
+        finalTokensText: '',
         finalTranscript,
         nonFinalTranscript: '',
         currentTranscript: finalTranscript,

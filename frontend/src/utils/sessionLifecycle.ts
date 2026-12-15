@@ -48,6 +48,7 @@ export function buildRuntimeStateFromSession(session: TranscriptSession): Transc
   return {
     ...createEmptyTranscriptRuntimeState(),
     finalTokens: restoredTokens,
+    finalTokensText: restoredTokens.map((token) => token.text).join(''),
     finalTranscript: restoredTranscript,
     nonFinalTranscript: '',
     currentTranscript: restoredTranscript,

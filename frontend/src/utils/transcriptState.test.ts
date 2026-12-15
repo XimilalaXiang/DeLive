@@ -63,6 +63,63 @@ describe('transcriptState', () => {
     expect(next.currentSegments).toHaveLength(1)
   })
 
+  it('appends tokens incrementally while matching a full rebuild', () => {
+    let state = createEmptyTranscriptRuntimeState()
+
+    state = applyTranscriptEvent(state, {
+      type: 'tokens',
+      tokens: [
+        { text: 'Hello ', isFinal: true, speaker: 'speaker_1', language: 'en', startMs: 0, endMs: 400 },
+        { text: 'world', isFinal: true, speaker: 'speaker_1', language: 'en', startMs: 400, endMs: 900 },
+      ],
+    })
+    const previousSegments = state.currentSegments
+    const previousSpeakers = state.currentSpeakers
+
+    state = applyTranscriptEvent(state, {
+      type: 'tokens',
+      tokens: [
+        { text: '你好', isFinal: true, speaker: 'speaker_2', language: 'zh', startMs: 900, endMs: 1300 },
+        { text: '世界', isFinal: true, speaker: 'speaker_2', language: 'zh', startMs: 1300, endMs: 1700 },
+        { text: ' draft', isFinal: false, speaker: 'speaker_2', language: 'zh' },
+      ],
+    })
+
+    expect(state.finalTokensText).toBe('Hello world你好世界')
+    expect(state.finalTranscript).toBe('Hello world你好世界')
+    expect(state.currentSegments).toEqual(buildSegmentsFromTokens(state.finalTokens))
+    expect(state.currentSpeakers).toEqual(buildSpeakersFromTokens(state.finalTokens))
+    expect(state.currentSegments).toHaveLength(2)
+    expect(previousSegments).toHaveLength(1)
+    expect(previousSegments[0].text).toBe('Hello world')
+    expect(previousSpeakers).toHaveLength(1)
+  })
+
+  it('resets incremental token text after a config change', () => {
+    let state = applyTranscriptEvent(createEmptyTranscriptRuntimeState(), {
+      type: 'tokens',
+      tokens: [{ text: 'First provider. ', isFinal: true, speaker: 's1' }],
+    })
+    state = applyTranscriptEvent(state, {
+      type: 'config-change',
+      description: 'Provider: soniox → volcengine',
+    })
+
+    expect(state.finalTokensText).toBe('')
+    expect(state.finalTokens).toHaveLength(0)
+
+    state = applyTranscriptEvent(state, {
+      type: 'tokens',
+      tokens: [{ text: 'Second provider.', isFinal: true, speaker: 's2' }],
+    })
+
+    expect(state.finalTokensText).toBe('Second provider.')
+    expect(state.finalTranscript).toContain('First provider.')
+    expect(state.finalTranscript).toContain('Second provider.')
+    expect(state.currentSegments).toEqual(buildSegmentsFromTokens(state.finalTokens))
+    expect(state.currentSpeakers).toEqual(buildSpeakersFromTokens(state.finalTokens))
+  })
+
   it('applies partial and final text events without going through token compatibility', () => {
     const withFinal = {
       ...createEmptyTranscriptRuntimeState(),

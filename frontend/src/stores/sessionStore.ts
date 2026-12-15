@@ -84,6 +84,7 @@ export interface SessionState {
   setRecordingState: (state: RecordingState) => void
 
   transcriptPrefix: string
+  finalTokensText: string
   currentTranscript: string
   finalTranscript: string
   nonFinalTranscript: string
