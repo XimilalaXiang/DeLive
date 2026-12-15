@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, useCallback } from 'react'
-import { FileText, Languages } from 'lucide-react'
+import { Check, FileText, History, Languages, Pencil, RotateCcw, X } from 'lucide-react'
 import type { TranscriptSession } from '../../types'
 import { useUIStore } from '../../stores/uiStore'
+import { useSessionStore } from '../../stores/sessionStore'
 
 interface TranscriptTabProps {
   session: TranscriptSession
@@ -43,11 +44,18 @@ function getSpeakerBadgeColor(speakerId: string, speakerIds: string[]) {
 
 export function TranscriptTab({ session }: TranscriptTabProps) {
   const { t } = useUIStore()
+  const updateSessionSegmentText = useSessionStore((state) => state.updateSessionSegmentText)
+  const restoreSessionRevision = useSessionStore((state) => state.restoreSessionRevision)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const [draftText, setDraftText] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const translatedText = session.translatedTranscript?.text?.trim() || ''
   const speakerSegments = useMemo(
-    () => (session.segments || []).filter((segment) => segment.speakerId && segment.text.trim()),
+    () => (session.segments || []).flatMap((segment, index) => (
+      segment.speakerId && segment.text.trim() ? [{ ...segment, originalIndex: index }] : []
+    )),
     [session.segments],
   )
   const sessionSpeakers = useMemo(
@@ -87,6 +95,47 @@ export function TranscriptTab({ session }: TranscriptTabProps) {
   return (
     <div ref={contentRef} className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-6">
+        {session.revisions && session.revisions.length > 0 && (
+          <div className="mb-4">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowHistory((value) => !value)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <History className="h-3.5 w-3.5" />
+                {t.preview.versionHistory} ({session.revisions.length})
+              </button>
+            </div>
+            {showHistory && (
+              <div className="mt-2 space-y-1.5 rounded-xl border border-border bg-muted/20 p-3">
+                {session.revisions.map((revision) => (
+                  <div key={revision.id} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <History className="h-3 w-3" />
+                      {new Date(revision.createdAt).toLocaleString()}
+                      <span className="rounded bg-muted px-1.5 py-0.5">
+                        {revision.label === 'segment-edit'
+                          ? t.preview.editSegment
+                          : revision.label === 'before-restore'
+                            ? t.preview.restoreVersion
+                            : revision.label}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => restoreSessionRevision(session.id, revision.id)}
+                      className="inline-flex items-center gap-1 rounded px-2 py-1 text-primary hover:bg-primary/10"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      {t.preview.restoreVersion}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {speakerSegments.length > 0 ? (
           <div className="space-y-0.5">
             {speakerSegments.map((segment, index) => {
@@ -140,9 +189,57 @@ export function TranscriptTab({ session }: TranscriptTabProps) {
                         {formatMs(segment.startMs)}
                       </span>
                     )}
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 m-0">
-                      {segment.text}
-                    </p>
+                    {editingIndex === segment.originalIndex ? (
+                      <div className="space-y-2">
+                        <textarea
+                          value={draftText}
+                          onChange={(event) => setDraftText(event.target.value)}
+                          rows={3}
+                          autoFocus
+                          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm leading-relaxed text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateSessionSegmentText(session.id, segment.originalIndex, draftText)
+                              setEditingIndex(null)
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                          >
+                            <Check className="h-3 w-3" />
+                            {t.common.save}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingIndex(null)}
+                            className="inline-flex items-center gap-1 rounded-md border border-input px-2.5 py-1 text-xs font-medium hover:bg-accent"
+                          >
+                            <X className="h-3 w-3" />
+                            {t.common.cancel}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="group/segment relative">
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 m-0">
+                          {segment.text}
+                        </p>
+                        {isHovered && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingIndex(segment.originalIndex)
+                              setDraftText(segment.text)
+                            }}
+                            className="absolute -right-2 top-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            aria-label={t.preview.editSegment}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               )

@@ -6,6 +6,7 @@ import type {
   TranscriptCorrection,
   TranscriptMindMap,
   TranscriptPostProcess,
+  TranscriptRevision,
   TranscriptSegment,
   TranscriptSession,
   TranscriptSpeaker,
@@ -115,6 +116,8 @@ export interface SessionState {
   loadSessions: () => Promise<void>
   updateSessionTitle: (id: string, title: string) => void
   updateSessionSpeakers: (sessionId: string, speakers: TranscriptSpeaker[]) => void
+  updateSessionSegmentText: (sessionId: string, segmentIndex: number, text: string) => void
+  restoreSessionRevision: (sessionId: string, revisionId: string) => void
   updateSessionPostProcess: (sessionId: string, patch: Partial<TranscriptPostProcess>) => void
   updateSessionMindMap: (sessionId: string, patch: Partial<TranscriptMindMap>) => void
   generateSessionMindMap: (sessionId: string) => Promise<TranscriptMindMap>
@@ -262,6 +265,18 @@ export const useSessionStore = create<SessionState>((set, get) => {
       recoverySession: nextState.recoverySession,
     })
   }
+
+  const createSessionRevision = (
+    session: TranscriptSession,
+    label: string,
+  ): TranscriptRevision => ({
+    id: generateId(),
+    createdAt: Date.now(),
+    label,
+    transcript: session.transcript,
+    translatedTranscript: session.translatedTranscript,
+    segments: session.segments?.map((segment) => ({ ...segment })),
+  })
 
   const replaceSessionAskHistory = (
     sessionId: string,
@@ -434,6 +449,74 @@ export const useSessionStore = create<SessionState>((set, get) => {
         sessions,
         currentSpeakers: nextState.currentSpeakers,
         recoverySession: nextState.recoverySession,
+      })
+    },
+    updateSessionSegmentText: (sessionId, segmentIndex, text) => {
+      const session = get().sessions.find((item) => item.id === sessionId)
+      if (!session?.segments?.[segmentIndex]) return
+      const nextText = text.trim()
+      if (nextText === session.segments[segmentIndex].text) return
+
+      const segments = session.segments.map((segment, index) => (
+        index === segmentIndex ? { ...segment, text: nextText } : segment
+      ))
+      const transcript = segments.map((segment) => segment.text).join('')
+      const revisions = [
+        ...(session.revisions || []),
+        createSessionRevision(session, 'segment-edit'),
+      ].slice(-20)
+      const updates = { segments, transcript, revisions }
+      const nextState = applySessionMetadataUpdate(
+        get().sessions,
+        sessionId,
+        updates,
+        {
+          currentSessionId: get().currentSessionId,
+          recoverySession: get().recoverySession,
+          currentSpeakers: get().currentSpeakers,
+          currentPostProcess: get().currentPostProcess,
+        },
+      )
+      const sessions = sessionRepository.updateMetadata(sessionId, updates)
+      set({
+        sessions,
+        recoverySession: nextState.recoverySession,
+        currentSpeakers: nextState.currentSpeakers,
+        currentPostProcess: nextState.currentPostProcess,
+      })
+    },
+    restoreSessionRevision: (sessionId, revisionId) => {
+      const session = get().sessions.find((item) => item.id === sessionId)
+      const revision = session?.revisions?.find((item) => item.id === revisionId)
+      if (!session || !revision) return
+
+      const revisions = [
+        ...(session.revisions || []),
+        createSessionRevision(session, 'before-restore'),
+      ].slice(-20)
+      const updates = {
+        transcript: revision.transcript,
+        segments: revision.segments ?? session.segments,
+        translatedTranscript: revision.translatedTranscript,
+        revisions,
+      }
+      const nextState = applySessionMetadataUpdate(
+        get().sessions,
+        sessionId,
+        updates,
+        {
+          currentSessionId: get().currentSessionId,
+          recoverySession: get().recoverySession,
+          currentSpeakers: get().currentSpeakers,
+          currentPostProcess: get().currentPostProcess,
+        },
+      )
+      const sessions = sessionRepository.updateMetadata(sessionId, updates)
+      set({
+        sessions,
+        recoverySession: nextState.recoverySession,
+        currentSpeakers: nextState.currentSpeakers,
+        currentPostProcess: nextState.currentPostProcess,
       })
     },
     updateSessionPostProcess: (sessionId, patch) => {

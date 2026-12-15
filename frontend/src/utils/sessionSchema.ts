@@ -7,6 +7,7 @@ import type {
   TranscriptMindMap,
   TranscriptPostProcess,
   TranscriptQaCitation,
+  TranscriptRevision,
   TranscriptSegment,
   TranscriptSession,
   TranscriptSessionStatus,
@@ -191,6 +192,23 @@ function normalizeQaCitation(value: unknown): TranscriptQaCitation | null {
   return {
     quote,
     speakerLabel: getString(value.speakerLabel)?.trim() || undefined,
+  }
+}
+
+function normalizeRevision(value: unknown): TranscriptRevision | null {
+  if (!isRecord(value)) return null
+  const segments = Array.isArray(value.segments)
+    ? value.segments
+      .map(normalizeSegment)
+      .filter((segment): segment is TranscriptSegment => segment !== null)
+    : undefined
+  return {
+    id: getString(value.id)?.trim() || generateId(),
+    createdAt: getNumber(value.createdAt) ?? Date.now(),
+    label: getString(value.label) || '',
+    transcript: getString(value.transcript) || '',
+    translatedTranscript: normalizeTranslationData(value.translatedTranscript),
+    segments,
   }
 }
 
@@ -405,6 +423,11 @@ export function normalizeTranscriptSession(session: Partial<TranscriptSession>):
   const lastTokenEndMs = tokens && tokens.length > 0 ? tokens[tokens.length - 1].endMs : undefined
   const duration = getNumber(session.duration)
     ?? (typeof lastTokenEndMs === 'number' && lastTokenEndMs > 0 ? lastTokenEndMs : undefined)
+  const revisions = Array.isArray(session.revisions)
+    ? session.revisions
+      .map(normalizeRevision)
+      .filter((revision): revision is TranscriptRevision => revision !== null)
+    : undefined
   const askHistory = Array.isArray(session.askHistory)
     ? session.askHistory
       .map(normalizeAskTurn)
@@ -433,6 +456,7 @@ export function normalizeTranscriptSession(session: Partial<TranscriptSession>):
     sourceMeta: normalizeSourceMeta(session.sourceMeta),
     postProcess: normalizePostProcess(session.postProcess),
     askHistory: askHistory && askHistory.length > 0 ? askHistory : undefined,
+    revisions: revisions && revisions.length > 0 ? revisions : undefined,
     mindMap: normalizeMindMap(session.mindMap),
     correction: normalizeCorrection(session.correction),
     providerId: getString(session.providerId),

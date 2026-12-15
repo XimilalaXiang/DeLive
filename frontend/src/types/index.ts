@@ -60,6 +60,15 @@ export interface TranscriptSegment {
   isFinal?: boolean
 }
 
+export interface TranscriptRevision {
+  id: string
+  createdAt: number
+  label: string
+  transcript: string
+  translatedTranscript?: TranscriptTranslationData
+  segments?: TranscriptSegment[]
+}
+
 export interface TranscriptTranslationData {
   text: string
   targetLanguage?: string
@@ -194,6 +203,7 @@ export interface TranscriptSession {
   status?: TranscriptSessionStatus
   lastPersistedAt?: number
   wasInterrupted?: boolean
+  revisions?: TranscriptRevision[]
 }
 
 // 应用状态类型

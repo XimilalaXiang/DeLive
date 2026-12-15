@@ -423,6 +423,9 @@ export const zh = {
 
   // 预览弹窗
   preview: {
+    versionHistory: '版本历史',
+    restoreVersion: '恢复此版本',
+    editSegment: '编辑片段',
     noContent: '此记录没有转录内容',
     totalCharacters: '共',
     exportTxt: '导出 TXT',

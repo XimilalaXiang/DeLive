@@ -122,6 +122,24 @@ describe('sessionSchema', () => {
     expect(normalized.duration).toBe(2_500)
   })
 
+  it('normalizes revision history', () => {
+    const normalized = normalizeTranscriptSession({
+      id: 'session-revisions',
+      title: 'Session',
+      transcript: 'edited text',
+      revisions: [{
+        id: 'rev-1',
+        createdAt: 123,
+        label: 'segment-edit',
+        transcript: 'original text',
+        segments: [{ text: 'original text', isFinal: true }],
+      }],
+    })
+    expect(normalized.revisions).toHaveLength(1)
+    expect(normalized.revisions?.[0].label).toBe('segment-edit')
+    expect(normalized.revisions?.[0].segments?.[0].text).toBe('original text')
+  })
+
   it('skips normalization for sessions already on the current schema', () => {
     const current = normalizeTranscriptSession({
       id: 'current-session',

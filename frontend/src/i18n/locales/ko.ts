@@ -424,6 +424,9 @@ export const ko: Translations = {
 
   // Preview modal
   preview: {
+    versionHistory: '버전 기록',
+    restoreVersion: '이 버전 복원',
+    editSegment: '세그먼트 편집',
     noContent: '이 기록에는 전사 내용이 없습니다',
     totalCharacters: '전체',
     exportTxt: 'TXT 내보내기',

@@ -424,6 +424,9 @@ export const en: Translations = {
 
   // Preview modal
   preview: {
+    versionHistory: 'Version History',
+    restoreVersion: 'Restore this version',
+    editSegment: 'Edit segment',
     noContent: 'This record has no transcription content',
     totalCharacters: 'Total',
     exportTxt: 'Export TXT',
