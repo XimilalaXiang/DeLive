@@ -46,3 +46,6 @@ jobs:
 
       - name: Run quality gates
         run: npm run check
+
+      - name: Audit production dependencies
+        run: npm run audit:prod
