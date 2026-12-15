@@ -14,8 +14,6 @@
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.19",
-    "date-fns": "^3.6.0",
-    "highlight.js": "^11.11.1",
     "lucide-react": "^0.468.0",
     "markmap-lib": "^0.18.12",
     "markmap-view": "^0.18.12",
