@@ -26,6 +26,8 @@ export function useASR(options: UseASROptions = {}) {
   const captionRef = useRef(new CaptionBridge())
   const providerSessionRef = useRef(new ProviderSessionManager())
   const isRestartingRef = useRef(false)
+  const reconnectingRef = useRef(false)
+  const reconnectAttemptRef = useRef(0)
   const lastRestartTimeRef = useRef(0)
   const selectedVendorRef = useRef<ASRVendor | null>(null)
   const stopRecordingRef = useRef<() => Promise<void>>(async () => {})
@@ -118,15 +120,41 @@ export function useASR(options: UseASROptions = {}) {
     onConnectionLost(reason: string) {
       const currentState = useSessionStore.getState().recordingState
       if (currentState !== 'recording') return
+      if (reconnectingRef.current) return
+      if (reconnectAttemptRef.current >= 3) {
+        options.onError?.('连接多次中断，已停止录制并保存当前内容')
+        void stopRecordingRef.current()
+        return
+      }
+      reconnectAttemptRef.current += 1
       console.warn('[useASR] Provider 连接意外断开:', reason)
-      options.onError?.('与语音服务的连接已断开，已停止录制并保存当前内容')
-      void stopRecordingRef.current()
+      reconnectingRef.current = true
+      void (async () => {
+        try {
+          const vendorId = selectedVendorRef.current
+          if (!vendorId) throw new Error('没有可重连的 Provider')
+          const psm = providerSessionRef.current
+          const setup = psm.resolveSetup(vendorId, useSettingsStore.getState().settings)
+          captureRef.current.pauseRecorder()
+          await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
+          captureRef.current.restartRecorder(setup.providerInfo.capabilities)
+          reconnectAttemptRef.current = 0
+          setRecordingState('recording')
+          options.onError?.('连接中断，已自动重连')
+        } catch (error) {
+          console.error('[useASR] 自动重连失败:', error)
+          options.onError?.('连接中断且自动重连失败，已停止录制并保存当前内容')
+          void stopRecordingRef.current()
+        } finally {
+          reconnectingRef.current = false
+        }
+      })()
     },
 
     onFinished() {
       options.onFinished?.()
     },
-  }), [applyTranscriptEvent, options])
+  }), [applyTranscriptEvent, options, setRecordingState])
 
   // ── 设备变化后自动重启采集 ─────────────────────────
 
