@@ -86,7 +86,7 @@ export function OpenApiPanel({
                 type="button"
                 onClick={() => updateOpenApiConfig({ token: generateOpenApiToken() })}
                 className="inline-flex items-center justify-center gap-1.5 h-10 px-3 text-sm font-medium rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors whitespace-nowrap"
-                title={t.settings.openApiGenerateToken}
+                title={t.settings.openApiRotateToken}
               >
                 <Shuffle className="w-4 h-4" />
               </button>
@@ -94,6 +94,22 @@ export function OpenApiPanel({
             <p className="text-xs text-muted-foreground">
               {t.settings.openApiTokenDesc}
             </p>
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>
+                {openApiConfig.token
+                  ? t.settings.openApiTokenTail(openApiConfig.token.slice(-4))
+                  : t.settings.openApiTokenEmpty}
+              </span>
+              {openApiConfig.token && (
+                <button
+                  type="button"
+                  onClick={() => updateOpenApiConfig({ enabled: false, token: '' })}
+                  className="rounded px-1.5 py-0.5 text-destructive hover:bg-destructive/10 transition-colors"
+                >
+                  {t.settings.openApiRevokeToken}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="space-y-2">

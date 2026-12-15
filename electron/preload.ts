@@ -236,6 +236,7 @@ const electronAPI: ElectronAPI = {
   safeStorageGet: (key: string) => ipcRenderer.invoke('safe-storage-get', key) as Promise<string | null>,
   safeStorageDelete: (key: string) => ipcRenderer.invoke('safe-storage-delete', key) as Promise<boolean>,
   safeStorageAvailable: () => ipcRenderer.invoke('safe-storage-available') as Promise<boolean>,
+  safeStorageBackend: () => ipcRenderer.invoke('safe-storage-backend') as Promise<string>,
 
   supportsAutoLaunch: process.platform === 'win32' || process.platform === 'darwin',
   supportsAutoUpdate: process.platform !== 'linux' || Boolean(process.env.APPIMAGE),

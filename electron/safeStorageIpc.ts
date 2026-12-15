@@ -87,4 +87,16 @@ export function registerSafeStorageIpc(ipcMain: IpcMain): void {
     assertTrustedSender(event, 'safe-storage-available')
     return safeStorage.isEncryptionAvailable()
   })
+
+  ipcMain.handle('safe-storage-backend', (event) => {
+    assertTrustedSender(event, 'safe-storage-backend')
+    try {
+      const candidate = safeStorage as typeof safeStorage & { getSelectedStorageBackend?: () => string }
+      return typeof candidate.getSelectedStorageBackend === 'function'
+        ? candidate.getSelectedStorageBackend()
+        : 'unknown'
+    } catch {
+      return 'unknown'
+    }
+  })
 }

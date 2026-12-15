@@ -36,12 +36,16 @@ export function DataManagementPanel({
 }: DataManagementPanelProps) {
   const hasElectronApi = !!window.electronAPI
   const [storageUsage, setStorageUsage] = useState<{ usage: number; quota: number } | null>(null)
+  const [safeStorageBackend, setSafeStorageBackend] = useState<string>('')
 
   useEffect(() => {
     let cancelled = false
     void getStorageEstimate().then((estimate) => {
       if (!cancelled) setStorageUsage(estimate)
     })
+    void window.electronAPI?.safeStorageBackend?.().then((backend) => {
+      if (!cancelled) setSafeStorageBackend(backend)
+    }).catch(() => {})
     return () => { cancelled = true }
   }, [])
 
@@ -58,6 +62,12 @@ export function DataManagementPanel({
         {storageUsage && (
           <p className="text-xs text-muted-foreground">
             {t.settings.storageUsage(formatBytes(storageUsage.usage), formatBytes(storageUsage.quota))}
+          </p>
+        )}
+        {safeStorageBackend === 'basic_text' && (
+          <p className="flex items-start gap-1.5 text-xs text-destructive">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            {t.settings.safeStorageWeakWarning}
           </p>
         )}
         <div className="flex gap-2">

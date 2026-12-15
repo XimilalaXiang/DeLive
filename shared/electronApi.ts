@@ -323,6 +323,7 @@ export interface ElectronAPI {
   safeStorageGet: (key: string) => Promise<string | null>
   safeStorageDelete: (key: string) => Promise<boolean>
   safeStorageAvailable: () => Promise<boolean>
+  safeStorageBackend: () => Promise<string>
   onToggleRecording: (callback: () => void) => () => void
   apiNotifySessionStart: (sessionId: string) => void
   apiNotifySessionEnd: (sessionId: string) => void
