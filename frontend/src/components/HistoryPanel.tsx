@@ -7,6 +7,7 @@ import { exportToTxt, formatDate } from '../utils/storage'
 import { ActionDialog } from './ActionDialog'
 import { TagSelector, TagFilter } from './TagSelector'
 import type { TranscriptSession } from '../types'
+import { buildSessionSearchText } from '../utils/sessionSearch'
 
 interface HistoryPanelProps {
   variant?: 'full' | 'rail'
@@ -68,6 +69,11 @@ export function HistoryPanel({
     return session.transcript.trim()
   }
 
+  // Build the searchable text once per session/tag change instead of on every keystroke.
+  const searchIndex = useMemo(() => new Map(
+    sessions.map((session) => [session.id, buildSessionSearchText(session, tags)]),
+  ), [sessions, tags])
+
   // 按标签和搜索词筛选会话
   const filteredSessions = useMemo(() => {
     let result = sessions
@@ -87,48 +93,13 @@ export function HistoryPanel({
     // 搜索筛选
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
-      result = result.filter(session => {
-        const tagNames = (session.tagIds || [])
-          .map((tagId) => tags.find((tag) => tag.id === tagId)?.name || '')
-          .filter(Boolean)
-        const postProcessSearch = [
-          session.postProcess?.summary || '',
-          ...(session.postProcess?.actionItems || []),
-          ...(session.postProcess?.keywords || []),
-          ...(session.postProcess?.tagSuggestions || []),
-          ...(session.postProcess?.chapters || []).flatMap((chapter) => [
-            chapter.title || '',
-            chapter.summary || '',
-          ]),
-        ]
-        const speakerSearch = [
-          ...(session.speakers || []).flatMap((speaker) => [
-            speaker.id,
-            speaker.label,
-            speaker.displayName || '',
-          ]),
-          ...(session.segments || []).map((segment) => segment.speakerId || ''),
-        ]
-        const searchableContent = [
-          session.title,
-          session.date,
-          session.time,
-          session.transcript,
-          session.translatedTranscript?.text || '',
-          session.providerId || '',
-          ...tagNames,
-          ...postProcessSearch,
-          ...speakerSearch,
-        ]
-          .join('\n')
-          .toLowerCase()
-
-        return searchableContent.includes(query)
-      })
+      result = result.filter((session) => (
+        (searchIndex.get(session.id) ?? '').includes(query)
+      ))
     }
     
     return result
-  }, [sessions, selectedTagIds, searchQuery, tags])
+  }, [sessions, selectedTagIds, searchQuery, searchIndex])
 
   // 按日期分组
   const groupedSessions = useMemo(() => {
