@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeTranscriptSession } from './sessionSchema'
+import { CURRENT_SESSION_SCHEMA_VERSION, normalizeTranscriptSession } from './sessionSchema'
+import { formatDate } from './storageUtils'
 
 describe('sessionSchema', () => {
   it('normalizes ask history entries and citations', () => {
@@ -68,5 +69,36 @@ describe('sessionSchema', () => {
       generatedAt: 111,
       updatedAt: 222,
     })
+  })
+
+  it('recomputes legacy UTC-derived dates from createdAt in local time', () => {
+    const createdAt = 1765818000000
+    const normalized = normalizeTranscriptSession({
+      id: 'legacy-date',
+      schemaVersion: 3,
+      createdAt,
+      updatedAt: createdAt,
+      date: '1999-01-01',
+      time: '00:00',
+      transcript: 'hello',
+    })
+
+    expect(normalized.schemaVersion).toBe(CURRENT_SESSION_SCHEMA_VERSION)
+    expect(normalized.date).toBe(formatDate(createdAt))
+  })
+
+  it('keeps the stored date for sessions already on the current schema', () => {
+    const createdAt = 1765818000000
+    const normalized = normalizeTranscriptSession({
+      id: 'current-date',
+      schemaVersion: CURRENT_SESSION_SCHEMA_VERSION,
+      createdAt,
+      updatedAt: createdAt,
+      date: '2026-12-16',
+      time: '01:00',
+      transcript: 'hello',
+    })
+
+    expect(normalized.date).toBe('2026-12-16')
   })
 })

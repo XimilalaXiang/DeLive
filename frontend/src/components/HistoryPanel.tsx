@@ -3,7 +3,7 @@ import { History, Calendar, Pencil, Trash2, Check, X, ChevronDown, ChevronRight,
 import { useUIStore } from '../stores/uiStore'
 import { useSessionStore } from '../stores/sessionStore'
 import { useTagStore } from '../stores/tagStore'
-import { exportToTxt } from '../utils/storage'
+import { exportToTxt, formatDate } from '../utils/storage'
 import { ActionDialog } from './ActionDialog'
 import { TagSelector, TagFilter } from './TagSelector'
 import type { TranscriptSession } from '../types'
@@ -143,8 +143,11 @@ export function HistoryPanel({
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]))
   }, [filteredSessions])
 
-  const today = new Date().toISOString().split('T')[0]
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+  const now = Date.now()
+  const today = formatDate(now)
+  const yesterdayDate = new Date(now)
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1)
+  const yesterday = formatDate(yesterdayDate.getTime())
 
   const toggleDate = (date: string) => {
     const isDefault = date === today || date === yesterday
@@ -207,9 +210,9 @@ export function HistoryPanel({
     const yesterday = new Date(today)
     yesterday.setDate(yesterday.getDate() - 1)
 
-    if (dateStr === today.toISOString().split('T')[0]) {
+    if (dateStr === formatDate(today.getTime())) {
       return t.common.today
-    } else if (dateStr === yesterday.toISOString().split('T')[0]) {
+    } else if (dateStr === formatDate(yesterday.getTime())) {
       return t.common.yesterday
     }
     return dateStr

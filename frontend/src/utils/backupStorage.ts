@@ -11,6 +11,7 @@ import { getSessions, saveSessions } from './sessionStorage'
 import { getSettings, getTags, getTopics, saveSettings, saveTags, saveTopics } from './settingsStorage'
 import { normalizeTranscriptSessions } from './sessionSchema'
 import { getDefaultSettings } from './storageShared'
+import { formatDate } from './storageUtils'
 
 export const CURRENT_BACKUP_VERSION = '3.0'
 export const CURRENT_BACKUP_SCHEMA_VERSION = 3
@@ -250,7 +251,7 @@ export async function exportAllData(): Promise<void> {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `desktoplive_backup_${new Date().toISOString().split('T')[0]}.json`
+  link.download = `desktoplive_backup_${formatDate(Date.now())}.json`
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

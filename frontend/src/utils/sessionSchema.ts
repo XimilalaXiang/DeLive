@@ -17,7 +17,7 @@ import type {
 } from '../types'
 import { formatDate, formatTime, generateId } from './storageUtils'
 
-export const CURRENT_SESSION_SCHEMA_VERSION = 3
+export const CURRENT_SESSION_SCHEMA_VERSION = 4
 const DEFAULT_SESSION_STATUS: TranscriptSessionStatus = 'completed'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -379,6 +379,14 @@ export function normalizeTranscriptSession(session: Partial<TranscriptSession>):
   const createdAt = getNumber(session.createdAt) ?? Date.now()
   const updatedAt = getNumber(session.updatedAt) ?? createdAt
   const title = getString(session.title)?.trim() || `Transcript ${formatTime(createdAt)}`
+  const storedSchemaVersion = getNumber(session.schemaVersion) ?? 0
+  const storedDate = getString(session.date)?.trim()
+  // v3 and earlier derived `date` from the UTC calendar day. Recompute it in
+  // local time once when upgrading so sessions around midnight land on the
+  // right day.
+  const date = storedSchemaVersion < 4 || !storedDate
+    ? formatDate(createdAt)
+    : storedDate
   const tokens = Array.isArray(session.tokens)
     ? session.tokens
       .map(normalizeToken)
@@ -407,7 +415,7 @@ export function normalizeTranscriptSession(session: Partial<TranscriptSession>):
     id: getString(session.id)?.trim() || generateId(),
     schemaVersion: CURRENT_SESSION_SCHEMA_VERSION,
     title,
-    date: getString(session.date)?.trim() || formatDate(createdAt),
+    date,
     time: getString(session.time)?.trim() || formatTime(createdAt),
     createdAt,
     updatedAt,
