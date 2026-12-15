@@ -79,8 +79,12 @@ function getTranslationTargetLanguage(): string | undefined {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
 }
 
+export type ConnectionHealth = 'healthy' | 'reconnecting' | 'degraded'
+
 export interface SessionState {
   recordingState: RecordingState
+  connectionHealth: ConnectionHealth
+  setConnectionHealth: (health: ConnectionHealth) => void
   setRecordingState: (state: RecordingState) => void
 
   transcriptPrefix: string
@@ -287,7 +291,9 @@ export const useSessionStore = create<SessionState>((set, get) => {
 
   return {
     recordingState: 'idle',
+    connectionHealth: 'healthy',
     setRecordingState: (state) => set({ recordingState: state }),
+    setConnectionHealth: (health) => set({ connectionHealth: health }),
 
     ...createEmptyTranscriptRuntimeState(),
     applyTranscriptEvent: (event) => {

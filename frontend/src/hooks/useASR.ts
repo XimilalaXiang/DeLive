@@ -38,6 +38,7 @@ export function useASR(options: UseASROptions = {}) {
   const {
     applyTranscriptEvent,
     setRecordingState,
+    setConnectionHealth,
     startNewSession,
     endCurrentSession,
   } = useSessionStore()
@@ -69,10 +70,11 @@ export function useASR(options: UseASROptions = {}) {
     captionRef.current.clear()
 
     selectedVendorRef.current = null
+    setConnectionHealth('healthy')
     endCurrentSession()
     setRecordingState('idle')
     console.log('[useASR] 录制已停止')
-  }, [setRecordingState, endCurrentSession])
+  }, [setRecordingState, setConnectionHealth, endCurrentSession])
 
   stopRecordingRef.current = stopRecording
 
@@ -125,8 +127,10 @@ export function useASR(options: UseASROptions = {}) {
       reconnectAttemptRef.current += 1
       console.warn('[useASR] Provider 连接意外断开:', reason)
       reconnectingRef.current = true
+      setConnectionHealth('reconnecting')
       void (async () => {
         try {
+          await new Promise((resolve) => setTimeout(resolve, reconnectAttemptRef.current === 1 ? 500 : 1500))
           const vendorId = selectedVendorRef.current
           if (!vendorId) throw new Error('没有可重连的 Provider')
           const psm = providerSessionRef.current
@@ -135,6 +139,7 @@ export function useASR(options: UseASROptions = {}) {
           await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
           captureRef.current.restartRecorder(setup.providerInfo.capabilities)
           reconnectAttemptRef.current = 0
+          setConnectionHealth('healthy')
           setRecordingState('recording')
           options.onError?.('连接中断，已自动重连')
         } catch (error) {
@@ -150,7 +155,7 @@ export function useASR(options: UseASROptions = {}) {
     onFinished() {
       options.onFinished?.()
     },
-  }), [options, setRecordingState])
+  }), [options, setRecordingState, setConnectionHealth])
 
   // ── 设备变化后自动重启采集 ─────────────────────────
 
@@ -293,6 +298,7 @@ export function useASR(options: UseASROptions = {}) {
       }
 
       selectedVendorRef.current = vendorId
+      setConnectionHealth('healthy')
       setRecordingState('recording')
       options.onStarted?.()
       console.log('[useASR] 录制已开始')
@@ -311,6 +317,7 @@ export function useASR(options: UseASROptions = {}) {
   }, [
     settings,
     setRecordingState,
+    setConnectionHealth,
     startNewSession,
     options,
     buildProviderCallbacks,

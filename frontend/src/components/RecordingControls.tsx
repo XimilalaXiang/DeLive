@@ -31,7 +31,7 @@ interface RecordingControlsProps {
 export function RecordingControls({ onError, startRecording, stopRecording, switchConfig, switchProvider }: RecordingControlsProps) {
   const { t } = useUIStore()
   const { settings, availableProviders } = useSettingsStore()
-  const { recordingState, currentTranscript } = useSessionStore()
+  const { recordingState, currentTranscript, connectionHealth } = useSessionStore()
   const [showQuickSettings, setShowQuickSettings] = useState(false)
 
   const currentVendor = settings.currentVendor || 'soniox'
@@ -183,7 +183,13 @@ export function RecordingControls({ onError, startRecording, stopRecording, swit
               <span className="font-medium">{t.recording?.switching || 'Switching config...'}</span>
             </p>
           )}
-          {isRecording && (
+          {isRecording && connectionHealth === 'reconnecting' && (
+            <div className="flex items-center gap-2 text-warning">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              <span className="font-medium">{t.recording.reconnecting}</span>
+            </div>
+          )}
+          {isRecording && connectionHealth !== 'reconnecting' && (
             <div className="flex items-center gap-2 text-success">
               <StatusIndicator status="recording" />
               <span className="font-medium">{t.recording.capturingAudio}</span>

@@ -352,6 +352,7 @@ export const en: Translations = {
     switching: 'Switching config...',
     selectSource: 'Please select a tab in the popup window and check',
     shareAudio: 'Share audio',
+    reconnecting: 'Connection lost, reconnecting...',
     capturingAudio: 'Capturing audio',
     waitingForAudio: 'Waiting for audio input... Make sure the page has sound',
     configureApiFirst: 'Please configure API key in settings first',
