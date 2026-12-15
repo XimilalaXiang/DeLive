@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodeProxyAuthProtocol, PROXY_AUTH_PROTOCOL_PREFIX } from '../proxyAuth'
+import { connectProxyWebSocket, encodeProxyAuthProtocol, PROXY_AUTH_PROTOCOL_PREFIX } from '../proxyAuth'
 
 describe('proxy auth protocol', () => {
   it('encodes secrets into a valid websocket subprotocol token', () => {
@@ -10,5 +10,27 @@ describe('proxy auth protocol', () => {
     const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
     const decoded = JSON.parse(atob(padded))
     expect(decoded).toEqual({ apiKey: 'sk-test', appKey: 'app' })
+  })
+
+  it('strips secrets from the URL and sends them via subprotocols', () => {
+    const instances: Array<{ url: string; protocols?: string | string[] }> = []
+    class FakeWebSocket {
+      constructor(url: string, protocols?: string | string[]) {
+        instances.push({ url, protocols })
+      }
+    }
+    const original = globalThis.WebSocket
+    ;(globalThis as unknown as { WebSocket: typeof WebSocket }).WebSocket = FakeWebSocket as unknown as typeof WebSocket
+    try {
+      connectProxyWebSocket('ws://localhost:23456/ws/deepgram', new URLSearchParams({ apiKey: 'sk-secret', model: 'nova-3' }), { apiKey: 'sk-secret' })
+    } finally {
+      ;(globalThis as unknown as { WebSocket: typeof WebSocket }).WebSocket = original
+    }
+    expect(instances).toHaveLength(1)
+    expect(instances[0].url).toBe('ws://localhost:23456/ws/deepgram?model=nova-3')
+    expect(instances[0].url).not.toContain('sk-secret')
+    expect(Array.isArray(instances[0].protocols)).toBe(true)
+    expect((instances[0].protocols as string[])[0]).toBe('delive-v1')
+    expect((instances[0].protocols as string[])[1].startsWith(PROXY_AUTH_PROTOCOL_PREFIX)).toBe(true)
   })
 })
