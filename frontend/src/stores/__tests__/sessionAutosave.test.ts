@@ -51,4 +51,20 @@ describe('current session autosave', () => {
     vi.advanceTimersByTime(500)
     expect(saveProgress).toHaveBeenCalledTimes(1)
   })
+
+  it('defers the persisted session snapshot until autosave', () => {
+    vi.useFakeTimers()
+    useSessionStore.getState().startNewSession()
+    const sessionsBefore = useSessionStore.getState().sessions
+
+    useSessionStore.getState().applyTranscriptEvent({ type: 'partial-text', text: 'hello' })
+
+    expect(useSessionStore.getState().currentTranscript).toBe('hello')
+    expect(useSessionStore.getState().sessions).toBe(sessionsBefore)
+
+    vi.advanceTimersByTime(1300)
+    const sessionsAfter = useSessionStore.getState().sessions
+    expect(sessionsAfter).not.toBe(sessionsBefore)
+    expect(sessionsAfter[0].transcript).toBe('hello')
+  })
 })

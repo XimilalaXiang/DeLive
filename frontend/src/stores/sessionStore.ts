@@ -33,7 +33,6 @@ import {
 import {
   applySessionDeletion,
   applySessionMetadataUpdate,
-  updateSessionInCollection,
 } from '../utils/sessionMetadata'
 import { resolveProviderMode } from '../utils/providerMetadata'
 import {
@@ -183,33 +182,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
     })
   }
 
-  const syncCurrentSessionInMemory = (overrides?: {
-    finalTokens?: TranscriptToken[]
-    finalTranscript?: string
-    nonFinalTranscript?: string
-    currentTranscript?: string
-    finalTranslatedTranscript?: string
-    nonFinalTranslatedTranscript?: string
-    currentTranslatedTranscript?: string
-    currentPostProcess?: TranscriptPostProcess
-  }) => {
-    const state = get()
-    if (!state.currentSessionId) return state.sessions
-
-    const snapshot = buildCurrentSessionSnapshot(overrides)
-    return updateSessionInCollection(state.sessions, state.currentSessionId, {
-      transcript: snapshot.transcript,
-      translatedTranscript: snapshot.translatedTranscript,
-      tokens: snapshot.tokens,
-      providerId: snapshot.providerId,
-      speakers: snapshot.speakers,
-      segments: snapshot.segments,
-      sourceMeta: snapshot.sourceMeta,
-      postProcess: snapshot.postProcess,
-      status: 'recording',
-    })
-  }
-
   const scheduleCurrentSessionAutosave = () => {
     const now = Date.now()
     const deadline = sessionAutosaveDeadline ?? now + SESSION_AUTOSAVE_MAX_WAIT_MS
@@ -294,21 +266,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
         event,
       )
 
-      const sessions = syncCurrentSessionInMemory({
-        finalTokens: nextTranscriptState.finalTokens,
-        finalTranscript: nextTranscriptState.finalTranscript,
-        nonFinalTranscript: nextTranscriptState.nonFinalTranscript,
-        currentTranscript: nextTranscriptState.currentTranscript,
-        finalTranslatedTranscript: nextTranscriptState.finalTranslatedTranscript,
-        nonFinalTranslatedTranscript: nextTranscriptState.nonFinalTranslatedTranscript,
-        currentTranslatedTranscript: nextTranscriptState.currentTranslatedTranscript,
-        currentPostProcess: nextTranscriptState.currentPostProcess,
-      })
-
-      set({
-        ...nextTranscriptState,
-        sessions,
-      })
+      // Live UI reads the runtime state fields directly. The persisted session
+      // snapshot is built at autosave/completion time instead of on every token
+      // or partial event.
+      set(nextTranscriptState)
       scheduleCurrentSessionAutosave()
     },
     updateCurrentSessionPostProcess: (patch) => {

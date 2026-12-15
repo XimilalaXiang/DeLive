@@ -39,13 +39,11 @@ function App() {
   const { loadSettings, settings, availableProviders } = useSettingsStore()
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarState()
   const { enabled: captionEnabled, toggle: toggleCaption } = useCaptionToggle()
-  const {
-    loadSessions,
-    recoverySession,
-    restoreRecoverySession,
-    dismissRecoverySession,
-    recordingState,
-  } = useSessionStore()
+  const loadSessions = useSessionStore((state) => state.loadSessions)
+  const recoverySession = useSessionStore((state) => state.recoverySession)
+  const restoreRecoverySession = useSessionStore((state) => state.restoreRecoverySession)
+  const dismissRecoverySession = useSessionStore((state) => state.dismissRecoverySession)
+  const recordingState = useSessionStore((state) => state.recordingState)
   const { loadTags } = useTagStore()
   const { loadTopics } = useTopicStore()
   const hasCheckedApiKey = useRef(false)

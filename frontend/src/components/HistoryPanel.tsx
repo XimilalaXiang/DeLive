@@ -20,7 +20,9 @@ export function HistoryPanel({
   contentHeightClassName,
 }: HistoryPanelProps) {
   const { t, openReview } = useUIStore()
-  const { sessions, updateSessionTitle, deleteSession } = useSessionStore()
+  const sessions = useSessionStore((state) => state.sessions)
+  const updateSessionTitle = useSessionStore((state) => state.updateSessionTitle)
+  const deleteSession = useSessionStore((state) => state.deleteSession)
   const { tags, selectedTagIds, searchQuery, setSearchQuery } = useTagStore()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingTitle, setEditingTitle] = useState('')

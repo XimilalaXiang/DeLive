@@ -16,7 +16,7 @@ interface TagSelectorProps {
 export function TagSelector({ sessionId, sessionTagIds, compact = false }: TagSelectorProps) {
   const { t } = useUIStore()
   const { tags, addTag, deleteTag } = useTagStore()
-  const { updateSessionTags } = useSessionStore()
+  const updateSessionTags = useSessionStore((state) => state.updateSessionTags)
   const [isOpen, setIsOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [isManaging, setIsManaging] = useState(false)
