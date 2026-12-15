@@ -22,6 +22,7 @@ import { CloudBackupPanel } from './settings/CloudBackupPanel'
 import { DataManagementPanel } from './settings/DataManagementPanel'
 import { AboutPanel } from './settings/AboutPanel'
 import { CaptionSettingsPanel } from './settings/CaptionSettingsPanel'
+import { ProviderHealthPanel } from './settings/ProviderHealthPanel'
 import { ActionDialog } from './ActionDialog'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import type { ASRProviderInfo, ProviderConfigData } from '../types'
@@ -358,7 +359,9 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
         <div className="flex-1 overflow-y-auto p-6">
           <div className="mx-auto max-w-2xl space-y-6">
             {activeGroup === 'provider' && (
-              <ServiceSettingsPanel
+              <>
+                <ProviderHealthPanel />
+                <ServiceSettingsPanel
                 t={t}
                 currentProvider={currentProvider}
                 languageHints={languageHints}
@@ -387,6 +390,7 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
                   }
                 }}
               />
+              </>
             )}
 
             {activeGroup === 'appearance' && (
