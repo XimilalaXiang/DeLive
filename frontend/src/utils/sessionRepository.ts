@@ -28,17 +28,17 @@ function normalizeSession(session: TranscriptSession): TranscriptSession {
 }
 
 function getCachedSessions(): TranscriptSession[] {
-  return cachedSessions.map(normalizeSession)
+  return cachedSessions.slice()
 }
 
 function updateCachedSessions(sessions: TranscriptSession[]): TranscriptSession[] {
-  cachedSessions = sessions.map(normalizeSession)
+  cachedSessions = sessions
   cacheReady = true
   return cachedSessions
 }
 
 function persistSessions(sessions: TranscriptSession[]): TranscriptSession[] {
-  const nextSessions = updateCachedSessions(sessions)
+  const nextSessions = updateCachedSessions(sessions.map(normalizeSession))
 
   void saveSessions(nextSessions).catch((error) => {
     console.error('[sessionRepository] Failed to persist sessions:', error)
@@ -112,7 +112,7 @@ export const sessionRepository = {
   async loadForLaunch(): Promise<SessionLaunchState> {
     const loadedSessions = await getSessions()
     const upgraded = upgradeTranscriptSessions(loadedSessions)
-    let sessions = upgraded.sessions.map(normalizeSession)
+    let sessions = upgraded.sessions
     cachedSessions = sessions
     cacheReady = true
     const interruptedSessionIds: string[] = []

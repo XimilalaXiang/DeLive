@@ -95,6 +95,18 @@ describe('sessionRepository persistence strategy', () => {
     }
   })
 
+  it('keeps untouched session references on single-session metadata updates', async () => {
+    const { sessionRepository } = await import('./sessionRepository')
+    sessionRepository.createDraft(makeSession({ id: 'session-a' }))
+    const sessions = sessionRepository.createDraft(makeSession({ id: 'session-b' }))
+    const untouchedBefore = sessions.find((session) => session.id === 'session-a')
+
+    const updated = sessionRepository.updateMetadata('session-b', { title: 'Updated B' })
+    const untouchedAfter = updated.find((session) => session.id === 'session-a')
+
+    expect(untouchedAfter).toBe(untouchedBefore)
+  })
+
   it('marks interrupted sessions in batch on launch recovery', async () => {
     sessionStorageMock.getSessions.mockResolvedValue([
       makeSession({ id: 'recording-1', status: 'recording', transcript: 'alpha' }),

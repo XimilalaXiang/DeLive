@@ -450,10 +450,14 @@ export function upgradeTranscriptSessions(sessions: TranscriptSession[]): {
   sessions: TranscriptSession[]
   changed: boolean
 } {
-  const normalizedSessions = normalizeTranscriptSessions(sessions)
-  const changed = normalizedSessions.some((session, index) => (
-    JSON.stringify(session) !== JSON.stringify(sessions[index])
-  ))
+  let changed = false
+  const normalizedSessions = sessions.map((session) => {
+    if (session.schemaVersion === CURRENT_SESSION_SCHEMA_VERSION) {
+      return session
+    }
+    changed = true
+    return normalizeTranscriptSession(session)
+  })
 
   return {
     sessions: normalizedSessions,

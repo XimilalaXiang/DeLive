@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { CURRENT_SESSION_SCHEMA_VERSION, normalizeTranscriptSession } from './sessionSchema'
+import {
+  CURRENT_SESSION_SCHEMA_VERSION,
+  normalizeTranscriptSession,
+  upgradeTranscriptSessions,
+} from './sessionSchema'
 import { formatDate } from './storageUtils'
 
 describe('sessionSchema', () => {
@@ -116,5 +120,19 @@ describe('sessionSchema', () => {
     })
 
     expect(normalized.duration).toBe(2_500)
+  })
+
+  it('skips normalization for sessions already on the current schema', () => {
+    const current = normalizeTranscriptSession({
+      id: 'current-session',
+      schemaVersion: CURRENT_SESSION_SCHEMA_VERSION,
+      createdAt: 1_000,
+      updatedAt: 2_000,
+      transcript: 'hello',
+    })
+
+    const upgraded = upgradeTranscriptSessions([current])
+    expect(upgraded.changed).toBe(false)
+    expect(upgraded.sessions[0]).toBe(current)
   })
 })
