@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
 import { X } from 'lucide-react'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 interface ActionDialogAction {
   label: string
@@ -28,18 +29,8 @@ export function ActionDialog({
   actions,
   onClose,
 }: ActionDialogProps) {
-  useEffect(() => {
-    if (!open) return undefined
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose, open])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(open, dialogRef, onClose)
 
   if (!open) return null
 
@@ -49,6 +40,7 @@ export function ActionDialog({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="action-dialog-title"
