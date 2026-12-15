@@ -40,7 +40,7 @@
     "@types/ws": "^8.18.1",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^40.0.0",
+    "electron": "^45.7.0",
     "electron-builder": "^25.1.8",
     "mermaid": "^11.14.0",
     "png-to-ico": "^3.0.1",
