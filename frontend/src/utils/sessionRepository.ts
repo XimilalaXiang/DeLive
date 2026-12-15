@@ -181,7 +181,9 @@ export const sessionRepository = {
 
   saveProgress(sessionId: string, snapshot: SessionProgressSnapshot): TranscriptSession[] {
     const now = Date.now()
-    const sessions = updateSessionCollection(getCachedSessions(), sessionId, {
+    const existingSessions = getCachedSessions()
+    const existingSession = existingSessions.find((session) => session.id === sessionId)
+    const sessions = updateSessionCollection(existingSessions, sessionId, {
       transcript: snapshot.transcript,
       tokens: snapshot.tokens,
       providerId: snapshot.providerId,
@@ -192,6 +194,7 @@ export const sessionRepository = {
       postProcess: snapshot.postProcess,
       status: 'recording',
       lastPersistedAt: now,
+      ...(existingSession ? { duration: Math.max(0, now - existingSession.createdAt) } : {}),
     })
 
     return persistSingleSession(sessionId, sessions)
@@ -199,7 +202,9 @@ export const sessionRepository = {
 
   completeSession(sessionId: string, snapshot: SessionProgressSnapshot): TranscriptSession[] {
     const now = Date.now()
-    const sessions = updateSessionCollection(getCachedSessions(), sessionId, {
+    const existingSessions = getCachedSessions()
+    const existingSession = existingSessions.find((session) => session.id === sessionId)
+    const sessions = updateSessionCollection(existingSessions, sessionId, {
       transcript: snapshot.transcript,
       tokens: snapshot.tokens,
       providerId: snapshot.providerId,
@@ -210,6 +215,7 @@ export const sessionRepository = {
       postProcess: snapshot.postProcess,
       status: 'completed',
       lastPersistedAt: now,
+      ...(existingSession ? { duration: Math.max(0, now - existingSession.createdAt) } : {}),
     })
 
     return persistSingleSession(sessionId, sessions)

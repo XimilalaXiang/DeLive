@@ -72,6 +72,29 @@ describe('sessionRepository persistence strategy', () => {
     expect(sessionStorageMock.saveSessions).not.toHaveBeenCalled()
   })
 
+  it('records live session duration from createdAt on progress and completion', async () => {
+    vi.useFakeTimers()
+    try {
+      const { sessionRepository } = await import('./sessionRepository')
+      vi.setSystemTime(10_000)
+      const draft = makeSession({ id: 'draft-duration', createdAt: 1_000, updatedAt: 1_000 })
+      sessionRepository.createDraft(draft)
+
+      const progress = sessionRepository.saveProgress('draft-duration', {
+        transcript: 'hello',
+      })
+      expect(progress[0].duration).toBe(9_000)
+
+      vi.setSystemTime(15_000)
+      const completed = sessionRepository.completeSession('draft-duration', {
+        transcript: 'hello world',
+      })
+      expect(completed[0].duration).toBe(14_000)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('marks interrupted sessions in batch on launch recovery', async () => {
     sessionStorageMock.getSessions.mockResolvedValue([
       makeSession({ id: 'recording-1', status: 'recording', transcript: 'alpha' }),

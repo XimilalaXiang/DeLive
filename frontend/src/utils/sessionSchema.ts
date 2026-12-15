@@ -402,6 +402,9 @@ export function normalizeTranscriptSession(session: Partial<TranscriptSession>):
       .map(normalizeSegment)
       .filter((segment): segment is TranscriptSegment => segment !== null)
     : undefined
+  const lastTokenEndMs = tokens && tokens.length > 0 ? tokens[tokens.length - 1].endMs : undefined
+  const duration = getNumber(session.duration)
+    ?? (typeof lastTokenEndMs === 'number' && lastTokenEndMs > 0 ? lastTokenEndMs : undefined)
   const askHistory = Array.isArray(session.askHistory)
     ? session.askHistory
       .map(normalizeAskTurn)
@@ -421,7 +424,7 @@ export function normalizeTranscriptSession(session: Partial<TranscriptSession>):
     updatedAt,
     transcript: getString(session.transcript) || '',
     translatedTranscript: normalizeTranslationData(session.translatedTranscript),
-    duration: getNumber(session.duration),
+    duration,
     topicId: getString(session.topicId)?.trim() || undefined,
     tagIds: normalizeStringArray(session.tagIds),
     tokens: tokens && tokens.length > 0 ? tokens : undefined,

@@ -101,4 +101,20 @@ describe('sessionSchema', () => {
 
     expect(normalized.date).toBe('2026-12-16')
   })
+
+  it('backfills missing duration from the last token timestamp', () => {
+    const normalized = normalizeTranscriptSession({
+      id: 'legacy-duration',
+      schemaVersion: 3,
+      createdAt: 1_000,
+      updatedAt: 2_000,
+      transcript: 'hello world',
+      tokens: [
+        { text: 'hello ', isFinal: true, startMs: 0, endMs: 1_200 },
+        { text: 'world', isFinal: true, startMs: 1_200, endMs: 2_500 },
+      ],
+    })
+
+    expect(normalized.duration).toBe(2_500)
+  })
 })
