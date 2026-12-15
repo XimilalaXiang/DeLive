@@ -21,6 +21,14 @@ import { refreshElectronLang, getElectronStrings } from './i18n'
 
 installLogInterceptor()
 
+process.on('uncaughtException', (error) => {
+  console.error('[Main] uncaughtException:', error)
+})
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Main] unhandledRejection:', reason)
+})
+
 if (process.platform === 'darwin') {
   app.commandLine.appendSwitch('enable-features', 'ScreenCaptureKitAudio,ScreenCaptureKitStreamPickerSonoma')
 }
@@ -99,6 +107,12 @@ function createWindow(): void {
       captionController.debug('mainWindow.closed')
       mainWindow = null
     },
+  })
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[Main] render-process-gone:', details.reason, details.exitCode)
+    if (details.reason !== 'clean-exit' && !isQuitting && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.reload()
+    }
   })
   captionController.debug('mainWindow.created')
 }
