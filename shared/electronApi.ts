@@ -265,6 +265,7 @@ export interface CloudBackupIpcFileInfo {
 
 export interface ElectronAPI {
   getAppVersion: () => Promise<string>
+  exportSessionPdf: (html: string, defaultName: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
   minimizeToTray: () => Promise<void>
   windowMinimize: (source?: string) => Promise<void>
   windowMaximize: () => Promise<void>

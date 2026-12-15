@@ -1,10 +1,10 @@
-import { app, dialog, type BrowserWindow, type IpcMain } from 'electron'
+import { app, BrowserWindow, dialog, type BrowserWindow as BrowserWindowType, type IpcMain } from 'electron'
 import fs from 'fs'
 import { assertTrustedSender, isPathAllowed } from './ipcSecurity'
 
 interface RegisterAppIpcOptions {
   ipcMain: IpcMain
-  getMainWindow: () => BrowserWindow | null
+  getMainWindow: () => BrowserWindowType | null
   isTrayReady: () => boolean
   hideMainWindow: () => void
   minimizeMainWindow: () => void
@@ -72,6 +72,43 @@ export function registerAppIpc(options: RegisterAppIpcOptions): void {
   options.ipcMain.handle('get-app-version', (event) => {
     assertTrustedSender(event, 'get-app-version')
     return app.getVersion()
+  })
+
+  options.ipcMain.handle('export-session-pdf', async (event, html: string, defaultName: string) => {
+    assertTrustedSender(event, 'export-session-pdf')
+    if (typeof html !== 'string' || typeof defaultName !== 'string') {
+      return { ok: false, error: 'Invalid PDF export request' }
+    }
+    const mainWindow = options.getMainWindow()
+    const saveOptions = {
+      defaultPath: defaultName,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    }
+    const result = mainWindow
+      ? await dialog.showSaveDialog(mainWindow, saveOptions)
+      : await dialog.showSaveDialog(saveOptions)
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+
+    const printWindow = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        javascript: false,
+      },
+    })
+    try {
+      await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+      const pdf = await printWindow.webContents.printToPDF({ printBackground: true, pageSize: 'A4' })
+      await fs.promises.writeFile(result.filePath, pdf)
+      return { ok: true, path: result.filePath }
+    } catch (error) {
+      console.error('[AppIpc] PDF export failed:', error)
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    } finally {
+      if (!printWindow.isDestroyed()) printWindow.destroy()
+    }
   })
 
   options.ipcMain.handle('minimize-to-tray', (event) => {

@@ -11,6 +11,7 @@ import type {
 
 const electronAPI: ElectronAPI = {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  exportSessionPdf: (html: string, defaultName: string) => ipcRenderer.invoke('export-session-pdf', html, defaultName),
   minimizeToTray: () => ipcRenderer.invoke('minimize-to-tray'),
   windowMinimize: (source?: string) => ipcRenderer.invoke('window-minimize', source),
   windowMaximize: () => ipcRenderer.invoke('window-maximize'),

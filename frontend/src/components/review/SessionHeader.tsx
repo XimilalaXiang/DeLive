@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { TranscriptSession } from '../../types'
 import { exportToDocx, exportToJson, exportToTxt, exportToMarkdown } from '../../utils/storage'
+import { exportToPdf } from '../../utils/sessionPdf'
 import { downloadSubtitle } from '../../utils/subtitleExport'
 import { useUIStore } from '../../stores/uiStore'
 import { useSessionStore } from '../../stores/sessionStore'
@@ -61,6 +62,15 @@ export function SessionHeader({
       await exportToDocx(liveSession)
     } catch (error) {
       console.error('[SessionHeader] DOCX export failed:', error)
+    }
+  }
+
+  const handleExportPdf = async () => {
+    setShowExportMenu(false)
+    try {
+      await exportToPdf(liveSession)
+    } catch (error) {
+      console.error('[SessionHeader] PDF export failed:', error)
     }
   }
 
@@ -192,6 +202,13 @@ export function SessionHeader({
                   >
                     <FileText className="w-4 h-4" />
                     DOCX
+                  </button>
+                  <button
+                    onClick={() => void handleExportPdf()}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                  >
+                    <FileText className="w-4 h-4" />
+                    PDF
                   </button>
                   <button
                     onClick={handleExportSrt}
