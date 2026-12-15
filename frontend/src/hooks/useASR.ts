@@ -137,7 +137,7 @@ export function useASR(options: UseASROptions = {}) {
           const setup = psm.resolveSetup(vendorId, useSettingsStore.getState().settings)
           captureRef.current.pauseRecorder()
           await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
-          captureRef.current.restartRecorder(setup.providerInfo.capabilities)
+          await captureRef.current.restartRecorder(setup.providerInfo.capabilities)
           reconnectAttemptRef.current = 0
           setConnectionHealth('healthy')
           setRecordingState('recording')
@@ -186,7 +186,7 @@ export function useASR(options: UseASROptions = {}) {
 
         await psm.connect(vendorId, setup.connectConfig, buildProviderCallbacks())
 
-        capture.restartRecorder(setup.providerInfo.capabilities)
+        await capture.restartRecorder(setup.providerInfo.capabilities)
         capture.finishRestart()
 
         stream.getAudioTracks()[0].onended = () => {
@@ -350,7 +350,7 @@ export function useASR(options: UseASROptions = {}) {
       await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
 
       // reconnect 完成后再重启 MediaRecorder，生成新的 WebM 文件头
-      captureRef.current.restartRecorder(setup.providerInfo.capabilities)
+      await captureRef.current.restartRecorder(setup.providerInfo.capabilities)
 
       setRecordingState('recording')
       console.log('[useASR] 配置热切换成功:', changeDescription)
@@ -368,7 +368,7 @@ export function useASR(options: UseASROptions = {}) {
 
         captureRef.current.pauseRecorder()
         await psm.reconnect(vendorId, fallbackSetup.connectConfig, buildProviderCallbacks())
-        captureRef.current.restartRecorder(fallbackSetup.providerInfo.capabilities)
+        await captureRef.current.restartRecorder(fallbackSetup.providerInfo.capabilities)
 
         setRecordingState('recording')
         options.onError?.('配置切换失败，已恢复之前的配置')

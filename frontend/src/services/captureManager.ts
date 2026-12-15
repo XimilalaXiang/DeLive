@@ -180,13 +180,17 @@ export class CaptureManager {
    * 用于配置热切换场景：新的 WebSocket 连接需要接收完整的 WebM 文件头，
    * 而正在运行的 MediaRecorder 只会输出后续音频段（缺少初始化段）。
    */
-  restartRecorder(capabilities: CapturePipelineCapabilities): void {
+  async restartRecorder(capabilities: CapturePipelineCapabilities): Promise<void> {
     if (!this.mediaStream) {
       console.warn('[CaptureManager] No active stream, cannot restart recorder')
       return
     }
     if (capabilities.audioInputMode === 'pcm16') {
-      console.log('[CaptureManager] PCM16 mode, no need to restart recorder')
+      // pauseRecorder() stops the AudioProcessor too; without restarting it the
+      // stream stays silent after a provider reconnect or config switch.
+      this.stopPipeline()
+      await this.startPipeline(capabilities, this.mediaStream)
+      console.log('[CaptureManager] PCM16 audio processor restarted')
       return
     }
 
