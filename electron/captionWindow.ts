@@ -1,5 +1,6 @@
 import { app, BrowserWindow, screen, type Tray } from 'electron'
 import fs from 'fs'
+import { getCaptionTextTail } from '../shared/captionTextTail'
 import path from 'path'
 
 export interface CaptionStyle {
@@ -207,13 +208,15 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
 
     captionWindow.webContents.send('caption-style-update', captionStyle)
     captionWindow.webContents.send('caption-draggable-changed', captionDraggable)
+    const stableTail = getCaptionTextTail(captionStableText)
+    const translatedStableTail = getCaptionTextTail(captionTranslatedStableText)
     captionWindow.webContents.send('caption-text-update', {
-      stableText: captionStableText,
+      stableText: stableTail,
       activeText: captionActiveText,
-      translatedStableText: captionTranslatedStableText,
+      translatedStableText: translatedStableTail,
       translatedActiveText: captionTranslatedActiveText,
-      text: captionStableText + captionActiveText,
-      translatedText: captionTranslatedStableText + captionTranslatedActiveText,
+      text: stableTail + captionActiveText,
+      translatedText: translatedStableTail + captionTranslatedActiveText,
       isFinal: captionTextIsFinal,
     })
   }
@@ -513,12 +516,12 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
       enabled: captionEnabled,
       draggable: captionDraggable,
       style: captionStyle,
-      stableText: captionStableText,
+      stableText: getCaptionTextTail(captionStableText),
       activeText: captionActiveText,
-      translatedStableText: captionTranslatedStableText,
+      translatedStableText: getCaptionTextTail(captionTranslatedStableText),
       translatedActiveText: captionTranslatedActiveText,
-      translatedText: captionTranslatedStableText + captionTranslatedActiveText,
-      text: captionStableText + captionActiveText,
+      translatedText: getCaptionTextTail(captionTranslatedStableText) + captionTranslatedActiveText,
+      text: getCaptionTextTail(captionStableText) + captionActiveText,
       isFinal: captionTextIsFinal,
     }
   }
@@ -547,13 +550,15 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
       if (!captionWindow.isVisible() || !captionWindow.isAlwaysOnTop()) {
         showCaptionWindow(captionWindow, 'caption-update-text')
       }
+      const stableTail = getCaptionTextTail(stableText)
+      const translatedStableTail = getCaptionTextTail(translatedStableText)
       captionWindow.webContents.send('caption-text-update', {
-        stableText,
+        stableText: stableTail,
         activeText,
-        translatedStableText,
+        translatedStableText: translatedStableTail,
         translatedActiveText,
-        text: stableText + activeText,
-        translatedText: translatedStableText + translatedActiveText,
+        text: stableTail + activeText,
+        translatedText: translatedStableTail + translatedActiveText,
         isFinal,
       })
     } else {
