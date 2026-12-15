@@ -1,4 +1,5 @@
 import { buildPcmWavBlob } from './pcmWav'
+import { decodeWavToPcm16, STREAMING_WAV_THRESHOLD_BYTES } from './wavStreamDecoder'
 
 /**
  * Mix decoded channels down to mono and convert to little-endian PCM16.
@@ -28,6 +29,11 @@ export function mixToMonoPcm16(channels: Float32Array[]): ArrayBuffer {
  * started with --convert (which needs ffmpeg), so files are normalized here.
  */
 export async function decodeFileToMonoWav(file: Blob, sampleRate = 16000): Promise<{ wav: Blob; durationMs: number }> {
+  if (file.size >= STREAMING_WAV_THRESHOLD_BYTES) {
+    const streamed = await decodeWavToPcm16(file, sampleRate)
+    if (streamed) return streamed
+  }
+
   const OfflineCtx = globalThis.OfflineAudioContext
   if (!OfflineCtx) {
     throw new Error('OfflineAudioContext is not available')
