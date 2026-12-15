@@ -36,6 +36,18 @@ export interface ProviderSetup {
   captureRestartStrategy: CaptureRestartStrategy
 }
 
+export const PROVIDER_CONNECT_TIMEOUT_MS = 15_000
+
+export function withConnectTimeout<T>(promise: Promise<T>, label = '连接 Provider'): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label}超时（${PROVIDER_CONNECT_TIMEOUT_MS / 1000}s）`)), PROVIDER_CONNECT_TIMEOUT_MS)
+  })
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer)
+  })
+}
+
 export class ProviderSessionManager {
   private provider: ASRProvider | null = null
   private callbacks: ProviderSessionCallbacks | null = null
@@ -88,7 +100,7 @@ export class ProviderSessionManager {
     this.bindListeners(provider)
 
     console.log('[ProviderSession] 连接 Provider...')
-    await provider.connect(connectConfig)
+    await withConnectTimeout(provider.connect(connectConfig))
 
     return provider
   }
@@ -122,7 +134,7 @@ export class ProviderSessionManager {
     this.bindListeners(provider)
 
     console.log('[ProviderSession] 重连 Provider（配置热切换）...')
-    await provider.connect(connectConfig)
+    await withConnectTimeout(provider.connect(connectConfig))
 
     return provider
   }

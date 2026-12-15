@@ -301,8 +301,8 @@ features:
     </div>
     <div class="new-feature">
       <div class="icon">🧪</div>
-      <h3>427 个测试通过</h3>
-      <p>测试套件扩展到 57 个文件、427 个测试，覆盖新 Provider、文件转录路由和代理握手。</p>
+      <h3>429 个测试通过</h3>
+      <p>测试套件扩展到 58 个文件、429 个测试，覆盖新 Provider、文件转录路由和代理握手。</p>
     </div>
   </div>
 </div>
