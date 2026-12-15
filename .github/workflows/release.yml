@@ -170,6 +170,9 @@ jobs:
       - name: Generate SHA256SUMS
         run: node scripts/generate-checksums.mjs release-win release-mac release-linux > SHA256SUMS
 
+      - name: Verify release assets
+        run: node scripts/verify-release.mjs --checksums
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
