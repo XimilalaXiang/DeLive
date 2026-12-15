@@ -418,7 +418,8 @@ export function BundledRuntimeSetupGuide({
     setStatusState('loading')
     try {
       const digest = releaseAssets.find((asset) => asset.url === effectiveUrl)?.digest || undefined
-      const downloadedPath = await manager.downloadBinary(effectiveUrl, digest)
+      const downloadResult = await manager.downloadBinary(effectiveUrl, digest)
+      const downloadedPath = downloadResult.path
       if (!binaryDownloadUrl.trim()) {
         setBinaryDownloadUrl(effectiveUrl)
       }
@@ -426,9 +427,9 @@ export function BundledRuntimeSetupGuide({
       await refreshStatus()
       setStatusState('idle')
       setActionMessage(
-        digest
+        `${digest
           ? t.bundledRuntime.binaryDownloadedVerified(downloadedPath)
-          : t.bundledRuntime.binaryDownloaded(downloadedPath),
+          : t.bundledRuntime.binaryDownloaded(downloadedPath)}${downloadResult.signature ? ` · signature: ${downloadResult.signature.status}` : ''}`,
       )
     } catch (error) {
       setStatusState('error')

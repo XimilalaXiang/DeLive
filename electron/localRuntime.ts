@@ -26,6 +26,7 @@ import {
   type ResolvedLocalRuntimeLaunchOptions,
 } from './localRuntimeShared'
 import { isAllowedRuntimeDownloadUrl, normalizeSha256Hex } from '../shared/runtimeDownloadTrust'
+import { verifyRuntimeBinarySignature } from './runtimeSignature'
 
 export type {
   LocalRuntimeController,
@@ -572,11 +573,13 @@ export function createLocalRuntimeController(): LocalRuntimeController {
         if (tempFilePath !== targetPath && fileExists(tempFilePath)) {
           fs.unlinkSync(tempFilePath)
         }
+        const signature = await verifyRuntimeBinarySignature(targetPath)
 
         return {
           success: true,
           path: targetPath,
           sha256: actualSha256,
+          signature,
         }
       } catch (error) {
         return {

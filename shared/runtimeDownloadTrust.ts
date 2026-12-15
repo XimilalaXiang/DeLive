@@ -23,3 +23,13 @@ export function normalizeSha256Hex(value: string | null | undefined): string | n
   const normalized = value.trim().toLowerCase().replace(/^sha256:/, '')
   return /^[a-f0-9]{64}$/.test(normalized) ? normalized : null
 }
+
+export type RuntimeSignatureState = 'valid' | 'invalid' | 'unsigned' | 'unavailable'
+
+export function parseAuthenticodeStatus(output: string): RuntimeSignatureState {
+  const firstLine = output.trim().split(/\r?\n/)[0]?.trim().toLowerCase() ?? ''
+  if (firstLine === 'valid') return 'valid'
+  if (!firstLine) return 'unavailable'
+  if (firstLine === 'notsigned') return 'unsigned'
+  return 'invalid'
+}

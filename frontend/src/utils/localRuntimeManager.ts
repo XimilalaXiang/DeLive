@@ -1,5 +1,6 @@
 import type { ProviderConfigData } from '../types'
 import type { ASRVendor } from '../types/asr'
+import type { RuntimeBinarySignatureStatus } from '../../../shared/electronApi'
 import {
   type LocalServiceKind,
   type LocalServiceProbeResult,
@@ -40,7 +41,11 @@ export interface BundledRuntimeManager {
   importModel(sourcePath: string): Promise<string>
   importBinary(sourcePath: string): Promise<string>
   downloadModel(urlString: string): Promise<string>
-  downloadBinary(urlString: string, expectedSha256?: string): Promise<string>
+  downloadBinary(urlString: string, expectedSha256?: string): Promise<{
+    path: string
+    sha256?: string
+    signature?: RuntimeBinarySignatureStatus
+  }>
   preloadModel?(config: ProviderConfigData): Promise<void>
 }
 
@@ -175,7 +180,7 @@ export function createBundledRuntimeManager(runtimeId: string): BundledRuntimeMa
       if (!result.success) {
         throw new Error(result.error || userErrorMessage('downloadRuntimeBinaryFailed'))
       }
-      return result.path
+      return { path: result.path, sha256: result.sha256, signature: result.signature }
     },
   }
 }

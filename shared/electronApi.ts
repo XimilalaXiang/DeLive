@@ -82,6 +82,13 @@ export interface PathOperationResult {
   path: string
   error?: string
   sha256?: string
+  signature?: RuntimeBinarySignatureStatus
+}
+
+export interface RuntimeBinarySignatureStatus {
+  platform: string
+  status: 'valid' | 'invalid' | 'unsigned' | 'unavailable'
+  detail?: string
 }
 
 export interface RuntimeCommandResult {
