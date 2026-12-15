@@ -130,4 +130,61 @@ describe('backupStorage', () => {
 
     expect(merged?.cloudflare.apiToken).toBe('local-api-token')
   })
+
+  it('preserves AI post-process and cloud backup settings fields on import', () => {
+    const upgraded = upgradeBackupData({
+      version: CURRENT_BACKUP_VERSION,
+      exportedAt: '2026-12-15T00:00:00Z',
+      sessions: [],
+      tags: [],
+      settings: {
+        languageHints: ['zh'],
+        aiPostProcess: {
+          enabled: true,
+          provider: 'openai-compatible',
+          baseUrl: 'http://127.0.0.1:11434/v1',
+          model: 'legacy-model',
+          availableModels: ['qwen3', 'llama3'],
+          selectedModels: ['qwen3'],
+          defaultModel: 'qwen3',
+          modelAssignment: { summary: 'qwen3' },
+          correctionMode: 'review',
+          preferCorrectedText: 'corrected',
+          enableStreaming: true,
+        },
+        cloudBackup: {
+          enabled: true,
+          provider: 's3',
+          autoBackupOnComplete: true,
+          s3: {
+            endpoint: 'https://s3.example.com',
+            region: 'us-east-1',
+            bucket: 'backup',
+            prefix: 'delive/',
+            accessKeyId: 'key-id',
+            secretAccessKey: 'secret',
+            forcePathStyle: true,
+          },
+        },
+      } as never,
+    })
+
+    expect(upgraded.settings.aiPostProcess).toEqual(expect.objectContaining({
+      availableModels: ['qwen3', 'llama3'],
+      selectedModels: ['qwen3'],
+      defaultModel: 'qwen3',
+      modelAssignment: { summary: 'qwen3' },
+      correctionMode: 'review',
+      preferCorrectedText: 'corrected',
+      enableStreaming: true,
+    }))
+    expect(upgraded.settings.cloudBackup?.s3).toEqual(expect.objectContaining({
+      endpoint: 'https://s3.example.com',
+      bucket: 'backup',
+      prefix: 'delive/',
+      accessKeyId: 'key-id',
+      forcePathStyle: true,
+    }))
+    expect(upgraded.settings.cloudBackup?.autoBackupOnComplete).toBe(true)
+  })
 })

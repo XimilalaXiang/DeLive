@@ -2,6 +2,7 @@ import type {
   AiPostProcessConfig,
   AppSettings,
   CaptionStyle,
+  CloudBackupConfig,
   ProviderConfigData,
   Tag,
   Topic,
@@ -171,6 +172,11 @@ function normalizeAiPostProcessConfig(value: unknown): AiPostProcessConfig | und
   const promptLanguage = value.promptLanguage === 'en' || value.promptLanguage === 'zh' || value.promptLanguage === 'ko'
     ? value.promptLanguage
     : undefined
+  const modelAssignment = isRecord(value.modelAssignment)
+    ? Object.fromEntries(
+      Object.entries(value.modelAssignment).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    )
+    : undefined
 
   return {
     enabled: typeof value.enabled === 'boolean' ? value.enabled : undefined,
@@ -179,7 +185,56 @@ function normalizeAiPostProcessConfig(value: unknown): AiPostProcessConfig | und
     model: typeof value.model === 'string' ? value.model : undefined,
     apiKey: typeof value.apiKey === 'string' ? value.apiKey : undefined,
     promptLanguage,
+    availableModels: Array.isArray(value.availableModels)
+      ? normalizeStringArray(value.availableModels)
+      : undefined,
+    selectedModels: Array.isArray(value.selectedModels)
+      ? normalizeStringArray(value.selectedModels)
+      : undefined,
+    defaultModel: typeof value.defaultModel === 'string' ? value.defaultModel : undefined,
+    modelAssignment,
+    correctionMode: value.correctionMode === 'quick' || value.correctionMode === 'review'
+      ? value.correctionMode
+      : undefined,
+    preferCorrectedText: value.preferCorrectedText === 'auto'
+      || value.preferCorrectedText === 'original'
+      || value.preferCorrectedText === 'corrected'
+      ? value.preferCorrectedText
+      : undefined,
+    enableStreaming: typeof value.enableStreaming === 'boolean' ? value.enableStreaming : undefined,
   }
+}
+
+function normalizeCloudBackupConfig(value: unknown): CloudBackupConfig | undefined {
+  if (!isRecord(value)) return undefined
+
+  const config: CloudBackupConfig = {
+    enabled: typeof value.enabled === 'boolean' ? value.enabled : false,
+    provider: value.provider === 's3' || value.provider === 'webdav' ? value.provider : 's3',
+    autoBackupOnComplete: typeof value.autoBackupOnComplete === 'boolean' ? value.autoBackupOnComplete : false,
+  }
+
+  if (isRecord(value.s3)) {
+    config.s3 = {
+      endpoint: typeof value.s3.endpoint === 'string' ? value.s3.endpoint : '',
+      region: typeof value.s3.region === 'string' ? value.s3.region : '',
+      bucket: typeof value.s3.bucket === 'string' ? value.s3.bucket : '',
+      prefix: typeof value.s3.prefix === 'string' ? value.s3.prefix : '',
+      accessKeyId: typeof value.s3.accessKeyId === 'string' ? value.s3.accessKeyId : '',
+      secretAccessKey: typeof value.s3.secretAccessKey === 'string' ? value.s3.secretAccessKey : '',
+      ...(typeof value.s3.forcePathStyle === 'boolean' ? { forcePathStyle: value.s3.forcePathStyle } : {}),
+    }
+  }
+  if (isRecord(value.webdav)) {
+    config.webdav = {
+      url: typeof value.webdav.url === 'string' ? value.webdav.url : '',
+      username: typeof value.webdav.username === 'string' ? value.webdav.username : '',
+      password: typeof value.webdav.password === 'string' ? value.webdav.password : '',
+      basePath: typeof value.webdav.basePath === 'string' ? value.webdav.basePath : '',
+    }
+  }
+
+  return config
 }
 
 function normalizeSettings(value: unknown): AppSettings {
@@ -212,13 +267,7 @@ function normalizeSettings(value: unknown): AppSettings {
     },
     cloudBackup: {
       ...defaults.cloudBackup,
-      ...(isRecord(record.cloudBackup) ? {
-        enabled: typeof record.cloudBackup.enabled === 'boolean' ? record.cloudBackup.enabled : false,
-        provider: record.cloudBackup.provider === 's3' || record.cloudBackup.provider === 'webdav'
-          ? record.cloudBackup.provider : 's3',
-        autoBackupOnComplete: typeof record.cloudBackup.autoBackupOnComplete === 'boolean'
-          ? record.cloudBackup.autoBackupOnComplete : false,
-      } : {}),
+      ...(normalizeCloudBackupConfig(record.cloudBackup) || {}),
     },
   }
 }
