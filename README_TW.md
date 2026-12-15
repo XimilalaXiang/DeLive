@@ -254,7 +254,7 @@ DeLive/
 | 前端 | React 18.3 + TypeScript 5.6 + Vite 6 |
 | 樣式 | Tailwind CSS 3.4 |
 | 狀態管理 | Zustand 4.5 |
-| 測試 | Vitest 4（422 測試 / 54 檔案） |
+| 測試 | Vitest 4（423 測試 / 55 檔案） |
 | 持久化 | IndexedDB、localStorage、Electron safeStorage |
 | 打包 | electron-builder + GitHub Actions |
 
