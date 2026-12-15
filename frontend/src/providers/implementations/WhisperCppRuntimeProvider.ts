@@ -5,6 +5,7 @@ import { getPcmChunkDurationMs, isPcm16Silent } from '../../utils/rollingAudioBu
 import { buildPcmWavBlob } from '../../utils/pcmWav'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
 import { throwUserError } from '../../utils/userErrors'
+import { fetchWithTimeout } from '../../utils/fetchWithTimeout'
 
 const WHISPER_CPP_RUNTIME_ID = 'whisper_cpp'
 const WHISPER_CPP_DEFAULT_PORT = 8177
@@ -187,7 +188,7 @@ export class WhisperCppRuntimeProvider extends WindowedBatchTranscriptionProvide
       formData.append('prompt', prompt)
     }
 
-    const response = await fetch(`${baseUrl}/inference`, {
+    const response = await fetchWithTimeout(`${baseUrl}/inference`, {
       method: 'POST',
       body: formData,
     })

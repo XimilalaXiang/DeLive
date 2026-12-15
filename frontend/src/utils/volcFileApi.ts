@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 /**
  * 火山引擎 豆包语音 — 大模型录音文件极速版识别 API
  *
@@ -91,7 +92,7 @@ export async function transcribeFile(
     },
   }
 
-  const res = await fetch(VOLC_RECOGNIZE_URL, {
+  const res = await fetchWithTimeout(VOLC_RECOGNIZE_URL, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),

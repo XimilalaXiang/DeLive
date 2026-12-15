@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 const ASSEMBLYAI_API_BASE = 'https://api.assemblyai.com/v2'
 
 /* ─── Response types ──────────────────────────────────────── */
@@ -51,7 +52,7 @@ export async function uploadFile(
 ): Promise<string> {
   const buffer = await file.arrayBuffer()
 
-  const res = await fetch(`${ASSEMBLYAI_API_BASE}/upload`, {
+  const res = await fetchWithTimeout(`${ASSEMBLYAI_API_BASE}/upload`, {
     method: 'POST',
     headers: {
       Authorization: apiKey,
@@ -105,7 +106,7 @@ export async function createTranscription(
     body.speech_model = params.speech_model
   }
 
-  const res = await fetch(`${ASSEMBLYAI_API_BASE}/transcript`, {
+  const res = await fetchWithTimeout(`${ASSEMBLYAI_API_BASE}/transcript`, {
     method: 'POST',
     headers: {
       Authorization: apiKey,
@@ -142,7 +143,7 @@ export async function waitForCompletion(
   for (let i = 0; i < MAX_POLL_ATTEMPTS; i++) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 
-    const res = await fetch(`${ASSEMBLYAI_API_BASE}/transcript/${transcriptId}`, {
+    const res = await fetchWithTimeout(`${ASSEMBLYAI_API_BASE}/transcript/${transcriptId}`, {
       headers: { Authorization: apiKey },
       signal,
     })

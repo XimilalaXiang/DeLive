@@ -2,6 +2,7 @@ import {
   GROQ_DEFAULT_BASE_URL,
   GROQ_DEFAULT_MODEL,
 } from '../types/asr/vendors/groq'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 export interface GroqTranscriptionWord {
   word: string
@@ -59,7 +60,7 @@ export async function transcribeFile(
   }
 
   const url = `${GROQ_DEFAULT_BASE_URL}/audio/transcriptions`
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: formData,

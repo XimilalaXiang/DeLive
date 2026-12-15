@@ -1,4 +1,5 @@
 import { DEEPGRAM_DEFAULT_MODEL } from '../types/asr/vendors/deepgram'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 const DEEPGRAM_API_BASE = 'https://api.deepgram.com'
 
@@ -97,7 +98,7 @@ export async function transcribeFile(
 
   const arrayBuffer = await file.arrayBuffer()
 
-  const res = await fetch(`${DEEPGRAM_API_BASE}/v1/listen?${queryParams.toString()}`, {
+  const res = await fetchWithTimeout(`${DEEPGRAM_API_BASE}/v1/listen?${queryParams.toString()}`, {
     method: 'POST',
     headers: {
       Authorization: `Token ${apiKey}`,

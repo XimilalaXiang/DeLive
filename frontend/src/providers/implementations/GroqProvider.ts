@@ -10,6 +10,7 @@ import { getPcmChunkDurationMs, isPcm16Silent } from '../../utils/rollingAudioBu
 import { buildPcmWavBlob } from '../../utils/pcmWav'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
 import { throwUserError } from '../../utils/userErrors'
+import { fetchWithTimeout } from '../../utils/fetchWithTimeout'
 
 const GROQ_SAMPLE_RATE = 16000
 const GROQ_CHANNELS = 1
@@ -159,7 +160,7 @@ export class GroqProvider extends WindowedBatchTranscriptionProvider<ArrayBuffer
       formData.append('prompt', prompt)
     }
 
-    const response = await fetch(`${GROQ_DEFAULT_BASE_URL}/audio/transcriptions`, {
+    const response = await fetchWithTimeout(`${GROQ_DEFAULT_BASE_URL}/audio/transcriptions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,

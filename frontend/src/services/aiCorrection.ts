@@ -6,6 +6,7 @@ import type {
 } from '../types'
 import { resolveModelForFeature } from './aiPostProcess'
 import { throwUserError, userErrorMessage } from '../utils/userErrors'
+import { fetchWithTimeout } from '../utils/fetchWithTimeout'
 
 const DEFAULT_AI_BASE_URL = 'http://127.0.0.1:11434/v1'
 const DEFAULT_PROMPT_LANGUAGE: NonNullable<AiPostProcessConfig['promptLanguage']> = 'zh'
@@ -209,7 +210,7 @@ async function streamChatCompletion(
     ? AbortSignal.any([signal, AbortSignal.timeout(120_000)])
     : AbortSignal.timeout(120_000)
 
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -333,7 +334,7 @@ export async function detectCorrectionIssues(
   if (!model) throwUserError('aiCorrectionModelNotConfigured')
   if (!session.transcript.trim()) throwUserError('noTranscriptForCorrection')
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const res = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

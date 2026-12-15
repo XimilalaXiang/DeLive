@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1'
 const DEFAULT_MODEL = 'scribe_v2'
 
@@ -53,7 +54,7 @@ export async function transcribeFile(
 
   formData.append('timestamps_granularity', params.timestampsGranularity || 'word')
 
-  const res = await fetch(`${ELEVENLABS_API_BASE}/speech-to-text`, {
+  const res = await fetchWithTimeout(`${ELEVENLABS_API_BASE}/speech-to-text`, {
     method: 'POST',
     headers: { 'xi-api-key': apiKey },
     body: formData,

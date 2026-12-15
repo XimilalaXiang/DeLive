@@ -4,6 +4,7 @@ import {
   isSiliconFlowChatCompletionModel,
   type SiliconFlowChatCompletionResponse,
 } from '../types/asr/vendors/siliconflow'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 export interface SiliconFlowFileTranscriptionResponse {
   text: string
@@ -49,7 +50,7 @@ async function transcribeViaAudioEndpoint(
     formData.append('language', params.language)
   }
 
-  const res = await fetch(`${SILICONFLOW_DEFAULT_BASE_URL}/audio/transcriptions`, {
+  const res = await fetchWithTimeout(`${SILICONFLOW_DEFAULT_BASE_URL}/audio/transcriptions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: formData,
@@ -80,7 +81,7 @@ async function transcribeViaChatCompletion(
     ? `音频语言提示：${params.language}。`
     : '请自动识别音频语言。'
 
-  const res = await fetch(`${SILICONFLOW_DEFAULT_BASE_URL}/chat/completions`, {
+  const res = await fetchWithTimeout(`${SILICONFLOW_DEFAULT_BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

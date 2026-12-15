@@ -9,6 +9,7 @@ import type {
   TranscriptSession,
 } from '../types'
 import { throwUserError, userErrorMessage } from '../utils/userErrors'
+import { fetchWithTimeout } from '../utils/fetchWithTimeout'
 
 const DEFAULT_AI_BASE_URL = 'http://127.0.0.1:11434/v1'
 const DEFAULT_PROMPT_LANGUAGE: NonNullable<AiPostProcessConfig['promptLanguage']> = 'zh'
@@ -27,7 +28,7 @@ export async function fetchAvailableModels(
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (apiKey?.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`
 
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) })
+  const res = await fetchWithTimeout(url, { headers, signal: AbortSignal.timeout(15_000) })
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     throw new Error(text || `HTTP ${res.status}`)
@@ -607,7 +608,7 @@ export async function generateSessionBriefing(
     throwUserError('noTranscriptForAnalysis')
   }
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
+  const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -666,7 +667,7 @@ export async function askQuestionForSession(
 
   const conversationId = options?.conversationId?.trim()
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
+  const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -732,7 +733,7 @@ export async function askQuestionForSessionStreaming(
     ? AbortSignal.any([options.signal, AbortSignal.timeout(120_000)])
     : AbortSignal.timeout(120_000)
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const res = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -838,7 +839,7 @@ export async function generateSessionMindMap(
     throwUserError('noTranscriptForMindMap')
   }
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
+  const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -2,6 +2,7 @@ import {
   CLOUDFLARE_DEFAULT_MODEL,
   type CloudflareTranscriptionResponse,
 } from '../types/asr/vendors/cloudflare'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 /**
  * Cloudflare Workers AI has an undocumented payload size limit.
@@ -66,7 +67,7 @@ export async function transcribeFile(
 
   const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`
 
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiToken}`,

@@ -1,4 +1,5 @@
 import type { TranscriptSegment, TranscriptSpeaker, TranscriptTokenData } from '../types'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 /**
  * 60db batch speech-to-text (REST), separate from the realtime WebSocket API.
@@ -73,7 +74,7 @@ export async function transcribeFile(
     formData.append('diarize', 'true')
   }
 
-  const res = await fetch(SIXTYDB_STT_URL, {
+  const res = await fetchWithTimeout(SIXTYDB_STT_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: formData,

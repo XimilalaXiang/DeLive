@@ -13,6 +13,7 @@ import { CLOUDFLARE_DEFAULT_MODEL } from '../types/asr/vendors/cloudflare'
 import { SENSEVOICE_DEFAULT_BASE_URL, resolveSenseVoiceModel } from '../types/asr/vendors/sensevoice'
 import { transcribeSiliconFlowAudio } from './siliconflow'
 import { throwUserError, userErrorMessage } from './userErrors'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 type ProviderConfigTester = (config: ProviderConfigData) => Promise<void>
 
@@ -567,7 +568,7 @@ const providerConfigTesters: Partial<Record<ASRVendor, ProviderConfigTester>> = 
     )
 
     const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiToken}`,
@@ -616,7 +617,7 @@ const providerConfigTesters: Partial<Record<ASRVendor, ProviderConfigTester>> = 
       headers.Authorization = `Bearer ${apiKey}`
     }
 
-    const response = await fetch(`${url.toString().replace(/\/+$/, '')}/v1/models`, {
+    const response = await fetchWithTimeout(`${url.toString().replace(/\/+$/, '')}/v1/models`, {
       method: 'GET',
       headers,
     })
@@ -640,7 +641,7 @@ const providerConfigTesters: Partial<Record<ASRVendor, ProviderConfigTester>> = 
     formData.append('file', createSilentWavBlob(), 'test.wav')
     formData.append('model', model)
 
-    const response = await fetch(`${GROQ_DEFAULT_BASE_URL}/audio/transcriptions`, {
+    const response = await fetchWithTimeout(`${GROQ_DEFAULT_BASE_URL}/audio/transcriptions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -762,7 +763,7 @@ const providerConfigTesters: Partial<Record<ASRVendor, ProviderConfigTester>> = 
       throwUserError('invalidServiceUrl')
     }
 
-    const healthRes = await fetch(`${baseUrl}/health`, {
+    const healthRes = await fetchWithTimeout(`${baseUrl}/health`, {
       signal: AbortSignal.timeout(5000),
     }).catch((err: Error) => {
       throwUserError('funasrConnectFailed', undefined, baseUrl, err instanceof Error ? err.message : String(err))
@@ -780,7 +781,7 @@ const providerConfigTesters: Partial<Record<ASRVendor, ProviderConfigTester>> = 
     formData.append('model', model)
     formData.append('response_format', 'json')
 
-    const response = await fetch(`${baseUrl}/v1/audio/transcriptions`, {
+    const response = await fetchWithTimeout(`${baseUrl}/v1/audio/transcriptions`, {
       method: 'POST',
       body: formData,
     })
@@ -809,7 +810,7 @@ const providerConfigTesters: Partial<Record<ASRVendor, ProviderConfigTester>> = 
       formData.append('file', createSilentWavBlob(), 'test.wav')
       formData.append('response_format', 'json')
 
-      const response = await fetch(`${snapshot.baseUrl.replace(/\/+$/, '')}/inference`, {
+      const response = await fetchWithTimeout(`${snapshot.baseUrl.replace(/\/+$/, '')}/inference`, {
         method: 'POST',
         body: formData,
       })

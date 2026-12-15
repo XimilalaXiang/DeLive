@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 const GLADIA_API_BASE = 'https://api.gladia.io'
 
 export interface GladiaUploadResponse {
@@ -70,7 +71,7 @@ export async function uploadFile(
   const formData = new FormData()
   formData.append('audio', file, file.name)
 
-  const res = await fetch(`${GLADIA_API_BASE}/v2/upload`, {
+  const res = await fetchWithTimeout(`${GLADIA_API_BASE}/v2/upload`, {
     method: 'POST',
     headers: { 'x-gladia-key': apiKey },
     body: formData,
@@ -127,7 +128,7 @@ export async function createTranscription(
     }
   }
 
-  const res = await fetch(`${GLADIA_API_BASE}/v2/pre-recorded`, {
+  const res = await fetchWithTimeout(`${GLADIA_API_BASE}/v2/pre-recorded`, {
     method: 'POST',
     headers: {
       'x-gladia-key': apiKey,
@@ -154,7 +155,7 @@ export async function getTranscriptionResult(
   transcriptionId: string,
   signal?: AbortSignal,
 ): Promise<GladiaJobResult> {
-  const res = await fetch(`${GLADIA_API_BASE}/v2/pre-recorded/${transcriptionId}`, {
+  const res = await fetchWithTimeout(`${GLADIA_API_BASE}/v2/pre-recorded/${transcriptionId}`, {
     method: 'GET',
     headers: { 'x-gladia-key': apiKey },
     signal,

@@ -13,6 +13,7 @@ import {
 import { getMediaRecorderChunkDurationMs } from '../../utils/rollingAudioBuffer'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
 import { buildOpenAITranscriptionEndpoint } from '../../utils/providerConfig'
+import { fetchWithTimeout } from '../../utils/fetchWithTimeout'
 
 const LOCAL_OPENAI_TRANSCRIBE_INTERVAL_MS = 1200
 const LOCAL_OPENAI_MAX_WINDOW_MS = 45000
@@ -171,7 +172,7 @@ export class LocalOpenAIProvider extends WindowedBatchTranscriptionProvider<Blob
       headers.Authorization = `Bearer ${apiKey}`
     }
 
-    const response = await fetch(endpoint, {
+    const response = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers,
       body: formData,

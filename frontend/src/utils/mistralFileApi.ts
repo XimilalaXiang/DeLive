@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 const MISTRAL_API_BASE = 'https://api.mistral.ai/v1'
 const DEFAULT_TRANSCRIPTION_MODEL = 'voxtral-mini-latest'
 
@@ -41,7 +42,7 @@ async function apiFetch<T>(
     ...(options.headers as Record<string, string> || {}),
   }
 
-  const res = await fetch(url, { ...options, headers })
+  const res = await fetchWithTimeout(url, { ...options, headers })
 
   if (!res.ok) {
     let errorMsg = `Mistral API error ${res.status}`
@@ -81,7 +82,7 @@ export async function transcribeFile(
   }
 
   const url = `${MISTRAL_API_BASE}/audio/transcriptions`
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: formData,
@@ -135,7 +136,7 @@ export async function transcribeByFileId(
   }
 
   const url = `${MISTRAL_API_BASE}/audio/transcriptions`
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,

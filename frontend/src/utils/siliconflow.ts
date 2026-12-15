@@ -4,6 +4,7 @@ import {
   SILICONFLOW_DEFAULT_BASE_URL,
   isSiliconFlowChatCompletionModel,
 } from '../types/asr/vendors/siliconflow'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 interface SiliconFlowAudioRequest {
   apiKey: string
@@ -76,7 +77,7 @@ async function transcribeViaAudioEndpoint({
     formData.append('language', language)
   }
 
-  const response = await fetch(`${SILICONFLOW_DEFAULT_BASE_URL}/audio/transcriptions`, {
+  const response = await fetchWithTimeout(`${SILICONFLOW_DEFAULT_BASE_URL}/audio/transcriptions`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -100,7 +101,7 @@ async function transcribeViaChatCompletion({
   language,
 }: SiliconFlowAudioRequest): Promise<string> {
   const audioUrl = await blobToDataUrl(wavBlob)
-  const response = await fetch(`${SILICONFLOW_DEFAULT_BASE_URL}/chat/completions`, {
+  const response = await fetchWithTimeout(`${SILICONFLOW_DEFAULT_BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

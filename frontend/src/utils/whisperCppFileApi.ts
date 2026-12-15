@@ -1,4 +1,5 @@
 import type { TranscriptSegment, TranscriptSpeaker, TranscriptTokenData } from '../types'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 /**
  * whisper.cpp server (examples/server) file transcription.
@@ -43,7 +44,7 @@ export async function transcribeFile(
     formData.append('prompt', options.prompt)
   }
 
-  const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/inference`, {
+  const response = await fetchWithTimeout(`${baseUrl.replace(/\/+$/, '')}/inference`, {
     method: 'POST',
     body: formData,
     signal,

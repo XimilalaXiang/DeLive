@@ -78,6 +78,7 @@ import { createBundledRuntimeManager } from '../utils/localRuntimeManager'
 import { getFileTranscriptionConfigError } from '../utils/fileTranscriptionRouting'
 import { buildOpenAITranscriptionEndpoint, buildProviderConnectConfig } from '../utils/providerConfig'
 import type { ProviderConfigData } from '../types'
+import { fetchWithTimeout } from '../utils/fetchWithTimeout'
 
 /* ─── Soniox result conversion ──────────────────────────────── */
 
@@ -735,7 +736,7 @@ async function executeLocalOpenAI(
     headers.Authorization = `Bearer ${apiKey}`
   }
 
-  const response = await fetch(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers,
     body: formData,

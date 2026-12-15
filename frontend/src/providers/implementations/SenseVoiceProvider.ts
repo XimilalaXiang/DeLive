@@ -21,6 +21,7 @@ import {
 import { getMediaRecorderChunkDurationMs } from '../../utils/rollingAudioBuffer'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
 import { buildOpenAITranscriptionEndpoint } from '../../utils/providerConfig'
+import { fetchWithTimeout } from '../../utils/fetchWithTimeout'
 
 const SENSEVOICE_TRANSCRIBE_INTERVAL_MS = 1200
 const SENSEVOICE_MAX_WINDOW_MS = 45000
@@ -129,7 +130,7 @@ export class SenseVoiceProvider extends WindowedBatchTranscriptionProvider<Blob>
     }
 
     try {
-      const healthRes = await fetch(`${baseUrl}/health`, {
+      const healthRes = await fetchWithTimeout(`${baseUrl}/health`, {
         signal: AbortSignal.timeout(5000),
       })
       if (!healthRes.ok) {
@@ -184,7 +185,7 @@ export class SenseVoiceProvider extends WindowedBatchTranscriptionProvider<Blob>
       formData.append('prompt', prompt)
     }
 
-    const response = await fetch(endpoint, {
+    const response = await fetchWithTimeout(endpoint, {
       method: 'POST',
       body: formData,
     })

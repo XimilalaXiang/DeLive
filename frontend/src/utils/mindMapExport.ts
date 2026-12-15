@@ -1,4 +1,5 @@
 import { throwUserError } from '../utils/userErrors'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 function sanitizeFileNameSegment(value: string): string {
   return value
@@ -117,7 +118,7 @@ async function blobFromCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
   }
 
   const dataUrl = canvas.toDataURL('image/png')
-  const response = await fetch(dataUrl)
+  const response = await fetchWithTimeout(dataUrl)
   return response.blob()
 }
 

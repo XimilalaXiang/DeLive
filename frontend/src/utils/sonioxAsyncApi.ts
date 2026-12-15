@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 const SONIOX_API_BASE = 'https://api.soniox.com/v1'
 const DEFAULT_ASYNC_MODEL = 'stt-async-v6'
 const POLL_INTERVAL_MS = 3000
@@ -57,7 +58,7 @@ async function apiFetch<T>(
     ...(options.headers as Record<string, string> || {}),
   }
 
-  const res = await fetch(url, { ...options, headers })
+  const res = await fetchWithTimeout(url, { ...options, headers })
 
   if (!res.ok) {
     let errorMsg = `Soniox API error ${res.status}`

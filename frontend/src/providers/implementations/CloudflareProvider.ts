@@ -9,6 +9,7 @@ import { getPcmChunkDurationMs, isPcm16Silent } from '../../utils/rollingAudioBu
 import { buildPcmWavBlob } from '../../utils/pcmWav'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
 import { throwUserError } from '../../utils/userErrors'
+import { fetchWithTimeout } from '../../utils/fetchWithTimeout'
 
 const CF_SAMPLE_RATE = 16000
 const CF_CHANNELS = 1
@@ -179,7 +180,7 @@ export class CloudflareProvider extends WindowedBatchTranscriptionProvider<Array
 
     const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`
 
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiToken}`,

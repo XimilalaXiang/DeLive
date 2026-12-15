@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetchWithTimeout'
 export interface WhisperCppReleaseAsset {
   name: string
   url: string
@@ -26,7 +27,7 @@ function scoreAssetName(name: string, platform: 'win32' | 'darwin' | 'linux' | u
 export async function fetchLatestWhisperCppReleaseInfo(
   platform: 'win32' | 'darwin' | 'linux' | undefined
 ): Promise<WhisperCppReleaseInfo> {
-  const response = await fetch('https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest', {
+  const response = await fetchWithTimeout('https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest', {
     headers: {
       Accept: 'application/vnd.github+json',
     },

@@ -1,4 +1,5 @@
 import { throwUserError, userErrorMessage } from './userErrors'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 export type LocalServiceKind = 'ollama' | 'openai'
 
@@ -56,7 +57,7 @@ export async function probeLocalService(baseUrl: string, apiKey?: string): Promi
 
   // 优先探测 Ollama
   try {
-    const ollamaResp = await fetch(`${normalizedBaseUrl}/api/tags`, {
+    const ollamaResp = await fetchWithTimeout(`${normalizedBaseUrl}/api/tags`, {
       method: 'GET',
       headers,
     })
@@ -77,7 +78,7 @@ export async function probeLocalService(baseUrl: string, apiKey?: string): Promi
   }
 
   // 再探测 OpenAI-compatible
-  const openAIResp = await fetch(`${normalizedBaseUrl}/v1/models`, {
+  const openAIResp = await fetchWithTimeout(`${normalizedBaseUrl}/v1/models`, {
     method: 'GET',
     headers,
   })
@@ -113,7 +114,7 @@ export async function pullOllamaModel(
     throwUserError('enterModelName')
   }
 
-  const response = await fetch(`${normalizedBaseUrl}/api/pull`, {
+  const response = await fetchWithTimeout(`${normalizedBaseUrl}/api/pull`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
