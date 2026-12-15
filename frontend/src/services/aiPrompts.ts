@@ -150,7 +150,8 @@ export function buildAskUserPrompt(
   language: NonNullable<AiPostProcessConfig['promptLanguage']>,
   preference?: AiPostProcessConfig['preferCorrectedText'],
 ): string {
-  const transcriptBlock = buildSessionContextBlock(session, preference)
+  const transcript = resolveTranscriptText(session, preference)
+  const transcriptBlock = selectRelevantTranscriptContext(transcript, question)
   const previousTurns = (session.askHistory || [])
     .filter((turn) => turn.status === 'success' && turn.answer?.trim())
     .slice(-4)
@@ -304,6 +305,59 @@ export function splitTranscriptForSummary(
     start = end
   }
   return chunks
+}
+
+
+function queryTerms(query: string): string[] {
+  const lower = query.toLowerCase()
+  const parts = lower.split(/[\s,，。.!?;:、"'“”‘’（）()]+/).filter(Boolean)
+  const terms = new Set<string>()
+  for (const part of parts) {
+    if (part.length >= 2) terms.add(part)
+    if (/[\u4e00-\u9fff]/.test(part)) {
+      for (let i = 0; i < part.length - 1; i += 1) terms.add(part.slice(i, i + 2))
+    }
+  }
+  return [...terms]
+}
+
+export function selectRelevantTranscriptContext(
+  transcript: string,
+  query: string,
+  maxChars = MAX_TRANSCRIPT_CHARS,
+): string {
+  const text = transcript.trim()
+  if (text.length <= maxChars) return text
+
+  const terms = queryTerms(query)
+  if (terms.length === 0) return `${text.slice(0, maxChars)}\n\n[truncated]`
+
+  const chunks = splitTranscriptForSummary(text, 1_200)
+  const scored = chunks.map((chunk, index) => {
+    const lower = chunk.toLowerCase()
+    const score = terms.reduce((total, term) => total + (lower.includes(term) ? 1 : 0), 0)
+    return { chunk, index, score }
+  })
+
+  const selected = scored
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, Math.max(4, Math.ceil(maxChars / 1_200)))
+    .sort((a, b) => a.index - b.index)
+    .map((item) => item.chunk)
+
+  if (selected.length === 0) return `${text.slice(0, maxChars)}\n\n[truncated]`
+
+  const combined: string[] = []
+  let used = 0
+  for (const chunk of selected) {
+    if (used + chunk.length + 2 > maxChars) break
+    combined.push(chunk)
+    used += chunk.length + 2
+  }
+  return combined.length > 0
+    ? `${combined.join('\n\n')}\n\n[relevant excerpts]`
+    : `${text.slice(0, maxChars)}\n\n[truncated]`
 }
 
 export function buildChunkSummarySystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>): string {
