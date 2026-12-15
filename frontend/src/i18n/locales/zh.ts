@@ -352,6 +352,7 @@ export const zh = {
     selectSource: '请在弹出的窗口中选择标签页，并勾选',
     shareAudio: '共享音频',
     reconnecting: '连接中断，正在自动重连...',
+    captureMicrophone: '同时捕获麦克风',
     capturingAudio: '正在捕获音频',
     waitingForAudio: '等待音频输入... 请确保页面有声音',
     configureApiFirst: '请先在设置中配置 API 密钥',

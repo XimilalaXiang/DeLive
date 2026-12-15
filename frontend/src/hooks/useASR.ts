@@ -261,7 +261,7 @@ export function useASR(options: UseASROptions = {}) {
     // user is choosing a desktop source.
     try {
       setRecordingState('starting')
-      await capture.acquireStream()
+      await capture.acquireStream(Boolean(useSettingsStore.getState().settings.captureMicrophone))
     } catch (error) {
       setRecordingState('idle')
       if (error instanceof Error) {

@@ -353,6 +353,7 @@ export const en: Translations = {
     selectSource: 'Please select a tab in the popup window and check',
     shareAudio: 'Share audio',
     reconnecting: 'Connection lost, reconnecting...',
+    captureMicrophone: 'Also capture microphone',
     capturingAudio: 'Capturing audio',
     waitingForAudio: 'Waiting for audio input... Make sure the page has sound',
     configureApiFirst: 'Please configure API key in settings first',

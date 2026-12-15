@@ -353,6 +353,7 @@ export const ko: Translations = {
     selectSource: '팝업 창에서 탭을 선택하고 체크하세요',
     shareAudio: '오디오 공유',
     reconnecting: '연결이 끊어졌습니다. 다시 연결 중...',
+    captureMicrophone: '마이크도 함께 캡처',
     capturingAudio: '오디오 캡처 중',
     waitingForAudio: '오디오 입력을 기다리는 중입니다... 해당 페이지에서 소리가 나는지 확인하세요',
     configureApiFirst: '먼저 설정에서 API 키를 입력하세요',

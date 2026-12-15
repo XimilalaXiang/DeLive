@@ -30,7 +30,7 @@ interface RecordingControlsProps {
 
 export function RecordingControls({ onError, startRecording, stopRecording, switchConfig, switchProvider }: RecordingControlsProps) {
   const { t } = useUIStore()
-  const { settings, availableProviders } = useSettingsStore()
+  const { settings, availableProviders, updateSettings } = useSettingsStore()
   const { recordingState, currentTranscript, connectionHealth } = useSessionStore()
   const [showQuickSettings, setShowQuickSettings] = useState(false)
 
@@ -203,6 +203,18 @@ export function RecordingControls({ onError, startRecording, stopRecording, swit
           )}
         </div>
       </div>
+
+      {isIdle && (
+        <label className="flex items-center justify-center gap-2 text-xs text-muted-foreground cursor-pointer">
+          <input
+            type="checkbox"
+            checked={Boolean(settings.captureMicrophone)}
+            onChange={(event) => updateSettings({ captureMicrophone: event.target.checked })}
+            className="h-3.5 w-3.5 rounded border-input accent-primary"
+          />
+          {t.recording.captureMicrophone}
+        </label>
+      )}
 
       {/* Config summary tags (idle state) */}
       {isIdle && hasApiKey && hasLiveFeatures && (

@@ -48,6 +48,10 @@ export class CaptureManager {
   private deviceChangeCleanup: (() => void) | null = null
   private callbacks: CaptureCallbacks | null = null
   private _isRestarting = false
+  private useMicrophone = false
+  private systemAudioStream: MediaStream | null = null
+  private microphoneStream: MediaStream | null = null
+  private mixContext: AudioContext | null = null
 
   async start(
     capabilities: CapturePipelineCapabilities,
@@ -69,7 +73,8 @@ export class CaptureManager {
    * Returns the MediaStream without starting any recording pipeline.
    * Call startWithStream() after provider connect to begin capturing.
    */
-  async acquireStream(): Promise<MediaStream> {
+  async acquireStream(includeMicrophone = false): Promise<MediaStream> {
+    this.useMicrophone = includeMicrophone
     const stream = await this.requestDisplayAudio()
     this.mediaStream = stream
     return stream
@@ -237,6 +242,7 @@ export class CaptureManager {
     displayStream.getVideoTracks().forEach((track) => track.stop())
 
     const audioStream = new MediaStream(audioTracks)
+    this.systemAudioStream = audioStream
     audioTracks[0].onended = () => {
       if (this._isRestarting) {
         console.log('[CaptureManager] Audio track ended (ignored: restarting)')
@@ -246,7 +252,35 @@ export class CaptureManager {
       this.callbacks?.onTrackEnded()
     }
 
-    return audioStream
+    return this.withMicrophone(audioStream)
+  }
+
+  private async withMicrophone(systemStream: MediaStream): Promise<MediaStream> {
+    if (!this.useMicrophone) return systemStream
+    const AudioCtx = window.AudioContext
+    if (!AudioCtx || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error('当前环境不支持麦克风采集')
+    }
+    const microphone = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    })
+    try {
+      const context = new AudioCtx()
+      const destination = context.createMediaStreamDestination()
+      const systemSource = context.createMediaStreamSource(systemStream)
+      const microphoneSource = context.createMediaStreamSource(microphone)
+      systemSource.connect(destination)
+      microphoneSource.connect(destination)
+      if (context.state === 'suspended') await context.resume()
+      this.microphoneStream = microphone
+      this.mixContext = context
+      return destination.stream
+    } catch (error) {
+      microphone.getTracks().forEach((track) => track.stop())
+      systemStream.getTracks().forEach((track) => track.stop())
+      this.systemAudioStream = null
+      throw error
+    }
   }
 
   private async startPipeline(
@@ -295,9 +329,20 @@ export class CaptureManager {
   }
 
   private stopStream(): void {
-    if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach((track) => track.stop())
+    const stream = this.mediaStream
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop())
       this.mediaStream = null
+    }
+    if (this.systemAudioStream && this.systemAudioStream !== stream) {
+      this.systemAudioStream.getTracks().forEach((track) => track.stop())
+    }
+    this.systemAudioStream = null
+    this.microphoneStream?.getTracks().forEach((track) => track.stop())
+    this.microphoneStream = null
+    if (this.mixContext) {
+      void this.mixContext.close().catch(() => undefined)
+      this.mixContext = null
     }
   }
 

@@ -275,6 +275,8 @@ export interface AppSettings {
   currentVendor?: string
   // 新增：各提供商的配置
   providerConfigs?: Record<string, ProviderConfigData>
+  // 捕获系统音频时同时混入麦克风
+  captureMicrophone?: boolean
   // 自动更新设置
   autoCheckUpdate?: boolean
   // 字幕样式

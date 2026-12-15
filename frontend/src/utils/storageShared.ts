@@ -176,6 +176,7 @@ export function getDefaultSettings(): AppSettings {
   return {
     apiKey: '',
     languageHints: ['zh', 'en'],
+    captureMicrophone: false,
     captionStyle: DEFAULT_CAPTION_STYLE,
     aiPostProcess: {
       enabled: false,
