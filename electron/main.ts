@@ -32,6 +32,7 @@ if (process.platform === 'linux') {
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let isQuitting = false
+let quitCleanupStarted = false
 
 const isDev = process.env.NODE_ENV === 'development'
 
@@ -185,12 +186,35 @@ app.on('window-all-closed', () => {
   }
 })
 
-app.on('before-quit', () => {
+function waitForQuitCleanup(cleanup: Promise<unknown>, timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = () => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      resolve()
+    }
+    timer = setTimeout(finish, timeoutMs)
+    cleanup.then(finish, finish)
+  })
+}
+
+app.on('before-quit', (event) => {
+  if (quitCleanupStarted) return
+  event.preventDefault()
+  quitCleanupStarted = true
   captionController.debug('app.before-quit')
   isQuitting = true
   captionController.dispose()
   globalShortcut.unregisterAll()
-  void localRuntimeController.stopAll()
+  const cleanup = localRuntimeController.stopAll().catch((error) => {
+    console.error('[Main] 停止本地 runtime 失败:', error)
+  })
+  // Give child processes a bounded window to exit, then quit regardless so a
+  // stuck runtime cannot block app shutdown forever.
+  void waitForQuitCleanup(cleanup, 5000).then(() => app.quit())
 })
 
 registerLocalRuntimeIpc({
