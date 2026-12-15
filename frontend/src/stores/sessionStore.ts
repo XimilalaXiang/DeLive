@@ -48,6 +48,8 @@ import {
   type TranscriptEvent,
 } from '../utils/transcriptState'
 import { useSettingsStore } from './settingsStore'
+import { buildBackupData } from '../utils/backupStorage'
+import { buildCloudBackupIpcConfig } from '../utils/cloudBackupConfig'
 import { useUIStore } from './uiStore'
 import { generateId } from '../utils/storageUtils'
 import { getTranslations } from '../i18n'
@@ -146,6 +148,25 @@ export interface SessionState {
   clearCorrectionStreamingText: (sessionId: string) => void
 
   finalTokens: TranscriptToken[]
+}
+
+async function runAutoCloudBackupAfterComplete(): Promise<void> {
+  const settings = useSettingsStore.getState().settings
+  const cloud = settings.cloudBackup
+  if (!cloud?.enabled || !cloud.autoBackupOnComplete) return
+  if (!window.electronAPI?.cloudBackupUpload) return
+
+  try {
+    const data = await buildBackupData()
+    const result = await window.electronAPI.cloudBackupUpload(
+      buildCloudBackupIpcConfig(cloud),
+      JSON.stringify(data, null, 2),
+    )
+    if (!result.ok) throw new Error(result.error || 'cloud backup upload failed')
+    console.log('[SessionStore] 自动云备份完成')
+  } catch (error) {
+    console.error('[SessionStore] 自动云备份失败:', error)
+  }
 }
 
 export const useSessionStore = create<SessionState>((set, get) => {
@@ -330,6 +351,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
         const sessions = sessionRepository.completeSession(currentSessionId, snapshot)
         set({ sessions })
         console.log('[SessionStore] 会话已保存, 文本长度:', snapshot.transcript.length)
+        void runAutoCloudBackupAfterComplete()
       } else if (currentSessionId) {
         const sessions = sessionRepository.deleteSession(currentSessionId)
         set({ sessions })

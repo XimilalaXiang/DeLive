@@ -284,15 +284,7 @@ export function sanitizeSettingsForBackup(settings: AppSettings): AppSettings {
 }
 
 export async function exportAllData(): Promise<void> {
-  const data: BackupData = {
-    version: CURRENT_BACKUP_VERSION,
-    schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
-    exportedAt: new Date().toISOString(),
-    sessions: normalizeTranscriptSessions(await getSessions()),
-    tags: getTags(),
-    settings: sanitizeSettingsForBackup(getSettings()),
-    topics: getTopics(),
-  }
+  const data = await buildBackupData()
 
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: 'application/json;charset=utf-8',
@@ -305,6 +297,18 @@ export async function exportAllData(): Promise<void> {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
+}
+
+export async function buildBackupData(): Promise<BackupData> {
+  return {
+    version: CURRENT_BACKUP_VERSION,
+    schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    sessions: normalizeTranscriptSessions(await getSessions()),
+    tags: getTags(),
+    settings: sanitizeSettingsForBackup(getSettings()),
+    topics: getTopics(),
+  }
 }
 
 export function validateBackupData(data: unknown): data is BackupData {
