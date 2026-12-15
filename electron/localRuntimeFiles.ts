@@ -127,7 +127,11 @@ async function requestRemoteResource(
   urlString: string,
   targetPath: string,
   redirectDepth = 5,
+  urlFilter?: (url: string) => boolean,
 ): Promise<void> {
+  if (urlFilter && !urlFilter(urlString)) {
+    throw new Error('下载 URL 不在允许的域名白名单内')
+  }
   const parsed = new URL(urlString)
   const client = parsed.protocol === 'https:' ? httpsModule : httpModule
 
@@ -150,7 +154,7 @@ async function requestRemoteResource(
 
         const nextUrl = new URL(response.headers.location, parsed).toString()
         response.resume()
-        void requestRemoteResource(nextUrl, targetPath, redirectDepth - 1)
+        void requestRemoteResource(nextUrl, targetPath, redirectDepth - 1, urlFilter)
           .then(resolve)
           .catch(reject)
         return
@@ -258,9 +262,13 @@ async function downloadFileToPathWithPowerShell(urlString: string, targetPath: s
   })
 }
 
-export async function downloadFileToPath(urlString: string, targetPath: string): Promise<void> {
+export async function downloadFileToPath(
+  urlString: string,
+  targetPath: string,
+  urlFilter?: (url: string) => boolean,
+): Promise<void> {
   try {
-    await requestRemoteResource(urlString, targetPath)
+    await requestRemoteResource(urlString, targetPath, 5, urlFilter)
   } catch (error) {
     if (shouldUseWindowsDownloadFallback(error)) {
       try {

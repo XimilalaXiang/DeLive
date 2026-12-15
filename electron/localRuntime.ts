@@ -24,6 +24,7 @@ import {
   type LocalRuntimeStatus,
   type ResolvedLocalRuntimeLaunchOptions,
 } from './localRuntimeShared'
+import { isAllowedRuntimeDownloadUrl } from '../shared/runtimeDownloadTrust'
 
 export type {
   LocalRuntimeController,
@@ -535,13 +536,20 @@ export function createLocalRuntimeController(): LocalRuntimeController {
             error: 'runtime binary 下载 URL 不能为空',
           }
         }
+        if (!isAllowedRuntimeDownloadUrl(urlString)) {
+          return {
+            success: false,
+            path: '',
+            error: '仅允许从 whisper.cpp 官方 GitHub release 下载 runtime binary',
+          }
+        }
 
         const binariesPath = getLocalRuntimeBinariesPath(runtimeId)
         const tempFilePath = resolveUniqueFilePath(
           binariesPath,
           getFileNameFromUrl(urlString, process.platform === 'win32' ? 'runtime.zip' : 'runtime')
         )
-        await downloadFileToPath(urlString, tempFilePath)
+        await downloadFileToPath(urlString, tempFilePath, isAllowedRuntimeDownloadUrl)
         const targetPath = installRuntimeBinaryFile(runtimeId, tempFilePath)
         if (tempFilePath !== targetPath && fileExists(tempFilePath)) {
           fs.unlinkSync(tempFilePath)
