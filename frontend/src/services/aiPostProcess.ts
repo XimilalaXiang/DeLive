@@ -14,6 +14,7 @@ import { fetchWithTimeout } from '../utils/fetchWithTimeout'
 const DEFAULT_AI_BASE_URL = 'http://127.0.0.1:11434/v1'
 const DEFAULT_PROMPT_LANGUAGE: NonNullable<AiPostProcessConfig['promptLanguage']> = 'zh'
 const MAX_TRANSCRIPT_CHARS = 24_000
+const SUMMARY_CHUNK_CHARS = 16_000
 
 interface ModelsApiResponse {
   data?: Array<{ id: string; created?: number; owned_by?: string }>
@@ -587,6 +588,115 @@ export function parseSessionMindMapResponse(raw: string, model: string): Transcr
   return normalizeMindMapPayload(parsed, model)
 }
 
+
+export function splitTranscriptForSummary(
+  transcript: string,
+  maxChars = SUMMARY_CHUNK_CHARS,
+): string[] {
+  const text = transcript.trim()
+  if (!text) return []
+  if (text.length <= maxChars) return [text]
+
+  const chunks: string[] = []
+  let start = 0
+  while (start < text.length) {
+    let end = Math.min(start + maxChars, text.length)
+    if (end < text.length) {
+      const window = text.slice(start, end)
+      const candidates = [
+        window.lastIndexOf('\n'),
+        window.lastIndexOf('。'),
+        window.lastIndexOf('！'),
+        window.lastIndexOf('？'),
+        window.lastIndexOf('. '),
+        window.lastIndexOf('! '),
+        window.lastIndexOf('? '),
+      ]
+      const breakAt = Math.max(...candidates)
+      if (breakAt > maxChars * 0.5) end = start + breakAt + 1
+    }
+    const chunk = text.slice(start, end).trim()
+    if (chunk) chunks.push(chunk)
+    start = end
+  }
+  return chunks
+}
+
+function buildChunkSummarySystemPrompt(language: NonNullable<AiPostProcessConfig['promptLanguage']>): string {
+  if (language === 'ko') {
+    return [
+      '너는 긴 회의 전사의 한 구간을 요약하는 도우미다.',
+      '이름, 결정, 숫자, 실행 항목을 보존하되 600자 이내의 간결한 글머리표로만 답한다.',
+      '전사에 없는 내용을 지어내지 않는다.',
+      '모든 출력은 한국어로 작성한다.',
+    ].join(' ')
+  }
+  if (language === 'en') {
+    return [
+      'You summarize one chunk of a long meeting transcript.',
+      'Preserve names, decisions, numbers and action items, and answer only with concise bullet points under 600 characters.',
+      'Do not invent facts outside the transcript.',
+    ].join(' ')
+  }
+  return [
+    '你负责总结长会议转录中的一个片段。',
+    '保留人名、决定、数字和行动项，只输出不超过 600 字的简洁要点列表。',
+    '不要编造转录之外的事实。',
+  ].join('')
+}
+
+function buildChunkSummaryUserPrompt(
+  title: string,
+  chunk: string,
+  index: number,
+  total: number,
+  language: NonNullable<AiPostProcessConfig['promptLanguage']>,
+): string {
+  if (language === 'ko') {
+    return [`세션 제목: ${title}`, `전사 구간 ${index}/${total}:`, chunk].join('\n\n')
+  }
+  if (language === 'en') {
+    return [`Session title: ${title}`, `Transcript chunk ${index}/${total}:`, chunk].join('\n\n')
+  }
+  return [`会话标题：${title}`, `转录片段 ${index}/${total}：`, chunk].join('\n\n')
+}
+
+async function requestChatText(
+  config: AiPostProcessConfig,
+  baseUrl: string,
+  model: string,
+  messages: Array<{ role: 'system' | 'user'; content: string }>,
+): Promise<string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (config.apiKey?.trim()) headers.Authorization = `Bearer ${config.apiKey.trim()}`
+
+  const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ model, temperature: 0.2, messages }),
+    signal: AbortSignal.timeout(120_000),
+  })
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '')
+    throw new Error(errorText || userErrorMessage('aiRequestFailed', undefined, response.status))
+  }
+
+  const payload = await response.json() as ChatCompletionResponse
+  return extractTextContent(payload.choices)
+}
+
+function buildStructuredBriefingMessages(
+  session: TranscriptSession,
+  language: NonNullable<AiPostProcessConfig['promptLanguage']>,
+  preference?: AiPostProcessConfig['preferCorrectedText'],
+): Array<{ role: 'system' | 'user'; content: string }> {
+  return [
+    { role: 'system', content: buildSystemPrompt(language) },
+    { role: 'user', content: buildUserPrompt(session, language, preference) },
+  ]
+}
+
 export async function generateSessionBriefing(
   session: TranscriptSession,
   settings: AppSettings,
@@ -608,30 +718,38 @@ export async function generateSessionBriefing(
     throwUserError('noTranscriptForAnalysis')
   }
 
-  const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(config.apiKey?.trim() ? { Authorization: `Bearer ${config.apiKey.trim()}` } : {}),
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: buildSystemPrompt(promptLanguage) },
-        { role: 'user', content: buildUserPrompt(session, promptLanguage, config.preferCorrectedText) },
-      ],
-    }),
-    signal: AbortSignal.timeout(120_000),
-  })
+  const transcript = resolveTranscriptText(session, config.preferCorrectedText)
+  const chunks = transcript.length > MAX_TRANSCRIPT_CHARS
+    ? splitTranscriptForSummary(transcript)
+    : [transcript]
+  let promptSession = session
 
-  if (!response.ok) {
-    const errorText = await response.text().catch(() => '')
-    throw new Error(errorText || userErrorMessage('aiRequestFailed', undefined, response.status))
+  if (chunks.length > 1) {
+    const summaries: string[] = []
+    for (let index = 0; index < chunks.length; index += 1) {
+      const summary = await requestChatText(config, baseUrl, model, [
+        { role: 'system', content: buildChunkSummarySystemPrompt(promptLanguage) },
+        {
+          role: 'user',
+          content: buildChunkSummaryUserPrompt(session.title, chunks[index], index + 1, chunks.length, promptLanguage),
+        },
+      ])
+      summaries.push(`[${index + 1}/${chunks.length}] ${summary.trim()}`)
+    }
+    promptSession = {
+      ...session,
+      transcript: summaries.join('\n\n'),
+      correction: undefined,
+      translatedTranscript: undefined,
+    }
   }
 
-  const payload = await response.json() as ChatCompletionResponse
-  const content = extractTextContent(payload.choices)
+  const content = await requestChatText(
+    config,
+    baseUrl,
+    model,
+    buildStructuredBriefingMessages(promptSession, promptLanguage, config.preferCorrectedText),
+  )
   const postProcess = parseAiBriefingResponse(content, model)
 
   return { postProcess }
