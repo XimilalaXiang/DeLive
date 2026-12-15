@@ -47,5 +47,9 @@ jobs:
       - name: Run quality gates
         run: npm run check
 
+      - name: Test coverage
+        run: npm run test:coverage
+        working-directory: ./frontend
+
       - name: Audit production dependencies
         run: npm run audit:prod
