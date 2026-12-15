@@ -211,7 +211,7 @@ export const en: Translations = {
     cloudProviders: 'Cloud Services',
     localProviders: 'Local Models',
     // Provider names & descriptions
-    soniox: 'Soniox V5',
+    soniox: 'Soniox V6',
     elevenlabsDesc: 'ElevenLabs Scribe v2 Realtime (Standard / Turbo / Lite), 90+ languages, latency as low as 150ms',
     mistralDesc: 'Mistral Voxtral realtime transcription, 13 languages',
     gladiaDesc: 'Gladia Solaria-1 realtime transcription; file jobs support Solaria-1 or Solaria-3 (async EU languages)',
@@ -299,7 +299,7 @@ export const en: Translations = {
     langVi: 'Vietnamese',
     // Fields that had no locale key upstream
     fieldEndpointSensitivity: 'Endpoint Detection Sensitivity',
-    fieldEndpointSensitivityDesc: 'New in V5: controls how eagerly speech endpoints are detected. Higher values segment faster, good for voice commands; lower values wait longer, good for long conversations.',
+    fieldEndpointSensitivityDesc: 'Controls how eagerly speech endpoints are detected. Higher values segment faster, good for voice commands; lower values wait longer, good for long conversations.',
     optEndpointLowest: 'Lowest (wait longer before segmenting)',
     optEndpointLower: 'Lower',
     optEndpointDefault: 'Default',
@@ -308,7 +308,7 @@ export const en: Translations = {
     fieldTranslationMode: 'Translation Mode',
     fieldTranslationModeDesc: 'One-way translates all speech into the target language; two-way translates between two languages.',
     optTranslationOneWay: 'One-way translation',
-    optTranslationTwoWay: 'Two-way translation (new in V5)',
+    optTranslationTwoWay: 'Two-way translation',
     fieldTranslationLanguageA: 'Two-way Language A',
     fieldTranslationLanguageB: 'Two-way Language B',
     fieldTranslationBidirectionalDesc: 'Only takes effect in two-way translation mode.',

@@ -210,7 +210,7 @@ export const zh = {
     cloudProviders: '云端服务',
     localProviders: '本地模型',
     // Provider 名称 & 描述
-    soniox: 'Soniox V5',
+    soniox: 'Soniox V6',
     elevenlabsDesc: 'ElevenLabs Scribe v2 Realtime（标准 / Turbo / Lite）实时语音转录，支持 90+ 种语言（含中文），150ms 超低延迟',
     mistralDesc: 'Mistral Voxtral 实时语音转录，支持 13 种语言',
     gladiaDesc: 'Gladia Solaria-1 实时流式；文件转录可选 Solaria-1 或 Solaria-3（异步 EU 语言）',
@@ -298,7 +298,7 @@ export const zh = {
     langVi: '越南语',
     // 未映射字段补齐
     fieldEndpointSensitivity: '端点检测灵敏度',
-    fieldEndpointSensitivityDesc: 'V5 新功能：控制语音端点检测的灵敏度。值越高断句越快，适合语音指令；值越低等待越久，适合长对话。',
+    fieldEndpointSensitivityDesc: '控制语音端点检测的灵敏度。值越高断句越快，适合语音指令；值越低等待越久，适合长对话。',
     optEndpointLowest: '最低（等待更久再断句）',
     optEndpointLower: '较低',
     optEndpointDefault: '默认',
@@ -307,7 +307,7 @@ export const zh = {
     fieldTranslationMode: '翻译模式',
     fieldTranslationModeDesc: '单向翻译将所有语音翻译为目标语言；双向翻译在两种语言间互译。',
     optTranslationOneWay: '单向翻译',
-    optTranslationTwoWay: '双向翻译（V5 新功能）',
+    optTranslationTwoWay: '双向翻译',
     fieldTranslationLanguageA: '双向翻译语言 A',
     fieldTranslationLanguageB: '双向翻译语言 B',
     fieldTranslationBidirectionalDesc: '仅在双向翻译模式下生效。',

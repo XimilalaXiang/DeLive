@@ -102,7 +102,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 
 | Provider | 类型 | 传输模式 | 文件转录 | 亮点 |
 |----------|------|----------|----------|------|
-| **Soniox V5** | 云端 | 实时流式 | 支持 | token 级实时转录、实时翻译、双语字幕、多发言人识别 |
+| **Soniox V6** | 云端 | 实时流式 | 支持 | token 级实时转录、实时翻译、双语字幕、多发言人识别 |
 | **火山引擎** | 云端 | 实时流式 | 支持 | 中文场景友好，内置代理 |
 | **ElevenLabs** | 云端 | 实时流式 | 支持 | Scribe v2 Realtime（标准 / Turbo / Lite），99 种语言 |
 | **Mistral AI** | 云端 | 实时流式 | 支持 | Voxtral Realtime |

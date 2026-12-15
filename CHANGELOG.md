@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.3.1] - 2026-12-15
+
+### Changed / 变更
+- 🎙️ **Soniox STT v6** — the default real-time model is now `stt-rt-v6` and the async model `stt-async-v6`; Soniox STT v6 (2026-11-03, fully API-compatible with v5) brings higher accuracy, better translation and speaker diarization
+- 🎙️ **Soniox STT v6** — 实时默认模型改为 `stt-rt-v6`，异步模型改为 `stt-async-v6`；Soniox STT v6（2026-11-03 发布，与 v5 API 完全兼容）带来更高准确率、翻译与说话人分离改进
+
+---
+
 ## [2.3.0] - 2026-12-15
 
 ### Security / 安全

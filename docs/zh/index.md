@@ -9,7 +9,7 @@ hero:
     alt: DeLive
   actions:
     - theme: brand
-      text: 下载 v2.3.0
+      text: 下载 v2.3.1
       link: https://github.com/XimilalaXiang/DeLive/releases/latest
     - theme: alt
       text: 快速开始 →
@@ -281,8 +281,8 @@ features:
     </div>
     <div class="new-feature">
       <div class="icon">⬆️</div>
-      <h3>Soniox V5</h3>
-      <p>Soniox 集成从 V4 升级到 V5，实时模型默认使用 <code>stt-rt-v5</code>。</p>
+      <h3>Soniox V6</h3>
+      <p>Soniox STT v6 为默认实时模型 <code>stt-rt-v6</code>，与 v5 API 兼容。</p>
     </div>
     <div class="new-feature">
       <div class="icon">⚡</div>

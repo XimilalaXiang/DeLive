@@ -8,7 +8,7 @@ DeLive 通过统一的 Provider 注册机制支持十四种 ASR 后端。每个 
 
 | Provider | 类型 | 传输方式 | 音频格式 | 流式 | 翻译 | 说话人分离 | 文件 |
 |----------|------|---------|---------|------|------|-----------|------|
-| Soniox V5 | 云端 | WebSocket | MediaRecorder (WebM/Opus) | 是 | 是 | 是 | 是 |
+| Soniox V6 | 云端 | WebSocket | MediaRecorder (WebM/Opus) | 是 | 是 | 是 | 是 |
 | 火山引擎 | 云端 | WebSocket（经代理） | AudioWorklet (PCM16) | 是 | 否 | 否 | 是 |
 | ElevenLabs | 云端 | WebSocket（经代理） | AudioWorklet (PCM16) | 是 | 否 | 否 | 是 |
 | Mistral AI | 云端 | WebSocket（经代理） | AudioWorklet (PCM16) | 是 | 否 | 否 | 是 |
@@ -54,13 +54,13 @@ DeLive 通过统一的 Provider 注册机制支持十四种 ASR 后端。每个 
 
 所有 Provider 都能转录上传的音频/视频文件（见上表「文件」列）。云端 Provider 调用各自的文件接口；本地 OpenAI 兼容和 FunASR / SenseVoice 把文件发送到 `/v1/audio/transcriptions`；whisper.cpp 会先启动本地 runtime，把文件解码为 16 kHz 单声道 WAV，再发送到 `/inference`。缺少配置时任务会直接显示失败，而不会悄悄改用其他 Provider。
 
-## Soniox V5
+## Soniox V6
 
-功能最丰富的 Provider，支持实时流式、翻译和说话人分离。DeLive 默认使用 Soniox 实时模型 **`stt-rt-v5`**。
+功能最丰富的 Provider，支持实时流式、翻译和说话人分离。DeLive 默认使用 Soniox 实时模型 **`stt-rt-v6`**。
 
 **必填：** `apiKey`
 
-**可选：** `model`（默认 `stt-rt-v5`）、`languageHints`、`translationEnabled`、`translationTargetLanguage`、`enableSpeakerDiarization`
+**可选：** `model`（默认 `stt-rt-v6`）、`languageHints`、`translationEnabled`、`translationTargetLanguage`、`enableSpeakerDiarization`
 
 ## 火山引擎
 

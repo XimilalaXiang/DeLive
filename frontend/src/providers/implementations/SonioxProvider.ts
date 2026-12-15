@@ -24,7 +24,7 @@ export class SonioxProvider extends BaseASRProvider {
 
   readonly info: ASRProviderInfo = {
     id: 'soniox' as ASRVendor,
-    name: 'Soniox V5',
+    name: 'Soniox V6',
     description: '高精度实时语音识别，支持 60+ 种语言，可选单向/双向实时翻译',
     type: 'cloud',
     supportsStreaming: true,
@@ -107,7 +107,7 @@ export class SonioxProvider extends BaseASRProvider {
           { value: '0.5', label: '较高' },
           { value: '1', label: '最高（更快断句）' },
         ],
-        description: 'V5 新功能：控制语音端点检测的灵敏度。值越高断句越快，适合语音指令；值越低等待越久，适合长对话。',
+        description: '控制语音端点检测的灵敏度。值越高断句越快，适合语音指令；值越低等待越久，适合长对话。',
       },
       {
         key: 'translationEnabled',
@@ -125,7 +125,7 @@ export class SonioxProvider extends BaseASRProvider {
         defaultValue: 'one_way',
         options: [
           { value: 'one_way', label: '单向翻译' },
-          { value: 'two_way', label: '双向翻译（V5 新功能）' },
+          { value: 'two_way', label: '双向翻译' },
         ],
         description: '单向翻译将所有语音翻译为目标语言；双向翻译在两种语言间互译。',
       },

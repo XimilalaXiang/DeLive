@@ -11,6 +11,18 @@ export interface WhatsNewEntry {
 
 const entries: WhatsNewEntry[] = [
   {
+    version: '2.3.1',
+    date: '2026-12-15',
+    features: [
+      {
+        zh: 'Soniox STT v6 升级 — 默认实时模型 stt-rt-v6，默认异步模型 stt-async-v6',
+        en: 'Soniox STT v6 upgrade — default real-time model stt-rt-v6 and async model stt-async-v6',
+        ko: 'Soniox STT v6 업그레이드 — 기본 실시간 모델 stt-rt-v6, 비동기 모델 stt-async-v6',
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-15',
     features: [

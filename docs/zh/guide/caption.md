@@ -23,7 +23,7 @@ DeLive 提供一个悬浮字幕窗口，以始终置顶的叠层形式显示实�
 | `dual` | 双行显示原文和翻译文本 |
 
 ::: tip
-翻译功能目前仅通过开启了 `translationEnabled` 的 **Soniox V5** 提供。其他 Provider 仅显示原文。
+翻译功能目前仅通过开启了 `translationEnabled` 的 **Soniox V6** 提供。其他 Provider 仅显示原文。
 :::
 
 ## 工作原理

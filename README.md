@@ -103,7 +103,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 
 | Provider | Type | Transport | File | Highlights |
 |----------|------|-----------|------|------------|
-| **Soniox V5** | Cloud | Realtime streaming | Yes | Token-level transcription, realtime translation, bilingual captions, speaker diarization |
+| **Soniox V6** | Cloud | Realtime streaming | Yes | Token-level transcription, realtime translation, bilingual captions, speaker diarization |
 | **Volcengine** | Cloud | Realtime streaming | Yes | Chinese-oriented realtime path with embedded proxy |
 | **ElevenLabs** | Cloud | Realtime streaming | Yes | Scribe v2 Realtime (Standard / Turbo / Lite); 99 languages |
 | **Mistral AI** | Cloud | Realtime streaming | Yes | Voxtral Realtime |

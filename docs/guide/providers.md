@@ -8,7 +8,7 @@ DeLive supports fourteen ASR backends through a unified provider registry. Each 
 
 | Provider | Type | Transport | Audio | Streaming | Translation | Diarization | File |
 |----------|------|-----------|-------|-----------|-------------|-------------|------|
-| Soniox V5 | Cloud | WebSocket | MediaRecorder (WebM/Opus) | Yes | Yes | Yes | Yes |
+| Soniox V6 | Cloud | WebSocket | MediaRecorder (WebM/Opus) | Yes | Yes | Yes | Yes |
 | Volcengine | Cloud | WebSocket (via proxy) | AudioWorklet (PCM16) | Yes | No | No | Yes |
 | ElevenLabs | Cloud | WebSocket (via proxy) | AudioWorklet (PCM16) | Yes | No | No | Yes |
 | Mistral AI | Cloud | WebSocket (via proxy) | AudioWorklet (PCM16) | Yes | No | No | Yes |
@@ -54,13 +54,13 @@ Used by **whisper.cpp**. DeLive manages the `whisper-server` binary lifecycle:
 
 Every provider can transcribe uploaded audio or video files (the **File** column above). Cloud providers call their own file APIs, Local OpenAI-compatible and FunASR / SenseVoice post the file to `/v1/audio/transcriptions`, and whisper.cpp starts the local runtime, decodes the file to 16 kHz mono WAV, and posts it to `/inference`. If credentials are missing, the job fails with a visible error instead of silently using another provider.
 
-## Soniox V5
+## Soniox V6
 
-The most feature-rich provider with real-time streaming, translation, and speaker diarization. DeLive uses Soniox real-time model **`stt-rt-v5`** by default.
+The most feature-rich provider with real-time streaming, translation, and speaker diarization. DeLive uses Soniox real-time model **`stt-rt-v6`** by default.
 
 **Required:** `apiKey`
 
-**Optional:** `model` (default `stt-rt-v5`), `languageHints`, `translationEnabled`, `translationTargetLanguage`, `enableSpeakerDiarization`
+**Optional:** `model` (default `stt-rt-v6`), `languageHints`, `translationEnabled`, `translationTargetLanguage`, `enableSpeakerDiarization`
 
 **Features:**
 - Token-level real-time transcription

@@ -211,7 +211,7 @@ export const ko: Translations = {
     cloudProviders: '클라우드 서비스',
     localProviders: '로컬 모델',
     // Provider names & descriptions
-    soniox: 'Soniox V5',
+    soniox: 'Soniox V6',
     elevenlabsDesc: 'ElevenLabs Scribe v2 Realtime(Standard / Turbo / Lite) 실시간 전사. 90개 이상 언어, 지연 150ms 수준',
     mistralDesc: 'Mistral Voxtral 실시간 전사. 13개 언어를 지원합니다',
     gladiaDesc: 'Gladia Solaria-1 실시간 스트리밍; 파일 전사는 Solaria-1 또는 Solaria-3(비동기 EU 언어)',
@@ -299,7 +299,7 @@ export const ko: Translations = {
     langVi: '베트남어',
     // 업스트림에 로케일 키가 없던 필드
     fieldEndpointSensitivity: '문장 끊기 민감도',
-    fieldEndpointSensitivityDesc: 'V5 신규 기능: 발화 끝을 얼마나 빨리 감지할지 조절합니다. 값이 높으면 빠르게 끊어 음성 명령에 알맞고, 낮으면 더 기다려 긴 대화에 알맞습니다.',
+    fieldEndpointSensitivityDesc: '발화 끝을 얼마나 빨리 감지할지 조절합니다. 값이 높으면 빠르게 끊어 음성 명령에 알맞고, 낮으면 더 기다려 긴 대화에 알맞습니다.',
     optEndpointLowest: '가장 낮음 (더 오래 기다린 뒤 끊기)',
     optEndpointLower: '낮음',
     optEndpointDefault: '기본값',
@@ -308,7 +308,7 @@ export const ko: Translations = {
     fieldTranslationMode: '번역 방식',
     fieldTranslationModeDesc: '단방향은 모든 발화를 대상 언어로 번역하고, 양방향은 두 언어 사이를 서로 번역합니다.',
     optTranslationOneWay: '단방향 번역',
-    optTranslationTwoWay: '양방향 번역 (V5 신규)',
+    optTranslationTwoWay: '양방향 번역',
     fieldTranslationLanguageA: '양방향 언어 A',
     fieldTranslationLanguageB: '양방향 언어 B',
     fieldTranslationBidirectionalDesc: '양방향 번역 방식에서만 적용됩니다.',

@@ -102,7 +102,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 
 | Provider | 類型 | 傳輸模式 | 檔案轉錄 | 亮點 |
 |----------|------|----------|----------|------|
-| **Soniox V5** | 雲端 | 即時串流 | 支援 | token 級即時轉錄、即時翻譯、雙語字幕、多發言人辨識 |
+| **Soniox V6** | 雲端 | 即時串流 | 支援 | token 級即時轉錄、即時翻譯、雙語字幕、多發言人辨識 |
 | **火山引擎** | 雲端 | 即時串流 | 支援 | 中文場景友善，內建代理 |
 | **ElevenLabs** | 雲端 | 即時串流 | 支援 | Scribe v2 Realtime（標準 / Turbo / Lite），99 種語言 |
 | **Mistral AI** | 雲端 | 即時串流 | 支援 | Voxtral Realtime |
