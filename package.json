@@ -33,7 +33,8 @@
     "docs:preview": "vitepress preview docs",
     "audit:prod": "npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high",
     "release:checksums": "node scripts/generate-checksums.mjs release-win release-mac release-linux",
-    "verify:release": "node scripts/verify-release.mjs"
+    "verify:release": "node scripts/verify-release.mjs",
+    "audit:assets": "node scripts/find-unused-assets.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
