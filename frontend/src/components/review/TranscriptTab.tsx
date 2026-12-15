@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Check, FileText, History, Languages, Pencil, RotateCcw, X } from 'lucide-react'
 import type { TranscriptSession } from '../../types'
 import { useUIStore } from '../../stores/uiStore'
 import { useSessionStore } from '../../stores/sessionStore'
+import { getSessionAudio } from '../../utils/sessionAudioStorage'
 
 interface TranscriptTabProps {
   session: TranscriptSession
@@ -50,6 +51,7 @@ export function TranscriptTab({ session }: TranscriptTabProps) {
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [draftText, setDraftText] = useState('')
   const [showHistory, setShowHistory] = useState(false)
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const translatedText = session.translatedTranscript?.text?.trim() || ''
   const speakerSegments = useMemo(
@@ -81,6 +83,21 @@ export function TranscriptTab({ session }: TranscriptTabProps) {
     setHoveredIndex(index)
   }, [])
 
+  useEffect(() => {
+    let disposed = false
+    let objectUrl: string | null = null
+    getSessionAudio(session.id).then((blob) => {
+      if (!disposed && blob) {
+        objectUrl = URL.createObjectURL(blob)
+        setAudioUrl(objectUrl)
+      }
+    }).catch(() => undefined)
+    return () => {
+      disposed = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [session.id])
+
   if (!session.transcript && !translatedText) {
     return (
       <div className="flex h-full flex-col items-center justify-center text-muted-foreground py-12">
@@ -95,6 +112,9 @@ export function TranscriptTab({ session }: TranscriptTabProps) {
   return (
     <div ref={contentRef} className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-6">
+        {audioUrl && (
+          <audio controls src={audioUrl} className="mb-5 w-full" preload="metadata" />
+        )}
         {session.revisions && session.revisions.length > 0 && (
           <div className="mb-4">
             <div className="flex justify-end">

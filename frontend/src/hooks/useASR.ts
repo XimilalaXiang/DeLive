@@ -13,6 +13,8 @@ import { CaptureManager } from '../services/captureManager'
 import { CaptionBridge } from '../services/captionBridge'
 import { ProviderSessionManager } from '../services/providerSession'
 import { createTranscriptEventBatcher, type TranscriptEventBatch } from '../utils/transcriptEventBatcher'
+import { buildPcmWavBlob } from '../utils/pcmWav'
+import { saveSessionAudio } from '../utils/sessionAudioStorage'
 import type { ASRVendor } from '../types/asr'
 import type { ProviderConfigData } from '../types'
 
@@ -32,6 +34,10 @@ export function useASR(options: UseASROptions = {}) {
   const lastRestartTimeRef = useRef(0)
   const audioInputModeRef = useRef<string | null>(null)
   const pendingAudioRef = useRef<Array<Blob | ArrayBuffer>>([])
+  const playbackChunksRef = useRef<ArrayBuffer[]>([])
+  const playbackBlobChunksRef = useRef<Blob[]>([])
+  const playbackMimeRef = useRef('')
+  const playbackProfileRef = useRef<{ sampleRate: number; channels: number } | null>(null)
   const selectedVendorRef = useRef<ASRVendor | null>(null)
   const stopRecordingRef = useRef<() => Promise<void>>(async () => {})
   const transcriptBatcherRef = useRef<TranscriptEventBatch | null>(null)
@@ -67,15 +73,42 @@ export function useASR(options: UseASROptions = {}) {
     console.log('[useASR] 停止录制...')
     setRecordingState('stopping')
 
+    const recordingSessionId = useSessionStore.getState().currentSessionId
+    const playbackProfile = playbackProfileRef.current
+    const shouldSavePlayback = audioInputModeRef.current === 'pcm16'
+      && playbackProfile !== null
+      && playbackChunksRef.current.length > 0
+    const playbackBlob = shouldSavePlayback && playbackProfile
+      ? buildPcmWavBlob(playbackChunksRef.current, {
+        sampleRate: playbackProfile.sampleRate,
+        channels: playbackProfile.channels,
+        bitsPerSample: 16,
+      })
+      : playbackBlobChunksRef.current.length > 0
+        ? new Blob(playbackBlobChunksRef.current, { type: playbackMimeRef.current || 'audio/webm' })
+        : null
+
     captureRef.current.stop()
     await providerSessionRef.current.disconnect()
     pendingAudioRef.current = []
     audioInputModeRef.current = null
+    playbackChunksRef.current = []
+    playbackBlobChunksRef.current = []
+    playbackMimeRef.current = ''
+    playbackProfileRef.current = null
     captionRef.current.clear()
 
     selectedVendorRef.current = null
     setConnectionHealth('healthy')
     endCurrentSession()
+    if (recordingSessionId && playbackBlob) {
+      const sessionExists = useSessionStore.getState().sessions.some((session) => session.id === recordingSessionId)
+      if (sessionExists) {
+        void saveSessionAudio(recordingSessionId, playbackBlob).catch((error) => {
+          console.warn('[useASR] Failed to save session audio:', error)
+        })
+      }
+    }
     setRecordingState('idle')
     console.log('[useASR] 录制已停止')
   }, [setRecordingState, setConnectionHealth, endCurrentSession])
@@ -281,10 +314,23 @@ export function useASR(options: UseASROptions = {}) {
 
       audioInputModeRef.current = setup.providerInfo.capabilities.audioInputMode
       pendingAudioRef.current = []
+      playbackChunksRef.current = []
+      playbackBlobChunksRef.current = []
+      playbackMimeRef.current = ''
+      playbackProfileRef.current = {
+        sampleRate: setup.providerInfo.capabilities.audioProfile?.sampleRateHz ?? 16000,
+        channels: setup.providerInfo.capabilities.audioProfile?.channels ?? 1,
+      }
       await capture.startWithStream(
         setup.providerInfo.capabilities,
         {
           onAudioData: (data) => {
+            if (audioInputModeRef.current === 'pcm16' && data instanceof ArrayBuffer) {
+              playbackChunksRef.current.push(data)
+            } else if (audioInputModeRef.current !== 'pcm16' && data instanceof Blob) {
+              playbackBlobChunksRef.current.push(data)
+              if (!playbackMimeRef.current) playbackMimeRef.current = data.type || 'audio/webm'
+            }
             if (reconnectingRef.current && audioInputModeRef.current === 'pcm16') {
               pendingAudioRef.current.push(data)
               if (pendingAudioRef.current.length > 300) pendingAudioRef.current.shift()

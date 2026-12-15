@@ -38,6 +38,7 @@ import {
 import { resolveProviderMode } from '../utils/providerMetadata'
 import { buildCrossSessionContext } from '../utils/sessionRag'
 import { dispatchSessionWebhook } from '../utils/sessionWebhook'
+import { deleteSessionAudio } from '../utils/sessionAudioStorage'
 import {
   buildSessionSnapshot,
   buildSourceMeta,
@@ -778,6 +779,9 @@ export const useSessionStore = create<SessionState>((set, get) => {
       set({
         sessions,
         recoverySession: nextState.recoverySession,
+      })
+      void deleteSessionAudio(id).catch((error) => {
+        console.warn('[SessionStore] Failed to delete session audio:', error)
       })
     },
     deleteSessionConversation: (sessionId, conversationId) => {
