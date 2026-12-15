@@ -94,11 +94,13 @@ export function buildCSP(isDev: boolean): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self'${isDev ? " 'unsafe-eval'" : ''}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "media-src 'self' blob: mediastream:",
-    "connect-src 'self' ws: wss: https: http://localhost:* http://127.0.0.1:*",
+    // HTTPS stays broad because AI/Ollama-compatible base URLs are user
+    // configurable; WebSockets are narrowed to the local proxy and Soniox.
+    "connect-src 'self' https: ws://localhost:* ws://127.0.0.1:* wss://stt-rt.soniox.com http://localhost:* http://127.0.0.1:*",
     "worker-src 'self' blob:",
     "frame-src 'none'",
     "object-src 'none'",
