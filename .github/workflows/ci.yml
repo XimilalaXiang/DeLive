@@ -47,6 +47,9 @@ jobs:
       - name: Run quality gates
         run: npm run check
 
+      - name: Electron smoke test
+        run: xvfb-run -a npm run test:e2e
+
       - name: Test coverage
         run: npm run test:coverage
         working-directory: ./frontend

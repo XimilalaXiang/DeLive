@@ -34,7 +34,8 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high",
     "release:checksums": "node scripts/generate-checksums.mjs release-win release-mac release-linux",
     "verify:release": "node scripts/verify-release.mjs",
-    "audit:assets": "node scripts/find-unused-assets.mjs"
+    "audit:assets": "node scripts/find-unused-assets.mjs",
+    "test:e2e": "node scripts/e2e-smoke.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
@@ -49,6 +50,7 @@
     "electron": "^45.7.0",
     "electron-builder": "^25.1.8",
     "mermaid": "^11.14.0",
+    "playwright": "^1.66.0",
     "png-to-ico": "^3.0.1",
     "sharp": "^0.34.5",
     "typescript": "^5.0.0",
