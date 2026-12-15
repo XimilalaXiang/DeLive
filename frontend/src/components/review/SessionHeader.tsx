@@ -12,7 +12,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react'
 import type { TranscriptSession } from '../../types'
-import { exportToTxt, exportToMarkdown } from '../../utils/storage'
+import { exportToJson, exportToTxt, exportToMarkdown } from '../../utils/storage'
 import { downloadSubtitle } from '../../utils/subtitleExport'
 import { useUIStore } from '../../stores/uiStore'
 import { useSessionStore } from '../../stores/sessionStore'
@@ -47,6 +47,11 @@ export function SessionHeader({
 
   const handleExportMarkdown = () => {
     exportToMarkdown(liveSession)
+    setShowExportMenu(false)
+  }
+
+  const handleExportJson = () => {
+    exportToJson(liveSession)
     setShowExportMenu(false)
   }
 
@@ -164,6 +169,13 @@ export function SessionHeader({
                   >
                     <FileText className="w-4 h-4" />
                     Markdown
+                  </button>
+                  <button
+                    onClick={handleExportJson}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                  >
+                    <FileText className="w-4 h-4" />
+                    JSON
                   </button>
                   <button
                     onClick={handleExportSrt}

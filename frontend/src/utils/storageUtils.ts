@@ -126,3 +126,19 @@ export function exportToMarkdown(session: TranscriptSession, tags?: Tag[]): void
     `${session.title}_${session.date}_${session.time.replace(':', '-')}.md`,
   )
 }
+
+export function buildSessionJsonExport(session: TranscriptSession, exportedAt = new Date().toISOString()): string {
+  return JSON.stringify({
+    formatVersion: 1,
+    exportedAt,
+    session,
+  }, null, 2)
+}
+
+export function exportToJson(session: TranscriptSession): void {
+  const filename = `${session.title || 'transcript'}_${session.date}_${session.time.replace(':', '-')}.json`.replace(/[\\/:*?"<>|]/g, '_')
+  triggerDownload(
+    new Blob([buildSessionJsonExport(session)], { type: 'application/json;charset=utf-8' }),
+    filename,
+  )
+}
