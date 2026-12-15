@@ -8,6 +8,8 @@
 
 [English](./README.md) | [简体中文](./README_ZH.md) | [繁體中文](./README_TW.md) | 日本語
 
+> アプリ UI は 中文 / English / 한국어 に対応しています。日本語はドキュメントのみです。
+
 [![バージョン](https://img.shields.io/github/v/release/XimilalaXiang/DeLive?label=バージョン&color=blue)](https://github.com/XimilalaXiang/DeLive/releases)
 [![ライセンス](https://img.shields.io/github/license/XimilalaXiang/DeLive?label=ライセンス&color=green)](https://github.com/XimilalaXiang/DeLive/blob/main/LICENSE)
 [![Platform](https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white)](https://github.com/XimilalaXiang/DeLive/releases)

@@ -122,7 +122,7 @@ export function TitleBar({ recordingState, onClickRec }: TitleBarProps) {
             onClick={handleMinimize}
             className="h-8 w-12 flex items-center justify-center hover:bg-muted/80 transition-colors"
             title={t.titleBar.minimize}
-            aria-label="Minimize window"
+            aria-label={t.titleBar.minimize}
           >
             <Minus className="w-4 h-4 text-muted-foreground" />
           </button>
@@ -132,7 +132,7 @@ export function TitleBar({ recordingState, onClickRec }: TitleBarProps) {
             onClick={handleMaximize}
             className="h-8 w-12 flex items-center justify-center hover:bg-muted/80 transition-colors"
             title={isMaximized ? t.titleBar.restore : t.titleBar.maximize}
-            aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
+            aria-label={isMaximized ? t.titleBar.restore : t.titleBar.maximize}
           >
             {isMaximized ? (
               <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -146,7 +146,7 @@ export function TitleBar({ recordingState, onClickRec }: TitleBarProps) {
             onClick={handleClose}
             className="h-8 w-12 flex items-center justify-center hover:bg-destructive hover:text-destructive-foreground transition-colors group"
             title={t.titleBar.close}
-            aria-label="Close window"
+            aria-label={t.titleBar.close}
           >
             <X className="w-4 h-4 text-muted-foreground group-hover:text-destructive-foreground" />
           </button>

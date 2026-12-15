@@ -79,7 +79,15 @@ function applyDocumentTitle(t: ReturnType<typeof getTranslations>): void {
   document.title = `${t.app.name} - ${t.app.subtitle}`
 }
 
+const DOCUMENT_LANG: Record<Language, string> = { zh: 'zh-CN', en: 'en', ko: 'ko' }
+
+function applyDocumentLanguage(lang: Language): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = DOCUMENT_LANG[lang]
+}
+
 applyDocumentTitle(getTranslations(getSavedLanguage()))
+applyDocumentLanguage(getSavedLanguage())
 
 export const useUIStore = create<UIState>((set, get) => ({
   language: getSavedLanguage(),
@@ -88,6 +96,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     const t = getTranslations(lang)
     saveLanguage(lang)
     applyDocumentTitle(t)
+    applyDocumentLanguage(lang)
     set({ language: lang, t })
     if (window.electronAPI?.langChange) {
       window.electronAPI.langChange(lang).catch(() => {})
