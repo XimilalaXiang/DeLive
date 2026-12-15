@@ -51,10 +51,11 @@ export const useTopicStore = create<TopicState>((set, get) => ({
     saveTopics(topics)
 
     const sessionStore = useSessionStore.getState()
-    const sessions = sessionStore.sessions.map((s) =>
-      s.topicId === id ? { ...s, topicId: undefined } : s,
-    )
-    sessionStore.replaceAllSessions(sessions)
+    for (const session of sessionStore.sessions) {
+      if (session.topicId === id) {
+        sessionStore.updateSessionTopic(session.id, undefined)
+      }
+    }
 
     const { activeTopicId, selectedTopicId } = get()
     set({

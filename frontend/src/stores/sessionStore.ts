@@ -115,6 +115,7 @@ export interface SessionState {
 
   sessions: TranscriptSession[]
   loadSessions: () => Promise<void>
+  ensureSessionDetail: (sessionId: string) => Promise<TranscriptSession | null>
   updateSessionTitle: (id: string, title: string) => void
   updateSessionSpeakers: (sessionId: string, speakers: TranscriptSpeaker[]) => void
   updateSessionSegmentText: (sessionId: string, segmentIndex: number, text: string) => void
@@ -412,6 +413,16 @@ export const useSessionStore = create<SessionState>((set, get) => {
     loadSessions: async () => {
       const { sessions, recoverableSession } = await sessionRepository.loadForLaunch()
       set({ sessions, recoverySession: recoverableSession })
+    },
+    ensureSessionDetail: async (sessionId) => {
+      const detail = await sessionRepository.ensureSessionDetail(sessionId)
+      if (!detail) return null
+      set({
+        sessions: get().sessions.map((session) => (
+          session.id === sessionId ? detail : session
+        )),
+      })
+      return detail
     },
     updateSessionTitle: (id, title) => {
       const { sessions, recoverySession, currentSessionId, currentSpeakers, currentPostProcess } = get()

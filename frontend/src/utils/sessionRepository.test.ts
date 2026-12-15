@@ -3,9 +3,13 @@ import type { TranscriptSession } from '../types'
 
 const sessionStorageMock = vi.hoisted(() => ({
   getSessions: vi.fn<() => Promise<TranscriptSession[]>>(),
+  getSessionSummaries: vi.fn<() => Promise<TranscriptSession[]>>(),
+  getSessionById: vi.fn<(sessionId: string) => Promise<TranscriptSession | null>>(),
   saveSessions: vi.fn<(sessions: TranscriptSession[]) => Promise<void>>(),
+  saveSessionSummaries: vi.fn<(sessions: TranscriptSession[]) => Promise<void>>(),
   upsertSession: vi.fn<(session: TranscriptSession) => Promise<void>>(),
   upsertSessions: vi.fn<(sessions: TranscriptSession[]) => Promise<void>>(),
+  patchSessionInStorage: vi.fn<(sessionId: string, updates: Partial<TranscriptSession>) => Promise<TranscriptSession | null>>(),
   deleteSessionById: vi.fn<(sessionId: string) => Promise<void>>(),
 }))
 
@@ -29,7 +33,11 @@ describe('sessionRepository persistence strategy', () => {
     vi.resetModules()
     vi.clearAllMocks()
     sessionStorageMock.getSessions.mockResolvedValue([])
+    sessionStorageMock.getSessionSummaries.mockResolvedValue([])
+    sessionStorageMock.getSessionById.mockResolvedValue(null)
     sessionStorageMock.saveSessions.mockResolvedValue(undefined)
+    sessionStorageMock.saveSessionSummaries.mockResolvedValue(undefined)
+    sessionStorageMock.patchSessionInStorage.mockResolvedValue(null)
     sessionStorageMock.upsertSession.mockResolvedValue(undefined)
     sessionStorageMock.upsertSessions.mockResolvedValue(undefined)
     sessionStorageMock.deleteSessionById.mockResolvedValue(undefined)
@@ -144,6 +152,38 @@ describe('sessionRepository persistence strategy', () => {
     expect(sessionStorageMock.upsertSessions).toHaveBeenCalledWith([
       expect.objectContaining({ id: 'legacy-1', schemaVersion: 4 }),
     ])
+  })
+
+  it('loads summaries at launch and hydrates details on demand', async () => {
+    const summary = makeSession({ id: 'summary-1', schemaVersion: 4, transcript: 'hello' })
+    sessionStorageMock.getSessionSummaries.mockResolvedValue([summary])
+    sessionStorageMock.getSessionById.mockResolvedValue(makeSession({
+      id: 'summary-1',
+      transcript: 'hello',
+      tokens: [{ text: 'hello', isFinal: true }],
+    }))
+
+    const { sessionRepository } = await import('./sessionRepository')
+    const result = await sessionRepository.loadForLaunch()
+    expect(sessionStorageMock.getSessions).not.toHaveBeenCalled()
+    expect(result.sessions[0].id).toBe('summary-1')
+
+    const detail = await sessionRepository.ensureSessionDetail('summary-1')
+    expect(detail?.tokens).toHaveLength(1)
+  })
+
+  it('patches metadata on summary-only sessions instead of rewriting full records', async () => {
+    sessionStorageMock.getSessionSummaries.mockResolvedValue([
+      makeSession({ id: 'summary-2', schemaVersion: 4, transcript: 'hello' }),
+    ])
+    const { sessionRepository } = await import('./sessionRepository')
+    await sessionRepository.loadForLaunch()
+    sessionStorageMock.upsertSession.mockClear()
+
+    sessionRepository.updateMetadata('summary-2', { title: 'Updated' })
+
+    expect(sessionStorageMock.patchSessionInStorage).toHaveBeenCalledWith('summary-2', { title: 'Updated' })
+    expect(sessionStorageMock.upsertSession).not.toHaveBeenCalled()
   })
 
   it('uses full replace only for replaceAllSessions', async () => {

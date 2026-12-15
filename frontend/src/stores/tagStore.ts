@@ -37,11 +37,11 @@ export const useTagStore = create<TagState>((set, get) => ({
     saveTags(tags)
 
     const sessionStore = useSessionStore.getState()
-    const sessions = sessionStore.sessions.map(s => ({
-      ...s,
-      tagIds: s.tagIds?.filter(tid => tid !== id) || [],
-    }))
-    sessionStore.replaceAllSessions(sessions)
+    for (const session of sessionStore.sessions) {
+      if (session.tagIds?.includes(id)) {
+        sessionStore.updateSessionTags(session.id, session.tagIds.filter((tid) => tid !== id))
+      }
+    }
 
     const selectedTagIds = get().selectedTagIds.filter(tid => tid !== id)
     set({ tags, selectedTagIds })

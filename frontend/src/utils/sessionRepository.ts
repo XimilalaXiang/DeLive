@@ -1,12 +1,17 @@
 import type { TranscriptSession } from '../types'
 import {
   deleteSessionById,
+  getSessionById,
+  getSessionSummaries,
   getSessions,
+  patchSessionInStorage,
+  saveSessionSummaries,
   saveSessions,
   upsertSession,
   upsertSessions,
 } from './sessionStorage'
 import {
+  CURRENT_SESSION_SCHEMA_VERSION,
   normalizeTranscriptSession,
   upgradeTranscriptSessions,
 } from './sessionSchema'
@@ -23,6 +28,7 @@ export interface SessionLaunchState {
 
 let cachedSessions: TranscriptSession[] = []
 let cacheReady = false
+let summaryOnlyIds = new Set<string>()
 
 function normalizeSession(session: TranscriptSession): TranscriptSession {
   return normalizeTranscriptSession(session)
@@ -115,19 +121,29 @@ function updateSessionCollection(
 
 export const sessionRepository = {
   async loadForLaunch(): Promise<SessionLaunchState> {
-    const loadedSessions = await getSessions()
-    const upgraded = upgradeTranscriptSessions(loadedSessions)
-    let sessions = upgraded.sessions
-    cachedSessions = sessions
-    cacheReady = true
+    let summaries: TranscriptSession[] = []
+    try {
+      summaries = await getSessionSummaries()
+    } catch (error) {
+      console.warn('[sessionRepository] Failed to read session summaries:', error)
+    }
+    const canUseSummaries = summaries.length > 0
+      && summaries.every((session) => session.schemaVersion === CURRENT_SESSION_SCHEMA_VERSION)
+
+    let sessions: TranscriptSession[]
+    let upgraded = { sessions: [] as TranscriptSession[], changed: false }
+    if (canUseSummaries) {
+      sessions = summaries
+    } else {
+      const loadedSessions = await getSessions()
+      upgraded = upgradeTranscriptSessions(loadedSessions)
+      sessions = upgraded.sessions
+    }
+
     const interruptedSessionIds: string[] = []
     const now = Date.now()
-
     sessions = sessions.map((session) => {
-      if (session.status !== 'recording') {
-        return session
-      }
-
+      if (session.status !== 'recording') return session
       interruptedSessionIds.push(session.id)
       return {
         ...session,
@@ -138,22 +154,35 @@ export const sessionRepository = {
       }
     })
 
-    const sessionIdsToPersist = upgraded.changed
-      ? Array.from(new Set([
-        ...sessions.map((session) => session.id),
-        ...interruptedSessionIds,
-      ]))
-      : interruptedSessionIds
-
-    if (sessionIdsToPersist.length > 0) {
-      sessions = persistSessionBatch(sessionIdsToPersist, sessions)
+    if (!canUseSummaries) {
+      const sessionIdsToPersist = upgraded.changed
+        ? Array.from(new Set([
+          ...sessions.map((session) => session.id),
+          ...interruptedSessionIds,
+        ]))
+        : interruptedSessionIds
+      if (sessionIdsToPersist.length > 0) {
+        sessions = persistSessionBatch(sessionIdsToPersist, sessions)
+      }
+      await saveSessionSummaries(sessions)
+    } else if (interruptedSessionIds.length > 0) {
+      for (const sessionId of interruptedSessionIds) {
+        const summary = sessions.find((session) => session.id === sessionId)
+        void patchSessionInStorage(sessionId, {
+          status: 'interrupted',
+          wasInterrupted: true,
+          updatedAt: now,
+          lastPersistedAt: summary?.lastPersistedAt ?? now,
+        }).catch((error) => reportStorageError('indexedDB', error))
+      }
     }
 
-    const recoverableSession = sessions.find((session) => {
-      if (session.status !== 'interrupted') {
-        return false
-      }
+    cachedSessions = sessions
+    cacheReady = true
+    summaryOnlyIds = new Set(canUseSummaries ? sessions.map((session) => session.id) : [])
 
+    let recoverableSession = sessions.find((session) => {
+      if (session.status !== 'interrupted') return false
       return Boolean(
         session.transcript
         || session.tokens?.length
@@ -161,6 +190,17 @@ export const sessionRepository = {
         || hasPostProcessContent(session.postProcess),
       )
     }) || null
+
+    if (recoverableSession && canUseSummaries) {
+      const fullSession = await getSessionById(recoverableSession.id)
+      if (fullSession) {
+        const normalized = normalizeSession(fullSession)
+        sessions = sessions.map((session) => session.id === normalized.id ? normalized : session)
+        cachedSessions = sessions
+        summaryOnlyIds.delete(normalized.id)
+        recoverableSession = normalized
+      }
+    }
 
     return { sessions, recoverableSession }
   },
@@ -181,10 +221,16 @@ export const sessionRepository = {
 
   updateMetadata(sessionId: string, updates: Partial<TranscriptSession>): TranscriptSession[] {
     const sessions = updateSessionCollection(getCachedSessions(), sessionId, updates)
+    if (summaryOnlyIds.has(sessionId)) {
+      updateCachedSessions(sessions)
+      void patchSessionInStorage(sessionId, updates).catch((error) => reportStorageError('indexedDB', error))
+      return sessions
+    }
     return persistSingleSession(sessionId, sessions)
   },
 
   saveProgress(sessionId: string, snapshot: SessionProgressSnapshot): TranscriptSession[] {
+    summaryOnlyIds.delete(sessionId)
     const now = Date.now()
     const existingSessions = getCachedSessions()
     const existingSession = existingSessions.find((session) => session.id === sessionId)
@@ -206,6 +252,7 @@ export const sessionRepository = {
   },
 
   completeSession(sessionId: string, snapshot: SessionProgressSnapshot): TranscriptSession[] {
+    summaryOnlyIds.delete(sessionId)
     const now = Date.now()
     const existingSessions = getCachedSessions()
     const existingSession = existingSessions.find((session) => session.id === sessionId)
@@ -230,8 +277,40 @@ export const sessionRepository = {
     const sessions = updateSessionCollection(getCachedSessions(), sessionId, {
       status: 'completed',
     })
-
+    if (summaryOnlyIds.has(sessionId)) {
+      updateCachedSessions(sessions)
+      void patchSessionInStorage(sessionId, { status: 'completed' }).catch((error) => reportStorageError('indexedDB', error))
+      return sessions
+    }
     return persistSingleSession(sessionId, sessions)
+  },
+
+  insertSession(session: TranscriptSession): TranscriptSession[] {
+    const now = Date.now()
+    const normalized = normalizeSession({
+      ...session,
+      status: session.status ?? 'completed',
+      lastPersistedAt: now,
+      updatedAt: now,
+    })
+    const baseSessions = cacheReady ? getCachedSessions() : []
+    const sessions = [normalized, ...baseSessions.filter((item) => item.id !== normalized.id)]
+    summaryOnlyIds.delete(normalized.id)
+    return persistSingleSession(normalized.id, sessions)
+  },
+
+  async ensureSessionDetail(sessionId: string): Promise<TranscriptSession | null> {
+    if (!summaryOnlyIds.has(sessionId)) {
+      return getCachedSessions().find((session) => session.id === sessionId) ?? null
+    }
+    const fullSession = await getSessionById(sessionId)
+    if (!fullSession) return null
+    const normalized = normalizeSession(fullSession)
+    updateCachedSessions(getCachedSessions().map((session) => (
+      session.id === sessionId ? normalized : session
+    )))
+    summaryOnlyIds.delete(sessionId)
+    return normalized
   },
 
   replaceAllSessions(sessions: TranscriptSession[]): TranscriptSession[] {
@@ -239,6 +318,7 @@ export const sessionRepository = {
   },
 
   deleteSession(sessionId: string): TranscriptSession[] {
+    summaryOnlyIds.delete(sessionId)
     const sessions = getCachedSessions().filter((session) => session.id !== sessionId)
     return persistSessionDeletion(sessionId, sessions)
   },

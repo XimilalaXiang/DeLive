@@ -105,9 +105,8 @@ export function useFileTranscription() {
           updatedAt: now,
         }
 
-        const currentSessions = useSessionStore.getState().sessions
-        sessionRepository.replaceAllSessions([completedSession, ...currentSessions])
-        useSessionStore.setState({ sessions: [completedSession, ...currentSessions] })
+        const sessions = sessionRepository.insertSession(completedSession)
+        useSessionStore.setState({ sessions })
 
         updateJob(jobId, {
           status: 'completed',
@@ -227,9 +226,8 @@ export function useFileTranscription() {
           updatedAt: now,
         }
 
-        const currentSessions = useSessionStore.getState().sessions
-        sessionRepository.replaceAllSessions([completedSession, ...currentSessions])
-        useSessionStore.setState({ sessions: [completedSession, ...currentSessions] })
+        const sessions = sessionRepository.insertSession(completedSession)
+        useSessionStore.setState({ sessions })
 
         updateJob(jobId, {
           status: 'completed',

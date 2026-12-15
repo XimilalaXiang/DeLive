@@ -6,6 +6,7 @@ import {
   openAppDatabase,
   removeLocalStorageItem,
   SESSION_STORE,
+  SESSION_SUMMARY_STORE,
   SESSION_UPDATED_AT_INDEX,
   setMetaValue,
   STORAGE_KEYS,
@@ -60,6 +61,49 @@ function sortSessions(sessions: TranscriptSession[]): TranscriptSession[] {
   })
 }
 
+export function toSessionSummary(session: TranscriptSession): TranscriptSession {
+  const summary: TranscriptSession = { ...session }
+  delete summary.tokens
+  delete summary.segments
+  delete summary.askHistory
+  delete summary.correction
+  delete summary.revisions
+  return summary
+}
+
+async function readSessionSummariesFromIndexedDb(): Promise<TranscriptSession[]> {
+  const db = await openAppDatabase()
+  return createTransaction<TranscriptSession[]>(db, SESSION_SUMMARY_STORE, 'readonly', (store, resolve, reject) => {
+    const request = store.getAll()
+    request.onerror = () => reject(request.error ?? new Error('Failed to read session summaries from IndexedDB'))
+    request.onsuccess = () => resolve(sortSessions((request.result ?? []) as TranscriptSession[]))
+  })
+}
+
+async function readSessionFromIndexedDb(id: string): Promise<TranscriptSession | null> {
+  const db = await openAppDatabase()
+  return createTransaction<TranscriptSession | null>(db, SESSION_STORE, 'readonly', (store, resolve, reject) => {
+    const request = store.get(id)
+    request.onerror = () => reject(request.error ?? new Error('Failed to read session from IndexedDB'))
+    request.onsuccess = () => resolve((request.result as TranscriptSession | undefined) ?? null)
+  })
+}
+
+async function replaceSessionSummariesInIndexedDb(summaries: TranscriptSession[]): Promise<void> {
+  const db = await openAppDatabase()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(SESSION_SUMMARY_STORE, 'readwrite')
+    const store = transaction.objectStore(SESSION_SUMMARY_STORE)
+    const clearRequest = store.clear()
+    clearRequest.onerror = () => reject(clearRequest.error ?? new Error('Failed to clear session summaries'))
+    clearRequest.onsuccess = () => {
+      for (const summary of summaries) store.put(summary)
+    }
+    transaction.onerror = () => reject(transaction.error ?? new Error('Failed to replace session summaries'))
+    transaction.oncomplete = () => resolve()
+  })
+}
+
 async function readSessionsFromIndexedDb(): Promise<TranscriptSession[]> {
   const db = await openAppDatabase()
   return createTransaction<TranscriptSession[]>(db, SESSION_STORE, 'readonly', (store, resolve, reject) => {
@@ -86,16 +130,22 @@ async function readSessionsFromIndexedDb(): Promise<TranscriptSession[]> {
 async function replaceSessionsInIndexedDb(sessions: TranscriptSession[]): Promise<void> {
   const db = await openAppDatabase()
   const sortedSessions = sortSessions(sessions)
+  const sortedSummaries = sortedSessions.map(toSessionSummary)
 
   await new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction(SESSION_STORE, 'readwrite')
+    const transaction = db.transaction([SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite')
     const store = transaction.objectStore(SESSION_STORE)
+    const summaryStore = transaction.objectStore(SESSION_SUMMARY_STORE)
     const clearRequest = store.clear()
+    summaryStore.clear()
 
     clearRequest.onerror = () => reject(clearRequest.error ?? new Error('Failed to clear IndexedDB sessions'))
     clearRequest.onsuccess = () => {
       for (const session of sortedSessions) {
         store.put(session)
+      }
+      for (const summary of sortedSummaries) {
+        summaryStore.put(summary)
       }
     }
 
@@ -106,10 +156,14 @@ async function replaceSessionsInIndexedDb(sessions: TranscriptSession[]): Promis
 
 async function upsertSessionInIndexedDb(session: TranscriptSession): Promise<void> {
   const db = await openAppDatabase()
-  await createTransaction<void>(db, SESSION_STORE, 'readwrite', (store, resolve, reject) => {
-    const request = store.put(session)
-    request.onerror = () => reject(request.error ?? new Error('Failed to upsert session in IndexedDB'))
-    request.onsuccess = () => resolve()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction([SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite')
+    const store = transaction.objectStore(SESSION_STORE)
+    const summaryStore = transaction.objectStore(SESSION_SUMMARY_STORE)
+    store.put(session)
+    summaryStore.put(toSessionSummary(session))
+    transaction.onerror = () => reject(transaction.error ?? new Error('Failed to upsert session in IndexedDB'))
+    transaction.oncomplete = () => resolve()
   })
 }
 
@@ -122,11 +176,13 @@ async function upsertSessionsInIndexedDb(sessions: TranscriptSession[]): Promise
   const sortedSessions = sortSessions(sessions)
 
   await new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction(SESSION_STORE, 'readwrite')
+    const transaction = db.transaction([SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite')
     const store = transaction.objectStore(SESSION_STORE)
+    const summaryStore = transaction.objectStore(SESSION_SUMMARY_STORE)
 
     for (const session of sortedSessions) {
       store.put(session)
+      summaryStore.put(toSessionSummary(session))
     }
 
     transaction.onerror = () => reject(transaction.error ?? new Error('Failed to upsert sessions in IndexedDB'))
@@ -136,10 +192,12 @@ async function upsertSessionsInIndexedDb(sessions: TranscriptSession[]): Promise
 
 async function deleteSessionFromIndexedDb(id: string): Promise<void> {
   const db = await openAppDatabase()
-  await createTransaction<void>(db, SESSION_STORE, 'readwrite', (store, resolve, reject) => {
-    const request = store.delete(id)
-    request.onerror = () => reject(request.error ?? new Error('Failed to delete session from IndexedDB'))
-    request.onsuccess = () => resolve()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction([SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite')
+    transaction.objectStore(SESSION_STORE).delete(id)
+    transaction.objectStore(SESSION_SUMMARY_STORE).delete(id)
+    transaction.onerror = () => reject(transaction.error ?? new Error('Failed to delete session from IndexedDB'))
+    transaction.oncomplete = () => resolve()
   })
 }
 
@@ -173,6 +231,99 @@ export async function getSessions(): Promise<TranscriptSession[]> {
   } catch (error) {
     console.error('Failed to load sessions from IndexedDB, falling back to localStorage:', error)
     return getLegacySessionsFromLocalStorage()
+  }
+}
+
+export async function getSessionSummaries(): Promise<TranscriptSession[]> {
+  if (!supportsIndexedDb()) {
+    return getLegacySessionsFromLocalStorage()
+  }
+
+  try {
+    await ensureSessionMigration()
+    return await readSessionSummariesFromIndexedDb()
+  } catch (error) {
+    console.error('Failed to load session summaries from IndexedDB, falling back to full sessions:', error)
+    return getSessions()
+  }
+}
+
+export async function getSessionById(id: string): Promise<TranscriptSession | null> {
+  if (!supportsIndexedDb()) {
+    return getLegacySessionsFromLocalStorage().find((session) => session.id === id) ?? null
+  }
+
+  try {
+    await ensureSessionMigration()
+    return await readSessionFromIndexedDb(id)
+  } catch (error) {
+    console.error('Failed to load session detail from IndexedDB:', error)
+    return null
+  }
+}
+
+export async function saveSessionSummaries(sessions: TranscriptSession[]): Promise<void> {
+  if (!supportsIndexedDb()) return
+  try {
+    await ensureSessionMigration()
+    await replaceSessionSummariesInIndexedDb(sortSessions(sessions).map(toSessionSummary))
+  } catch (error) {
+    console.error('Failed to save session summaries to IndexedDB:', error)
+  }
+}
+
+export async function patchSessionInStorage(
+  id: string,
+  updates: Partial<TranscriptSession>,
+): Promise<TranscriptSession | null> {
+  if (!supportsIndexedDb()) {
+    const sessions = getLegacySessionsFromLocalStorage()
+    const index = sessions.findIndex((session) => session.id === id)
+    if (index === -1) return null
+    const existing = sessions[index]
+    const merged: TranscriptSession = {
+      ...existing,
+      ...updates,
+      updatedAt: updates.updatedAt ?? Date.now(),
+      lastPersistedAt: updates.lastPersistedAt ?? existing.lastPersistedAt ?? Date.now(),
+    }
+    sessions[index] = merged
+    saveLegacySessionsToLocalStorage(sortSessions(sessions))
+    return merged
+  }
+
+  try {
+    await ensureSessionMigration()
+    const db = await openAppDatabase()
+    return await new Promise<TranscriptSession | null>((resolve, reject) => {
+      const transaction = db.transaction([SESSION_STORE, SESSION_SUMMARY_STORE], 'readwrite')
+      const store = transaction.objectStore(SESSION_STORE)
+      const summaryStore = transaction.objectStore(SESSION_SUMMARY_STORE)
+      const readRequest = store.get(id)
+      readRequest.onerror = () => reject(readRequest.error ?? new Error('Failed to read session for patch'))
+      readRequest.onsuccess = () => {
+        const existing = readRequest.result as TranscriptSession | undefined
+        if (!existing) {
+          resolve(null)
+          return
+        }
+        const now = Date.now()
+        const merged: TranscriptSession = {
+          ...existing,
+          ...updates,
+          updatedAt: updates.updatedAt ?? now,
+          lastPersistedAt: updates.lastPersistedAt ?? existing.lastPersistedAt ?? now,
+        }
+        store.put(merged)
+        summaryStore.put(toSessionSummary(merged))
+        resolve(merged)
+      }
+      transaction.onerror = () => reject(transaction.error ?? new Error('Failed to patch session in IndexedDB'))
+      transaction.onabort = () => reject(transaction.error ?? new Error('Session patch aborted'))
+    })
+  } catch (error) {
+    console.error('Failed to patch session in IndexedDB:', error)
+    return null
   }
 }
 

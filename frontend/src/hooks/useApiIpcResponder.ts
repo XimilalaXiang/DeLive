@@ -7,6 +7,7 @@ import type {
   ApiRecordingStatus,
 } from '../../../shared/electronApi'
 import type { TranscriptSession } from '../types'
+import { sessionRepository } from '../utils/sessionRepository'
 
 function toSessionSummary(session: TranscriptSession): SessionSummary {
   return {
@@ -130,8 +131,12 @@ export function useApiIpcResponder(): void {
 
     cleanups.push(
       api.onApiGetSessionDetail((_event, requestId, sessionId) => {
-        const session = useSessionStore.getState().sessions.find(s => s.id === sessionId)
-        api.apiRespondSessionDetail(requestId, session ? toSessionDetail(session) : null)
+        void sessionRepository.ensureSessionDetail(sessionId).then((session) => {
+          api.apiRespondSessionDetail(requestId, session ? toSessionDetail(session) : null)
+        }).catch((error) => {
+          console.warn('[ApiIpcResponder] Failed to load session detail:', error)
+          api.apiRespondSessionDetail(requestId, null)
+        })
       }),
     )
 

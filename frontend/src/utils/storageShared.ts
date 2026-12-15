@@ -9,13 +9,14 @@ export const STORAGE_KEYS = {
 } as const
 
 export const DB_NAME = 'delive-app'
-export const DB_VERSION = 4
+export const DB_VERSION = 5
 export const SESSION_STORE = 'sessions'
 export const SESSION_UPDATED_AT_INDEX = 'updatedAt'
 export const META_STORE = 'meta'
 export const SETTINGS_STORE = 'settings'
 export const TAGS_STORE = 'tags'
 export const SESSION_AUDIO_STORE = 'sessionAudio'
+export const SESSION_SUMMARY_STORE = 'sessionSummaries'
 export const META_KEY_SESSIONS_MIGRATED = 'sessions_migrated'
 export const META_KEY_SETTINGS_MIGRATED = 'settings_tags_migrated'
 export const SETTINGS_SINGLETON_KEY = 'app_settings'
@@ -105,6 +106,10 @@ export function openAppDatabase(): Promise<IDBDatabase> {
 
         if (!db.objectStoreNames.contains(SESSION_AUDIO_STORE)) {
           db.createObjectStore(SESSION_AUDIO_STORE, { keyPath: 'id' })
+        }
+
+        if (!db.objectStoreNames.contains(SESSION_SUMMARY_STORE)) {
+          db.createObjectStore(SESSION_SUMMARY_STORE, { keyPath: 'id' })
         }
       }
     })

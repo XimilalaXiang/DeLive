@@ -12,6 +12,7 @@ import {
 import type { ReviewTab } from './review'
 import { AiSidePanel } from './review/AiSidePanel'
 import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useSessionStore } from '../stores/sessionStore'
 
 interface PreviewModalProps {
   session: TranscriptSession | null
@@ -29,6 +30,8 @@ export function PreviewModal({
   onToggleSidebar,
 }: PreviewModalProps) {
   const isViewMode = mode === 'view'
+  const ensureSessionDetail = useSessionStore((state) => state.ensureSessionDetail)
+  const sessionId = session?.id
   const [activeTab, setActiveTab] = useState<ReviewTab>('transcript')
   const [aiPanelOpen, setAiPanelOpen] = useState(false)
   const [selectedText, setSelectedText] = useState<string | undefined>()
@@ -36,6 +39,11 @@ export function PreviewModal({
   const tabPanelRef = useRef<HTMLDivElement>(null)
   const modalRef = useRef<HTMLDivElement>(null)
   useFocusTrap(Boolean(session) && !isViewMode, modalRef, onClose)
+
+  useEffect(() => {
+    if (!sessionId) return
+    void ensureSessionDetail(sessionId)
+  }, [sessionId, ensureSessionDetail])
 
   useEffect(() => {
     setActiveTab('transcript')
