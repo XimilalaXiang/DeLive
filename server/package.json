@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "https-proxy-agent": "^9.0.0",
     "pako": "^2.1.0",
