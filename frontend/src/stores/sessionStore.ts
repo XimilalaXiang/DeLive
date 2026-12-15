@@ -188,9 +188,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
     const deadline = sessionAutosaveDeadline ?? now + SESSION_AUTOSAVE_MAX_WAIT_MS
     clearSessionAutosaveTimer()
     sessionAutosaveDeadline = deadline
-    sessionAutosaveTimer = setTimeout(() => {
-      sessionAutosaveTimer = null
-      sessionAutosaveDeadline = null
+    const flush = () => {
       const state = get()
       if (!state.currentSessionId) return
 
@@ -201,6 +199,16 @@ export const useSessionStore = create<SessionState>((set, get) => {
 
       const sessions = sessionRepository.saveProgress(state.currentSessionId, snapshot)
       set({ sessions })
+    }
+    sessionAutosaveTimer = setTimeout(() => {
+      sessionAutosaveTimer = null
+      sessionAutosaveDeadline = null
+      // Let the UI finish its frame before the full snapshot/IndexedDB write.
+      if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(flush, { timeout: 2000 })
+      } else {
+        flush()
+      }
     }, Math.max(0, Math.min(SESSION_AUTOSAVE_DELAY_MS, deadline - now)))
   }
 
