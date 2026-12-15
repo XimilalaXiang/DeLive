@@ -37,3 +37,16 @@ export function buildSessionSearchText(session: TranscriptSession, tags: Tag[]):
     .join('\n')
     .toLowerCase()
 }
+
+export interface SessionSearchEntry {
+  id: string
+  text: string
+}
+
+export function filterSessionSearchEntries(entries: SessionSearchEntry[], query: string): string[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return entries.map((entry) => entry.id)
+  return entries
+    .filter((entry) => entry.text.includes(normalized))
+    .map((entry) => entry.id)
+}

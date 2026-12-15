@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSessionSearchText } from '../sessionSearch'
+import { buildSessionSearchText, filterSessionSearchEntries } from '../sessionSearch'
 import type { Tag, TranscriptSession } from '../../types'
 
 describe('buildSessionSearchText', () => {
@@ -24,5 +24,12 @@ describe('buildSessionSearchText', () => {
     expect(text).toContain('important')
     expect(text).toContain('alice')
     expect(text).toContain('intro')
+  })
+
+  it('filters entries by query', () => {
+    expect(filterSessionSearchEntries([
+      { id: 'a', text: 'weekly sync' },
+      { id: 'b', text: 'launch plan' },
+    ], 'LAUNCH')).toEqual(['b'])
   })
 })

@@ -32,6 +32,9 @@ export function HistoryPanel({
   const [inputValue, setInputValue] = useState(searchQuery)
   const [pendingDeleteSession, setPendingDeleteSession] = useState<TranscriptSession | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const searchWorkerRef = useRef<Worker | null>(null)
+  const searchRequestIdRef = useRef(0)
+  const [workerMatches, setWorkerMatches] = useState<{ query: string; ids: Set<string> } | null>(null)
 
   // Sync input when searchQuery changes externally (e.g. from another panel)
   useEffect(() => {
@@ -74,6 +77,38 @@ export function HistoryPanel({
     sessions.map((session) => [session.id, buildSessionSearchText(session, tags)]),
   ), [sessions, tags])
 
+  useEffect(() => {
+    if (typeof Worker === 'undefined') return undefined
+    const worker = new Worker(new URL('../workers/sessionSearch.worker.ts', import.meta.url), { type: 'module' })
+    searchWorkerRef.current = worker
+    worker.onmessage = (event: MessageEvent<{ type: string; id: number; query: string; ids: string[] }>) => {
+      if (event.data.type === 'results' && event.data.id === searchRequestIdRef.current) {
+        setWorkerMatches({ query: event.data.query, ids: new Set(event.data.ids) })
+      }
+    }
+    return () => {
+      worker.terminate()
+      searchWorkerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    searchWorkerRef.current?.postMessage({
+      type: 'index',
+      entries: Array.from(searchIndex.entries()).map(([id, text]) => ({ id, text })),
+    })
+  }, [searchIndex])
+
+  useEffect(() => {
+    const query = searchQuery.toLowerCase().trim()
+    if (!query) {
+      setWorkerMatches(null)
+      return
+    }
+    const id = ++searchRequestIdRef.current
+    searchWorkerRef.current?.postMessage({ type: 'search', id, query })
+  }, [searchQuery, searchIndex])
+
   // 按标签和搜索词筛选会话
   const filteredSessions = useMemo(() => {
     let result = sessions
@@ -93,13 +128,16 @@ export function HistoryPanel({
     // 搜索筛选
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim()
+      const useWorker = workerMatches?.query === query
       result = result.filter((session) => (
-        (searchIndex.get(session.id) ?? '').includes(query)
+        useWorker
+          ? workerMatches?.ids.has(session.id)
+          : (searchIndex.get(session.id) ?? '').includes(query)
       ))
     }
     
     return result
-  }, [sessions, selectedTagIds, searchQuery, searchIndex])
+  }, [sessions, selectedTagIds, searchQuery, searchIndex, workerMatches])
 
   // 按日期分组
   const groupedSessions = useMemo(() => {
