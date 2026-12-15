@@ -93,6 +93,12 @@ jobs:
       
       - name: Build and Package
         run: npm run build && npx electron-builder --${{ matrix.platform }} --publish never
+        env:
+          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_LINK || (matrix.platform == 'win' && secrets.WIN_CSC_LINK || '') }}
+          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_KEY_PASSWORD || (matrix.platform == 'win' && secrets.WIN_CSC_KEY_PASSWORD || '') }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
       - name: Verify macOS code signing
         if: matrix.platform == 'mac'
@@ -116,6 +122,10 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Checkout code
@@ -157,15 +167,28 @@ jobs:
           name: release-linux
           path: release-linux
 
+      - name: Generate SHA256SUMS
+        run: node scripts/generate-checksums.mjs release-win release-mac release-linux > SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release-win/*.exe
+            release-mac/*.dmg
+            release-mac/*.zip
+            release-linux/*.AppImage
+            release-linux/*.deb
+
       - name: Generate Release Notes
         run: node scripts/generate-release-notes.mjs "${{ steps.get_version.outputs.VERSION }}" > release-notes.md
       
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           name: DeLive v${{ steps.get_version.outputs.VERSION }}
           body_path: release-notes.md
-          draft: false
+          draft: true
           prerelease: ${{ steps.get_version.outputs.IS_PRERELEASE == 'true' }}
           files: |
             release-win/*.exe
@@ -177,5 +200,6 @@ jobs:
             release-linux/*.AppImage
             release-linux/*.deb
             release-linux/latest-linux.yml
+            SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

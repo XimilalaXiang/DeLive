@@ -47,7 +47,8 @@ export default async function afterPack(context) {
     [FuseV1Options.OnlyLoadAppFromAsar]: true,
   });
 
-  if (context.electronPlatformName !== 'darwin') return;
+  const hasRealSigningIdentity = Boolean(process.env.CSC_LINK || process.env.CSC_NAME);
+  if (context.electronPlatformName !== 'darwin' || hasRealSigningIdentity) return;
 
   const appPath = path.join(
     context.appOutDir,

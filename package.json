@@ -31,10 +31,12 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "audit:prod": "npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high"
+    "audit:prod": "npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high",
+    "release:checksums": "node scripts/generate-checksums.mjs release-win release-mac release-linux"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
+    "@electron/notarize": "^3.1.2",
     "@types/adm-zip": "^0.5.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
@@ -114,7 +116,6 @@
     "afterPack": "./scripts/fix-mac-signing.mjs",
     "mac": {
       "icon": "build/icon.icns",
-      "identity": null,
       "extraResources": [
         {
           "from": "build/icon.icns",
@@ -146,7 +147,8 @@
       "extendInfo": {
         "NSMicrophoneUsageDescription": "DeLive needs microphone access for real-time audio transcription",
         "NSAudioCaptureUsageDescription": "DeLive needs to capture system audio for real-time transcription"
-      }
+      },
+      "hardenedRuntime": true
     },
     "linux": {
       "maintainer": "XimilalaXiang",
@@ -183,7 +185,8 @@
       "owner": "XimilalaXiang",
       "repo": "DeLive",
       "releaseType": "release"
-    }
+    },
+    "afterSign": "./scripts/notarize.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

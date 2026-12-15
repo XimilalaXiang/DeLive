@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain as electronIpcMain, session, Tray, globalShortcut } from 'electron'
+import { spawnSync } from 'child_process'
 import { registerAppIpc } from './appIpc'
 import { setupAutoUpdater } from './autoUpdater'
 import { registerCaptionIpc } from './captionIpc'
@@ -62,7 +63,26 @@ const desktopSourceController = createDesktopSourceController({
 
 const localRuntimeController = createLocalRuntimeController()
 
+let cachedMacAutoUpdateSupport: boolean | null = null
+
+function hasDeveloperIdSignature(): boolean {
+  if (cachedMacAutoUpdateSupport !== null) return cachedMacAutoUpdateSupport
+  try {
+    const result = spawnSync(
+      '/usr/bin/codesign',
+      ['-dv', '--verbose=2', app.getPath('exe')],
+      { encoding: 'utf8', timeout: 5000 },
+    )
+    const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`
+    cachedMacAutoUpdateSupport = result.status === 0 && output.includes('Authority=Developer ID Application')
+  } catch {
+    cachedMacAutoUpdateSupport = false
+  }
+  return cachedMacAutoUpdateSupport
+}
+
 function isAutoUpdateSupported(): boolean {
+  if (process.platform === 'darwin') return hasDeveloperIdSignature()
   if (process.platform !== 'linux') return true
   return Boolean(process.env.APPIMAGE)
 }
