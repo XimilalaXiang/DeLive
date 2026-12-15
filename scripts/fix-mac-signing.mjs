@@ -1,20 +1,53 @@
 /**
- * electron-builder afterPack 钩子 — 修复 macOS arm64 代码签名
+ * electron-builder afterPack hook:
+ * 1. Flip Electron fuses (disable RunAsNode, NODE_OPTIONS, inspect args, etc.)
+ * 2. On macOS, re-sign ad-hoc after fuse changes.
  *
- * 问题：在 Apple Silicon runner 上构建 arm64 应用时，macOS linker 会自动
- * 添加不完整的 ad-hoc 签名（有 CodeDirectory 但无资源封印），导致 Gatekeeper
- * 判定 .app "已损坏"。
- *
- * 修复：打包后用 codesign --force --deep --sign - 重签，使资源封印完整。
- *
- * 参考 Issue: https://github.com/XimilalaXiang/DeLive/issues/15
+ * Reference: https://github.com/XimilalaXiang/DeLive/issues/15
  */
 
 import { execSync } from 'child_process';
+import fs from 'fs';
 import path from 'path';
+import { flipFuses, FuseVersion, FuseV1Options } from '@electron/fuses';
+
+function getExecutablePath(context) {
+  const productFilename = context.packager.appInfo.productFilename;
+  if (context.electronPlatformName === 'darwin') {
+    return path.join(
+      context.appOutDir,
+      `${productFilename}.app`,
+      'Contents',
+      'MacOS',
+      productFilename,
+    );
+  }
+  if (context.electronPlatformName === 'win32') {
+    return path.join(context.appOutDir, `${productFilename}.exe`);
+  }
+  const linuxExecutableName = context.packager.executableName || context.packager.appInfo.name;
+  return path.join(context.appOutDir, linuxExecutableName);
+}
 
 export default async function afterPack(context) {
-  if (process.platform !== 'darwin') return;
+  const executablePath = getExecutablePath(context);
+  if (!fs.existsSync(executablePath)) {
+    throw new Error(`[after-pack] executable not found: ${executablePath}`);
+  }
+
+  console.log(`[after-pack] 应用 Electron fuses: ${executablePath}`);
+  await flipFuses(executablePath, {
+    version: FuseVersion.V1,
+    ...(context.electronPlatformName === 'darwin' ? { resetAdHocDarwinSignature: true } : {}),
+    [FuseV1Options.RunAsNode]: false,
+    [FuseV1Options.EnableCookieEncryption]: true,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+    [FuseV1Options.EnableNodeCliInspectArguments]: false,
+    [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+    [FuseV1Options.OnlyLoadAppFromAsar]: true,
+  });
+
+  if (context.electronPlatformName !== 'darwin') return;
 
   const appPath = path.join(
     context.appOutDir,

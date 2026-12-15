@@ -34,6 +34,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high && npm --prefix frontend audit --omit=dev --audit-level=high"
   },
   "devDependencies": {
+    "@electron/fuses": "^1.8.0",
     "@types/adm-zip": "^0.5.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
