@@ -55,7 +55,10 @@ export function TranscriptDisplay({
   const currentProvider = availableProviders.find(p => p.id === currentVendor)
   const providerName = currentProvider ? getProviderName(currentProvider, t) : currentVendor
   const containerRef = useRef<HTMLDivElement>(null)
+  const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const latestSpokenRef = useRef('')
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true)
+  const [announcedText, setAnnouncedText] = useState('')
   const [showScrollButton, setShowScrollButton] = useState(false)
 
   // 检查是否滚动到底部（允许一定的误差）
@@ -75,6 +78,22 @@ export function TranscriptDisplay({
       && !!(finalTranscript || nonFinalTranscript || finalTranslatedTranscript || nonFinalTranslatedTranscript),
     )
   }, [isAtBottom, finalTranscript, nonFinalTranscript, finalTranslatedTranscript, nonFinalTranslatedTranscript])
+
+  // Throttle screen-reader announcements: tokens arrive every frame, but an
+  // aria-live region should not be updated more than about once per 1.5s.
+  latestSpokenRef.current = (finalTranscript + nonFinalTranscript).slice(-240)
+  useEffect(() => {
+    if (announceTimerRef.current !== null) return
+    if (!latestSpokenRef.current.trim()) return
+    announceTimerRef.current = setTimeout(() => {
+      announceTimerRef.current = null
+      setAnnouncedText(latestSpokenRef.current)
+    }, 1500)
+  }, [finalTranscript, nonFinalTranscript])
+
+  useEffect(() => () => {
+    if (announceTimerRef.current !== null) clearTimeout(announceTimerRef.current)
+  }, [])
 
   // 智能自动滚动：只有当用户在底部时才自动滚动
   useEffect(() => {
@@ -108,6 +127,7 @@ export function TranscriptDisplay({
   const isStarting = recordingState === 'starting'
   return (
     <div className={`workspace-panel overflow-hidden relative ${className}`}>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{announcedText}</div>
       {/* Header — minimal: provider badge on right, scroll indicator */}
       <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
