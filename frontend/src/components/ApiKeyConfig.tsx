@@ -9,6 +9,7 @@ import {
   exportAllData,
   getBackupValidationErrors,
   validateBackupData,
+  verifyBackupChecksum,
   importDataOverwrite,
   importDataMerge,
   type BackupData,
@@ -279,6 +280,13 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
           text: validationErrors.length > 0
             ? `${t.settings.invalidBackupFile}: ${validationErrors[0]}`
             : t.settings.invalidBackupFile,
+        })
+        return
+      }
+      if (await verifyBackupChecksum(data) === 'invalid') {
+        setImportMessage({
+          type: 'error',
+          text: t.settings.importChecksumMismatch,
         })
         return
       }

@@ -82,6 +82,7 @@ export const en: Translations = {
     exportData: 'Export Data',
     importData: 'Import Data',
     dataExported: 'Data exported',
+    importChecksumMismatch: 'Backup checksum verification failed: the file may be corrupted or modified',
     invalidBackupFile: 'Invalid backup file format',
     importConfirm: (sessions: number, tags: number) => 
       `Backup file contains ${sessions} sessions and ${tags} tags.\n\nClick "OK" to overwrite existing data\nClick "Cancel" to merge data (keep existing, add new)`,

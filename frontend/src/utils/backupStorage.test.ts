@@ -3,10 +3,13 @@ import {
   CURRENT_BACKUP_SCHEMA_VERSION,
   CURRENT_BACKUP_VERSION,
   getBackupValidationErrors,
+  computeBackupChecksum,
   mergeProviderApiKeys,
   sanitizeSettingsForBackup,
+  verifyBackupChecksum,
   upgradeBackupData,
   validateBackupData,
+  type BackupData,
 } from './backupStorage'
 import type { AppSettings } from '../types'
 
@@ -129,6 +132,22 @@ describe('backupStorage', () => {
     )
 
     expect(merged?.cloudflare.apiToken).toBe('local-api-token')
+  })
+
+  it('verifies and detects tampering of the backup checksum', async () => {
+    const data = {
+      version: CURRENT_BACKUP_VERSION,
+      exportedAt: '2026-12-15T00:00:00Z',
+      sessions: [],
+      tags: [],
+      settings: { languageHints: ['zh'] },
+    } as unknown as BackupData
+    const checksum = await computeBackupChecksum(data)
+    const signed = { ...data, checksum }
+
+    expect(await verifyBackupChecksum(signed)).toBe('valid')
+    expect(await verifyBackupChecksum({ ...signed, checksum: 'bad' })).toBe('invalid')
+    expect(await verifyBackupChecksum({ ...data, checksum: undefined })).toBe('missing')
   })
 
   it('preserves AI post-process and cloud backup settings fields on import', () => {

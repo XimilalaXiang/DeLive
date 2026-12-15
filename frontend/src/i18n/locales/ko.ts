@@ -82,6 +82,7 @@ export const ko: Translations = {
     exportData: '데이터 내보내기',
     importData: '데이터 가져오기',
     dataExported: '데이터를 내보냈습니다',
+    importChecksumMismatch: '백업 체크섬 검증에 실패했습니다. 파일이 손상되었거나 수정되었을 수 있습니다',
     invalidBackupFile: '백업 파일 형식이 올바르지 않습니다',
     importConfirm: (sessions: number, tags: number) =>
       `백업 파일에 세션 ${sessions}개와 태그 ${tags}개가 들어 있습니다.\n\n"확인"을 누르면 기존 데이터를 덮어씁니다\n"취소"를 누르면 병합합니다 (기존 유지, 새 항목 추가)`,

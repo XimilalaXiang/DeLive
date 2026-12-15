@@ -26,6 +26,8 @@ export {
 export {
   CURRENT_BACKUP_SCHEMA_VERSION,
   CURRENT_BACKUP_VERSION,
+  buildBackupData,
+  computeBackupChecksum,
   exportAllData,
   getBackupValidationErrors,
   importDataMerge,
@@ -33,6 +35,7 @@ export {
   type BackupData,
   upgradeBackupData,
   validateBackupData,
+  verifyBackupChecksum,
 } from './backupStorage'
 
 export {

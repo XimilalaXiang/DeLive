@@ -46,10 +46,28 @@ export interface BackupData {
   version: string
   schemaVersion?: number
   exportedAt: string
+  appVersion?: string
+  checksum?: string
   sessions: TranscriptSession[]
   tags: Tag[]
   settings: AppSettings
   topics?: Topic[]
+}
+
+export async function computeBackupChecksum(data: BackupData): Promise<string> {
+  const { checksum: _checksum, ...rest } = data
+  const payload = new TextEncoder().encode(JSON.stringify(rest))
+  const digest = await crypto.subtle.digest('SHA-256', payload)
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export async function verifyBackupChecksum(data: BackupData): Promise<'valid' | 'invalid' | 'missing'> {
+  if (!data.checksum) return 'missing'
+  try {
+    return await computeBackupChecksum(data) === data.checksum ? 'valid' : 'invalid'
+  } catch {
+    return 'invalid'
+  }
 }
 
 export function getBackupValidationErrors(data: unknown): string[] {
@@ -300,15 +318,22 @@ export async function exportAllData(): Promise<void> {
 }
 
 export async function buildBackupData(): Promise<BackupData> {
-  return {
+  const data: BackupData = {
     version: CURRENT_BACKUP_VERSION,
     schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
+    appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'unknown',
     sessions: normalizeTranscriptSessions(await getSessions()),
     tags: getTags(),
     settings: sanitizeSettingsForBackup(getSettings()),
     topics: getTopics(),
   }
+  try {
+    data.checksum = await computeBackupChecksum(data)
+  } catch {
+    // crypto.subtle is unavailable in some test/non-secure contexts; export still works.
+  }
+  return data
 }
 
 export function validateBackupData(data: unknown): data is BackupData {
@@ -320,6 +345,7 @@ export function upgradeBackupData(data: BackupData): BackupData {
     version: CURRENT_BACKUP_VERSION,
     schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
     exportedAt: data.exportedAt || new Date().toISOString(),
+    appVersion: data.appVersion,
     sessions: normalizeTranscriptSessions(data.sessions),
     tags: data.tags
       .map(normalizeTag)
