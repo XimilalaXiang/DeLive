@@ -3,6 +3,11 @@ import { createCaptionWindowController } from './captionWindow'
 import { broadcastLiveTranscript } from './apiBroadcast'
 import { assertTrustedSender } from './ipcSecurity'
 
+let captionStableText = ''
+let captionActiveText = ''
+let captionTranslatedStableText = ''
+let captionTranslatedActiveText = ''
+
 interface RegisterCaptionIpcOptions {
   ipcMain: IpcMain
   controller: ReturnType<typeof createCaptionWindowController>
@@ -30,19 +35,58 @@ export function registerCaptionIpc({ ipcMain, controller }: RegisterCaptionIpcOp
       translatedActiveText?: string,
     ) => {
       assertTrustedSender(event, 'caption-update-text')
+      captionStableText = stableText
+      captionActiveText = activeText
+      captionTranslatedStableText = translatedStableText ?? ''
+      captionTranslatedActiveText = translatedActiveText ?? ''
       controller.updateText(
-        stableText,
-        activeText,
+        captionStableText,
+        captionActiveText,
         isFinal,
-        translatedStableText,
-        translatedActiveText,
+        captionTranslatedStableText,
+        captionTranslatedActiveText,
       )
 
       broadcastLiveTranscript({
-        stableText,
-        activeText,
-        translatedStableText: translatedStableText ?? '',
-        translatedActiveText: translatedActiveText ?? '',
+        stableText: captionStableText,
+        activeText: captionActiveText,
+        translatedStableText: captionTranslatedStableText,
+        translatedActiveText: captionTranslatedActiveText,
+        isFinal,
+      })
+    },
+  )
+
+  ipcMain.handle(
+    'caption-append-text',
+    (
+      event,
+      stableTextDelta: string,
+      activeText: string,
+      isFinal: boolean,
+      translatedStableTextDelta = '',
+      translatedActiveText = '',
+      reset = false,
+    ) => {
+      assertTrustedSender(event, 'caption-append-text')
+      captionStableText = reset ? stableTextDelta : captionStableText + stableTextDelta
+      captionTranslatedStableText = reset
+        ? translatedStableTextDelta
+        : captionTranslatedStableText + translatedStableTextDelta
+      captionActiveText = activeText
+      captionTranslatedActiveText = translatedActiveText
+      controller.updateText(
+        captionStableText,
+        captionActiveText,
+        isFinal,
+        captionTranslatedStableText,
+        captionTranslatedActiveText,
+      )
+      broadcastLiveTranscript({
+        stableText: captionStableText,
+        activeText: captionActiveText,
+        translatedStableText: captionTranslatedStableText,
+        translatedActiveText: captionTranslatedActiveText,
         isFinal,
       })
     },

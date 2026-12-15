@@ -101,6 +101,22 @@ const electronAPI: ElectronAPI = {
     translatedStableText,
     translatedActiveText,
   ),
+  captionAppendText: (
+    stableTextDelta: string,
+    activeText: string,
+    isFinal: boolean,
+    translatedStableTextDelta = '',
+    translatedActiveText = '',
+    reset = false,
+  ) => ipcRenderer.invoke(
+    'caption-append-text',
+    stableTextDelta,
+    activeText,
+    isFinal,
+    translatedStableTextDelta,
+    translatedActiveText,
+    reset,
+  ),
   captionUpdateStyle: (style) => ipcRenderer.invoke('caption-update-style', style),
   captionToggleDraggable: (draggable?: boolean) =>
     ipcRenderer.invoke('caption-toggle-draggable', draggable) as Promise<boolean>,

@@ -11,6 +11,7 @@ export class CaptionBridge {
   private lastTranslatedStableText = ''
   private lastTranslatedActiveText = ''
   private lastIsFinal = false
+  private hasSynced = false
 
   /** 推送文本到字幕窗口，自动去重 */
   update(
@@ -32,17 +33,28 @@ export class CaptionBridge {
     ) {
       return
     }
+    const stablePrefix = stableText.startsWith(this.lastStableText)
+    const translatedPrefix = translatedStableText.startsWith(this.lastTranslatedStableText)
+    const reset = !this.hasSynced || !stablePrefix || !translatedPrefix
+    const stableDelta = reset ? stableText : stableText.slice(this.lastStableText.length)
+    const translatedStableDelta = reset
+      ? translatedStableText
+      : translatedStableText.slice(this.lastTranslatedStableText.length)
+
     this.lastStableText = stableText
     this.lastActiveText = activeText
     this.lastTranslatedStableText = translatedStableText
     this.lastTranslatedActiveText = translatedActiveText
     this.lastIsFinal = isFinal
-    window.electronAPI?.captionUpdateText(
-      stableText,
+    this.hasSynced = true
+
+    window.electronAPI?.captionAppendText(
+      stableDelta,
       activeText,
       isFinal,
-      translatedStableText,
+      translatedStableDelta,
       translatedActiveText,
+      reset,
     )
   }
 
@@ -53,6 +65,7 @@ export class CaptionBridge {
     this.lastTranslatedStableText = ''
     this.lastTranslatedActiveText = ''
     this.lastIsFinal = false
-    window.electronAPI?.captionUpdateText('', '', false, '', '')
+    this.hasSynced = false
+    window.electronAPI?.captionAppendText('', '', false, '', '', true)
   }
 }

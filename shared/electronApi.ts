@@ -305,6 +305,14 @@ export interface ElectronAPI {
     translatedStableText?: string,
     translatedActiveText?: string,
   ) => Promise<void>
+  captionAppendText: (
+    stableTextDelta: string,
+    activeText: string,
+    isFinal: boolean,
+    translatedStableTextDelta?: string,
+    translatedActiveText?: string,
+    reset?: boolean,
+  ) => Promise<void>
   captionUpdateStyle: (style: Partial<CaptionStyle>) => Promise<CaptionStyle>
   captionToggleDraggable: (draggable?: boolean) => Promise<boolean>
   captionSetInteractive: (interactive: boolean) => Promise<boolean>
