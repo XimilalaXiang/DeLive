@@ -115,6 +115,14 @@ export function useASR(options: UseASROptions = {}) {
       void stopRecordingRef.current()
     },
 
+    onConnectionLost(reason: string) {
+      const currentState = useSessionStore.getState().recordingState
+      if (currentState !== 'recording') return
+      console.warn('[useASR] Provider 连接意外断开:', reason)
+      options.onError?.('与语音服务的连接已断开，已停止录制并保存当前内容')
+      void stopRecordingRef.current()
+    },
+
     onFinished() {
       options.onFinished?.()
     },

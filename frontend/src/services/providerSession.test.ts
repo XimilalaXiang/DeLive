@@ -18,3 +18,13 @@ describe('withConnectTimeout', () => {
     await expect(withConnectTimeout(Promise.resolve('ok'))).resolves.toBe('ok')
   })
 })
+
+describe('isUnexpectedConnectionLoss', () => {
+  it('detects an unexpected idle transition only', async () => {
+    const { isUnexpectedConnectionLoss } = await import('./providerSession')
+    expect(isUnexpectedConnectionLoss('recording', 'idle', false, false)).toBe(true)
+    expect(isUnexpectedConnectionLoss('recording', 'idle', true, false)).toBe(false)
+    expect(isUnexpectedConnectionLoss('recording', 'idle', false, true)).toBe(false)
+    expect(isUnexpectedConnectionLoss('idle', 'idle', false, false)).toBe(false)
+  })
+})

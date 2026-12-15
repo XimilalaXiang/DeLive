@@ -19,6 +19,7 @@ import type {
   TranscriptToken,
   ASRError,
   CaptureRestartStrategy,
+  ProviderState,
 } from '../types/asr'
 import type { AppSettings, ProviderConfigData } from '../types'
 
@@ -28,6 +29,7 @@ export interface ProviderSessionCallbacks {
   onFinal: (text: string) => void
   onError: (error: ASRError) => void
   onFinished: () => void
+  onConnectionLost?: (reason: string) => void
 }
 
 export interface ProviderSetup {
@@ -48,9 +50,21 @@ export function withConnectTimeout<T>(promise: Promise<T>, label = '连接 Provi
   })
 }
 
+export function isUnexpectedConnectionLoss(
+  previous: ProviderState,
+  next: ProviderState,
+  disconnecting: boolean,
+  finished: boolean,
+): boolean {
+  return !disconnecting && !finished && next === 'idle' && (previous === 'connected' || previous === 'recording')
+}
+
 export class ProviderSessionManager {
   private provider: ASRProvider | null = null
   private callbacks: ProviderSessionCallbacks | null = null
+  private disconnecting = false
+  private finished = false
+  private lastState: ProviderState = 'idle'
 
   get currentProvider(): ASRProvider | null {
     return this.provider
@@ -91,6 +105,9 @@ export class ProviderSessionManager {
     callbacks: ProviderSessionCallbacks,
   ): Promise<ASRProvider> {
     this.callbacks = callbacks
+    this.disconnecting = false
+    this.finished = false
+    this.lastState = 'idle'
 
     const provider = createProvider(vendorId)
     if (!provider) {
@@ -125,6 +142,9 @@ export class ProviderSessionManager {
     }
 
     this.callbacks = callbacks
+    this.disconnecting = false
+    this.finished = false
+    this.lastState = 'idle'
 
     const provider = createProvider(vendorId)
     if (!provider) {
@@ -144,6 +164,7 @@ export class ProviderSessionManager {
     const provider = this.provider
     if (!provider) return
 
+    this.disconnecting = true
     this.provider = null
     try {
       await provider.disconnect()
@@ -184,7 +205,15 @@ export class ProviderSessionManager {
       this.callbacks?.onError(error)
     })
 
+    provider.on('onStateChange', (state: ProviderState) => {
+      if (isUnexpectedConnectionLoss(this.lastState, state, this.disconnecting, this.finished)) {
+        this.callbacks?.onConnectionLost?.('unexpected-idle')
+      }
+      this.lastState = state
+    })
+
     provider.on('onFinished', () => {
+      this.finished = true
       console.log('[ProviderSession] 转录完成')
       this.callbacks?.onFinished()
     })
