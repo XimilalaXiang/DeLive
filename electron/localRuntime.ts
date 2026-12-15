@@ -58,7 +58,7 @@ function getLocalRuntimeMessage(runtimeId: string, state: LocalRuntimeState, ava
     case 'error':
       return '本地 runtime 启动失败'
     default:
-      return '本地 runtime 已就绪，后续可接入真实二进制启动流程。'
+      return '本地 runtime 已就绪，可开始启动。'
   }
 }
 

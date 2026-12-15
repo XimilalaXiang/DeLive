@@ -20,13 +20,13 @@ export function CommandPalette() {
   const { t, setView, commandPaletteOpen: open, setCommandPaletteOpen: setOpen } = useUIStore()
 
   const commands = useMemo<Command[]>(() => [
-    { id: 'nav-live', label: t.nav?.live || 'Live', shortcut: 'Ctrl+1', icon: Mic, action: () => setView('live' as WorkspaceView) },
-    { id: 'nav-review', label: t.nav?.review || 'Review', shortcut: 'Ctrl+2', icon: FileText, action: () => setView('review' as WorkspaceView) },
-    { id: 'nav-topics', label: t.nav?.topics || 'Topics', shortcut: 'Ctrl+3', icon: FolderOpen, action: () => setView('topics' as WorkspaceView) },
+    { id: 'nav-live', label: t.nav?.live || 'Live', icon: Mic, action: () => setView('live' as WorkspaceView) },
+    { id: 'nav-review', label: t.nav?.review || 'Review', icon: FileText, action: () => setView('review' as WorkspaceView) },
+    { id: 'nav-topics', label: t.nav?.topics || 'Topics', icon: FolderOpen, action: () => setView('topics' as WorkspaceView) },
     { id: 'nav-caption', label: t.nav?.caption || 'Caption', icon: Monitor, action: () => {
       window.electronAPI?.captionToggle?.(undefined, 'command-palette')
     }},
-    { id: 'nav-settings', label: t.nav?.settings || 'Settings', shortcut: 'Ctrl+,', icon: Settings, action: () => setView('settings' as WorkspaceView) },
+    { id: 'nav-settings', label: t.nav?.settings || 'Settings', icon: Settings, action: () => setView('settings' as WorkspaceView) },
     { id: 'export-data', label: t.command?.exportData || 'Export Data', icon: Download, action: () => {
       void exportAllData().catch((error) => {
         console.error('[CommandPalette] Export failed:', error)
