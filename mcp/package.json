@@ -5,7 +5,8 @@
   "type": "module",
   "main": "delive-mcp-server.js",
   "scripts": {
-    "start": "node delive-mcp-server.js"
+    "start": "node delive-mcp-server.js",
+    "prepack": "node --check delive-mcp-server.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
@@ -13,5 +14,25 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://docs.delive.me/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XimilalaXiang/DeLive.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/XimilalaXiang/DeLive/issues"
+  },
+  "bin": {
+    "delive-mcp": "delive-mcp-server.js"
+  },
+  "files": [
+    "delive-mcp-server.js",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
