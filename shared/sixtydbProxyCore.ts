@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 /**
  * 60db STT Realtime ASR 代理核心
  *
@@ -68,6 +69,9 @@ function handleSixtydbConnection(clientWs: NodeWebSocket, req: IncomingMessage):
   upstream.on('open', () => {
     console.log('[SixtydbProxy] 60db WebSocket 已连接，等待 session_started...')
   })
+
+  attachWebSocketHeartbeat(upstream, () => console.warn('[SixtydbProxy] 上游心跳超时'))
+
 
   upstream.on('message', (data: Buffer) => {
     if (clientClosed) return

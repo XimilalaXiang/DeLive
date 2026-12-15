@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 /**
  * AssemblyAI Streaming ASR 代理核心
  *
@@ -65,6 +66,9 @@ function handleAssemblyAIConnection(clientWs: NodeWebSocket, req: IncomingMessag
     },
     agent,
   })
+
+  attachWebSocketHeartbeat(aaiWs, () => console.warn('[AssemblyAIProxy] 上游心跳超时'))
+
 
   let aaiReady = false
   let clientClosed = false

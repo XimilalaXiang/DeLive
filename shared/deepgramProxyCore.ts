@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 /**
  * Deepgram Streaming ASR 代理核心
  *
@@ -77,6 +78,9 @@ function handleDeepgramConnection(clientWs: NodeWebSocket, req: IncomingMessage)
     },
     agent,
   })
+
+  attachWebSocketHeartbeat(deepgramWs, () => console.warn('[DeepgramProxy] 上游心跳超时'))
+
 
   let deepgramReady = false
   let clientClosed = false

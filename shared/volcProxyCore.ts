@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 import type { IncomingMessage } from 'http'
 import * as pako from 'pako'
 import { URL } from 'url'
@@ -184,6 +185,9 @@ function handleVolcConnection(clientWs: NodeWebSocket, req: IncomingMessage): vo
     },
     agent,
   })
+
+  attachWebSocketHeartbeat(volcWs, () => console.warn('[VolcProxy] 上游心跳超时'))
+
 
   let volcReady = false
   let clientClosed = false

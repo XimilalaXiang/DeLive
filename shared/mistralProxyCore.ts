@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 /**
  * Mistral AI Realtime ASR 代理核心
  *
@@ -59,6 +60,9 @@ function handleMistralConnection(clientWs: NodeWebSocket, req: IncomingMessage):
     },
     agent,
   })
+
+  attachWebSocketHeartbeat(mistralWs, () => console.warn('[MistralProxy] 上游心跳超时'))
+
 
   let mistralReady = false
   let clientClosed = false

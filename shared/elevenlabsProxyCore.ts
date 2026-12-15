@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 /**
  * ElevenLabs Scribe v2 Realtime ASR 代理核心
  *
@@ -70,6 +71,9 @@ function handleElevenLabsConnection(clientWs: NodeWebSocket, req: IncomingMessag
     },
     agent,
   })
+
+  attachWebSocketHeartbeat(elWs, () => console.warn('[ElevenLabsProxy] 上游心跳超时'))
+
 
   let elReady = false
   let clientClosed = false

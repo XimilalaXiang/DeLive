@@ -1,3 +1,4 @@
+import { attachWebSocketHeartbeat } from './wsHeartbeat'
 /**
  * Gladia Streaming ASR 代理核心
  *
@@ -136,6 +137,7 @@ function handleGladiaConnection(clientWs: NodeWebSocket, req: IncomingMessage): 
 
       const agent = getWsProxyAgent()
       gladiaWs = new NodeWebSocket(wsUrl, { agent })
+      attachWebSocketHeartbeat(gladiaWs, () => console.warn('[GladiaProxy] 上游心跳超时'))
 
       gladiaWs.on('open', () => {
         console.log('[GladiaProxy] Gladia WebSocket 已连接，等待 session 启动...')
