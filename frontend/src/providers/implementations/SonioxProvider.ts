@@ -294,8 +294,6 @@ export class SonioxProvider extends BaseASRProvider {
   private handleMessage(data: string): void {
     try {
       const response: SonioxResponse = JSON.parse(data)
-      console.log('[SonioxProvider] 收到消息:', response)
-
       // 错误处理
       if (response.error_code) {
         console.error('[SonioxProvider] API 错误:', response.error_code, response.error_message)

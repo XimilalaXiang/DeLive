@@ -152,20 +152,17 @@ export class ProviderSessionManager {
 
   private bindListeners(provider: ASRProvider): void {
     provider.on('onTokens', (tokens: TranscriptToken[]) => {
-      console.log('[ProviderSession] 收到 tokens:', tokens.length)
       this.callbacks?.onTokens(tokens)
     })
 
     if (!provider.info.capabilities.prefersTokenEvents) {
       provider.on('onPartial', (text: string) => {
-        console.log('[ProviderSession] 收到 partial:', text.substring(0, 50))
         this.callbacks?.onPartial(text)
       })
     }
 
     if (!provider.info.capabilities.prefersTokenEvents) {
       provider.on('onFinal', (text: string) => {
-        console.log('[ProviderSession] 收到 final:', text.substring(0, 50))
         this.callbacks?.onFinal(text)
       })
     }

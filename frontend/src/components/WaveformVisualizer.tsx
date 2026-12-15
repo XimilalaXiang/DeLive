@@ -20,6 +20,7 @@ export function WaveformVisualizer({
   const analyserRef = useRef<AnalyserNode | null>(null)
   const contextRef = useRef<AudioContext | null>(null)
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null)
+  const canvasContextRef = useRef<CanvasRenderingContext2D | null>(null)
 
   const cleanup = useCallback(() => {
     if (animationRef.current) {
@@ -59,19 +60,29 @@ export function WaveformVisualizer({
     sourceRef.current = source
 
     const dataArray = new Uint8Array(analyser.frequencyBinCount)
+    let lastFrameTime = 0
 
-    const draw = () => {
+    const draw = (time: number) => {
+      animationRef.current = requestAnimationFrame(draw)
+      if (time - lastFrameTime < 33) return
+      lastFrameTime = time
+
       const canvas = canvasRef.current
       if (!canvas || !analyserRef.current) return
 
-      const ctx = canvas.getContext('2d')
+      const ctx = canvasContextRef.current ?? canvas.getContext('2d')
       if (!ctx) return
+      canvasContextRef.current = ctx
 
       const dpr = window.devicePixelRatio || 1
       const rect = canvas.getBoundingClientRect()
-      canvas.width = rect.width * dpr
-      canvas.height = rect.height * dpr
-      ctx.scale(dpr, dpr)
+      const width = Math.max(1, Math.round(rect.width * dpr))
+      const height = Math.max(1, Math.round(rect.height * dpr))
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       analyserRef.current.getByteFrequencyData(dataArray)
 
@@ -103,10 +114,9 @@ export function WaveformVisualizer({
         ctx.fill()
       }
 
-      animationRef.current = requestAnimationFrame(draw)
     }
 
-    draw()
+    animationRef.current = requestAnimationFrame(draw)
 
     return cleanup
   }, [isActive, getStream, barCount, cleanup])
