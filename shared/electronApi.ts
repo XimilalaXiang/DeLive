@@ -81,6 +81,7 @@ export interface PathOperationResult {
   success: boolean
   path: string
   error?: string
+  sha256?: string
 }
 
 export interface RuntimeCommandResult {
@@ -272,7 +273,7 @@ export interface ElectronAPI {
   localRuntimeImportModel: (runtimeId: string, sourcePath: string) => Promise<PathOperationResult>
   localRuntimeImportBinary: (runtimeId: string, sourcePath: string) => Promise<PathOperationResult>
   localRuntimeDownloadModel: (runtimeId: string, urlString: string) => Promise<PathOperationResult>
-  localRuntimeDownloadBinary: (runtimeId: string, urlString: string) => Promise<PathOperationResult>
+  localRuntimeDownloadBinary: (runtimeId: string, urlString: string, expectedSha256?: string) => Promise<PathOperationResult>
   localRuntimeStart: (runtimeId: string, options?: LocalRuntimeLaunchOptions) => Promise<RuntimeCommandResult>
   localRuntimeStop: (runtimeId: string, options?: LocalRuntimeLaunchOptions) => Promise<RuntimeCommandResult>
   getDesktopSources: () => Promise<DesktopSource[]>

@@ -4,6 +4,7 @@ import path from 'path'
 import { spawn, type ChildProcess } from 'child_process'
 import {
   downloadFileToPath,
+  computeFileSha256,
   fileExists,
   getFileNameFromUrl,
   getLocalRuntimeBinariesPath,
@@ -24,7 +25,7 @@ import {
   type LocalRuntimeStatus,
   type ResolvedLocalRuntimeLaunchOptions,
 } from './localRuntimeShared'
-import { isAllowedRuntimeDownloadUrl } from '../shared/runtimeDownloadTrust'
+import { isAllowedRuntimeDownloadUrl, normalizeSha256Hex } from '../shared/runtimeDownloadTrust'
 
 export type {
   LocalRuntimeController,
@@ -527,7 +528,7 @@ export function createLocalRuntimeController(): LocalRuntimeController {
         }
       }
     },
-    async downloadBinary(runtimeId, urlString) {
+    async downloadBinary(runtimeId, urlString, expectedSha256) {
       try {
         if (!urlString.trim()) {
           return {
@@ -543,6 +544,14 @@ export function createLocalRuntimeController(): LocalRuntimeController {
             error: '仅允许从 whisper.cpp 官方 GitHub release 下载 runtime binary',
           }
         }
+        const expectedHash = normalizeSha256Hex(expectedSha256)
+        if (expectedSha256?.trim() && !expectedHash) {
+          return {
+            success: false,
+            path: '',
+            error: 'runtime binary 的 SHA-256 哈希格式无效',
+          }
+        }
 
         const binariesPath = getLocalRuntimeBinariesPath(runtimeId)
         const tempFilePath = resolveUniqueFilePath(
@@ -550,6 +559,15 @@ export function createLocalRuntimeController(): LocalRuntimeController {
           getFileNameFromUrl(urlString, process.platform === 'win32' ? 'runtime.zip' : 'runtime')
         )
         await downloadFileToPath(urlString, tempFilePath, isAllowedRuntimeDownloadUrl)
+        const actualSha256 = await computeFileSha256(tempFilePath)
+        if (expectedHash && actualSha256 !== expectedHash) {
+          fs.unlinkSync(tempFilePath)
+          return {
+            success: false,
+            path: '',
+            error: `runtime binary SHA-256 校验失败（期望 ${expectedHash}，实际 ${actualSha256}）`,
+          }
+        }
         const targetPath = installRuntimeBinaryFile(runtimeId, tempFilePath)
         if (tempFilePath !== targetPath && fileExists(tempFilePath)) {
           fs.unlinkSync(tempFilePath)
@@ -558,6 +576,7 @@ export function createLocalRuntimeController(): LocalRuntimeController {
         return {
           success: true,
           path: targetPath,
+          sha256: actualSha256,
         }
       } catch (error) {
         return {

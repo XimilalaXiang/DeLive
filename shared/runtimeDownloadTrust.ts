@@ -16,3 +16,10 @@ export function isAllowedRuntimeDownloadUrl(urlString: string): boolean {
     return false
   }
 }
+
+/** Accepts "sha256:<hex>" or bare hex and returns lowercase hex, or null. */
+export function normalizeSha256Hex(value: string | null | undefined): string | null {
+  if (!value) return null
+  const normalized = value.trim().toLowerCase().replace(/^sha256:/, '')
+  return /^[a-f0-9]{64}$/.test(normalized) ? normalized : null
+}

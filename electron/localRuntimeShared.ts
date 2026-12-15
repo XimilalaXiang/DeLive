@@ -52,7 +52,7 @@ export interface LocalRuntimeController {
   importModel: (runtimeId: string, sourcePath: string) => Promise<{ success: boolean; path: string; error?: string }>
   importBinary: (runtimeId: string, sourcePath: string) => Promise<{ success: boolean; path: string; error?: string }>
   downloadModel: (runtimeId: string, urlString: string) => Promise<{ success: boolean; path: string; error?: string }>
-  downloadBinary: (runtimeId: string, urlString: string) => Promise<{ success: boolean; path: string; error?: string }>
+  downloadBinary: (runtimeId: string, urlString: string, expectedSha256?: string) => Promise<{ success: boolean; path: string; error?: string; sha256?: string }>
   start: (runtimeId: string, options?: LocalRuntimeLaunchOptions) => Promise<{ success: boolean; status: LocalRuntimeSnapshot; error?: string }>
   stop: (runtimeId: string, options?: LocalRuntimeLaunchOptions) => Promise<{ success: boolean; status: LocalRuntimeSnapshot; error?: string }>
   stopAll: () => Promise<void>

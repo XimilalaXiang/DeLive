@@ -51,9 +51,9 @@ export function registerLocalRuntimeIpc({ ipcMain, controller }: RegisterLocalRu
     return controller.downloadModel(runtimeId, urlString)
   })
 
-  ipcMain.handle('local-runtime-download-binary', async (event, runtimeId: string, urlString: string) => {
+  ipcMain.handle('local-runtime-download-binary', async (event, runtimeId: string, urlString: string, expectedSha256?: string) => {
     assertTrustedSender(event, 'local-runtime-download-binary')
-    return controller.downloadBinary(runtimeId, urlString)
+    return controller.downloadBinary(runtimeId, urlString, expectedSha256)
   })
 
   ipcMain.handle('local-runtime-start', async (event, runtimeId: string, options?: LocalRuntimeLaunchOptions) => {

@@ -417,14 +417,19 @@ export function BundledRuntimeSetupGuide({
 
     setStatusState('loading')
     try {
-      const downloadedPath = await manager.downloadBinary(effectiveUrl)
+      const digest = releaseAssets.find((asset) => asset.url === effectiveUrl)?.digest || undefined
+      const downloadedPath = await manager.downloadBinary(effectiveUrl, digest)
       if (!binaryDownloadUrl.trim()) {
         setBinaryDownloadUrl(effectiveUrl)
       }
       onConfigPatch({ binaryPath: downloadedPath })
       await refreshStatus()
       setStatusState('idle')
-      setActionMessage(t.bundledRuntime.binaryDownloaded(downloadedPath))
+      setActionMessage(
+        digest
+          ? t.bundledRuntime.binaryDownloadedVerified(downloadedPath)
+          : t.bundledRuntime.binaryDownloaded(downloadedPath),
+      )
     } catch (error) {
       setStatusState('error')
       setActionMessage(error instanceof Error ? error.message : t.bundledRuntime.downloadBinaryFailed)

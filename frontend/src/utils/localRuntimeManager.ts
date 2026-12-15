@@ -40,7 +40,7 @@ export interface BundledRuntimeManager {
   importModel(sourcePath: string): Promise<string>
   importBinary(sourcePath: string): Promise<string>
   downloadModel(urlString: string): Promise<string>
-  downloadBinary(urlString: string): Promise<string>
+  downloadBinary(urlString: string, expectedSha256?: string): Promise<string>
   preloadModel?(config: ProviderConfigData): Promise<void>
 }
 
@@ -170,8 +170,8 @@ export function createBundledRuntimeManager(runtimeId: string): BundledRuntimeMa
       }
       return result.path
     },
-    async downloadBinary(urlString) {
-      const result = await getElectronRuntimeApi().localRuntimeDownloadBinary(runtimeId, urlString)
+    async downloadBinary(urlString, expectedSha256) {
+      const result = await getElectronRuntimeApi().localRuntimeDownloadBinary(runtimeId, urlString, expectedSha256)
       if (!result.success) {
         throw new Error(result.error || userErrorMessage('downloadRuntimeBinaryFailed'))
       }

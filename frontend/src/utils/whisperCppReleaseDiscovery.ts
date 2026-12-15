@@ -2,6 +2,7 @@ import { fetchWithTimeout } from './fetchWithTimeout'
 export interface WhisperCppReleaseAsset {
   name: string
   url: string
+  digest?: string
 }
 
 export interface WhisperCppReleaseInfo {
@@ -43,6 +44,7 @@ export async function fetchLatestWhisperCppReleaseInfo(
     assets?: Array<{
       name?: string
       browser_download_url?: string
+      digest?: string
     }>
   }
 
@@ -50,6 +52,7 @@ export async function fetchLatestWhisperCppReleaseInfo(
     .map((asset) => ({
       name: asset.name || '',
       url: asset.browser_download_url || '',
+      digest: typeof asset.digest === 'string' ? asset.digest : '',
     }))
     .filter((asset) => asset.name && asset.url)
     .sort((a, b) => scoreAssetName(b.name, platform) - scoreAssetName(a.name, platform))

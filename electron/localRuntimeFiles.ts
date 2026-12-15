@@ -2,6 +2,7 @@ import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import { spawn } from 'child_process'
+import { createHash } from 'crypto'
 import AdmZip from 'adm-zip'
 import * as httpModule from 'http'
 import * as httpsModule from 'https'
@@ -17,6 +18,16 @@ export function fileExists(targetPath: string | undefined | null): boolean {
   } catch {
     return false
   }
+}
+
+export function computeFileSha256(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256')
+    const stream = fs.createReadStream(filePath)
+    stream.on('data', (chunk) => hash.update(chunk))
+    stream.on('end', () => resolve(hash.digest('hex')))
+    stream.on('error', reject)
+  })
 }
 
 export function getLocalRuntimeModelsPath(runtimeId: string): string {

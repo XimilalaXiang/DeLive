@@ -34,8 +34,8 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.invoke('local-runtime-import-binary', runtimeId, sourcePath),
   localRuntimeDownloadModel: (runtimeId: string, urlString: string) =>
     ipcRenderer.invoke('local-runtime-download-model', runtimeId, urlString),
-  localRuntimeDownloadBinary: (runtimeId: string, urlString: string) =>
-    ipcRenderer.invoke('local-runtime-download-binary', runtimeId, urlString),
+  localRuntimeDownloadBinary: (runtimeId: string, urlString: string, expectedSha256?: string) =>
+    ipcRenderer.invoke('local-runtime-download-binary', runtimeId, urlString, expectedSha256),
   localRuntimeStart: (runtimeId: string, options) =>
     ipcRenderer.invoke('local-runtime-start', runtimeId, options),
   localRuntimeStop: (runtimeId: string, options) =>
