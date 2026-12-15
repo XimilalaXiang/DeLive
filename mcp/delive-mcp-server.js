@@ -197,6 +197,50 @@ server.registerTool(
   }
 )
 
+
+server.registerTool(
+  'list_sessions',
+  {
+    description: 'List recent DeLive transcription sessions with optional status filtering.',
+    inputSchema: {
+      limit: z.number().optional().default(20).describe('Maximum number of sessions to return'),
+      status: z.enum(['recording', 'completed', 'interrupted']).optional().describe('Filter by session status'),
+    },
+  },
+  async ({ limit, status }) => {
+    const query = new URLSearchParams({ limit: String(limit) })
+    if (status) query.set('status', status)
+    const data = await callApi(`/api/v1/sessions?${query.toString()}`)
+    const sessions = data.sessions || []
+    if (sessions.length === 0) {
+      return { content: [{ type: 'text', text: 'No sessions found.' }] }
+    }
+    const lines = sessions.map((session, index) => (
+      `${index + 1}. **${session.title}** (${session.date} ${session.time})\n   ID: ${session.id}\n   Status: ${session.status || 'completed'}`
+    ))
+    return { content: [{ type: 'text', text: `Sessions (${sessions.length}):\n\n${lines.join('\n\n')}` }] }
+  }
+)
+
+server.registerTool(
+  'export_session',
+  {
+    description: 'Export a complete DeLive session as JSON (tokens, segments, speakers, translation, AI output).',
+    inputSchema: {
+      sessionId: z.string().describe('The session ID to export'),
+    },
+  },
+  async ({ sessionId }) => {
+    const session = await callApi(`/api/v1/sessions/${encodeURIComponent(sessionId)}`)
+    return {
+      content: [{
+        type: 'text',
+        text: JSON.stringify({ formatVersion: 1, exportedAt: new Date().toISOString(), session }, null, 2),
+      }],
+    }
+  }
+)
+
 server.registerTool(
   'get_recording_status',
   {
