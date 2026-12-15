@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react'
 import { useFileTranscriptionStore } from '../stores/fileTranscriptionStore'
+import { createConcurrencyQueue } from '../utils/concurrencyQueue'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useSessionStore } from '../stores/sessionStore'
 import { sessionRepository } from '../utils/sessionRepository'
@@ -1206,6 +1207,9 @@ async function executeDeepgram(
 
 /* ─── Main hook ─────────────────────────────────────────────── */
 
+const MAX_CONCURRENT_FILE_TRANSCRIPTIONS = 2
+const fileTranscriptionQueue = createConcurrencyQueue(MAX_CONCURRENT_FILE_TRANSCRIPTIONS)
+
 export function useFileTranscription() {
   const abortControllers = useRef<Map<string, AbortController>>(new Map())
   const { addJob, updateJob } = useFileTranscriptionStore()
@@ -1245,8 +1249,9 @@ export function useFileTranscription() {
     const controller = new AbortController()
     abortControllers.current.set(jobId, controller)
 
-    ;(async () => {
+    fileTranscriptionQueue.run(async () => {
       try {
+        if (controller.signal.aborted) throw new Error('Transcription cancelled')
         let result: TranscriptionResult
 
         if (providerId === 'groq') {
@@ -1335,7 +1340,7 @@ export function useFileTranscription() {
       } finally {
         abortControllers.current.delete(jobId)
       }
-    })()
+    })
 
     return jobId
   }, [addJob, updateJob])
