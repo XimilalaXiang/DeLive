@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { AlertTriangle, Settings } from 'lucide-react'
 import { useUIStore } from './stores/uiStore'
 import { useSettingsStore } from './stores/settingsStore'
@@ -12,7 +12,6 @@ import { useCaptionToggle } from './hooks/useCaptionToggle'
 import { buildProviderConnectConfig, isProviderConfigured } from './utils/providerConfig'
 import { getWhatsNewForVersion, getAllWhatsNew } from './utils/whatsNew'
 import { 
-  ApiKeyConfig, 
   TranscriptDisplay, 
   RecordingControls, 
   ToastContainer,
@@ -25,11 +24,13 @@ import { Sidebar } from './components/Sidebar'
 import { CommandPalette } from './components/CommandPalette'
 import { UpdateNotification } from './components/UpdateNotification'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
-import { ReviewDeskView } from './components/ReviewDeskView'
-import { TopicsView } from './components/TopicsView'
 import { TopicPicker } from './components/TopicPicker'
-import { FileTranscriptionView } from './components/FileTranscriptionView'
 import { initStorage } from './utils/storage'
+
+const ApiKeyConfig = lazy(() => import('./components/ApiKeyConfig').then((m) => ({ default: m.ApiKeyConfig })))
+const ReviewDeskView = lazy(() => import('./components/ReviewDeskView').then((m) => ({ default: m.ReviewDeskView })))
+const TopicsView = lazy(() => import('./components/TopicsView').then((m) => ({ default: m.TopicsView })))
+const FileTranscriptionView = lazy(() => import('./components/FileTranscriptionView').then((m) => ({ default: m.FileTranscriptionView })))
 
 function App() {
   const [showSourcePicker, setShowSourcePicker] = useState(false)
@@ -244,33 +245,41 @@ function App() {
         {/* Settings */}
         {currentView === 'settings' && (
           <div className="flex-1 overflow-hidden animate-view-enter">
-            <ApiKeyConfig
-              isOpen
-              mode="view"
-              onClose={backToLive}
-              onViewChangelog={() => { setWhatsNewShowAll(true); setWhatsNewOpen(true) }}
-            />
+            <Suspense fallback={null}>
+              <ApiKeyConfig
+                isOpen
+                mode="view"
+                onClose={backToLive}
+                onViewChangelog={() => { setWhatsNewShowAll(true); setWhatsNewOpen(true) }}
+              />
+            </Suspense>
           </div>
         )}
 
         {/* Review */}
         {currentView === 'review' && (
           <div className="flex-1 overflow-hidden animate-view-enter">
-            <ReviewDeskView />
+            <Suspense fallback={null}>
+              <ReviewDeskView />
+            </Suspense>
           </div>
         )}
 
         {/* Topics */}
         {currentView === 'topics' && (
           <div className="flex-1 overflow-hidden animate-view-enter">
-            <TopicsView />
+            <Suspense fallback={null}>
+              <TopicsView />
+            </Suspense>
           </div>
         )}
 
         {/* File Transcription */}
         {currentView === 'file' && (
           <div className="flex-1 overflow-hidden animate-view-enter">
-            <FileTranscriptionView />
+            <Suspense fallback={null}>
+              <FileTranscriptionView />
+            </Suspense>
           </div>
         )}
 

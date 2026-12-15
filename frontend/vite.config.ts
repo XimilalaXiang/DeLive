@@ -30,7 +30,11 @@ export default defineConfig({
         caption: resolve(__dirname, 'caption.html'),
       },
       output: {
-        manualChunks: undefined,
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'markdown-vendor': ['react-markdown', 'remark-gfm', 'rehype-highlight'],
+          icons: ['lucide-react'],
+        },
       },
     },
   },
