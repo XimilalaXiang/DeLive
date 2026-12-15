@@ -5,7 +5,7 @@
  * 代理负责 Authorization header 认证（浏览器 WebSocket 不支持自定义 Headers）。
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -17,9 +17,8 @@ import {
 } from '../../types/asr/vendors/deepgram'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class DeepgramProvider extends BaseASRProvider {
+export class DeepgramProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'deepgram' as ASRVendor
 
   readonly info: ASRProviderInfo = {
@@ -83,9 +82,6 @@ export class DeepgramProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
 
@@ -109,7 +105,7 @@ export class DeepgramProvider extends BaseASRProvider {
 
         console.log('[DeepgramProvider] 连接到代理服务器...')
 
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[DeepgramProvider] 代理连接已建立，等待 Deepgram 就绪...')

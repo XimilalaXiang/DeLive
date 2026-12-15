@@ -5,7 +5,7 @@
  * 代理负责 xi-api-key header 认证（浏览器 WebSocket 不支持自定义 Headers）。
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -19,9 +19,8 @@ import {
 } from '../../types/asr/vendors/elevenlabs'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class ElevenLabsProvider extends BaseASRProvider {
+export class ElevenLabsProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'elevenlabs' as ASRVendor
 
   readonly info: ASRProviderInfo = {
@@ -94,9 +93,6 @@ export class ElevenLabsProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
 
@@ -120,7 +116,7 @@ export class ElevenLabsProvider extends BaseASRProvider {
 
         console.log('[ElevenLabsProvider] 连接到代理服务器...')
 
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[ElevenLabsProvider] 代理连接已建立，等待 ElevenLabs 就绪...')

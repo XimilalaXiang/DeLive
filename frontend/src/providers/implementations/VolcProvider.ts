@@ -6,7 +6,7 @@
  * 因此通过本地代理服务器转发 WebSocket 连接。
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -14,9 +14,8 @@ import type {
 } from '../../types/asr'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class VolcProvider extends BaseASRProvider {
+export class VolcProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'volc' as ASRVendor
 
   readonly info: ASRProviderInfo = {
@@ -88,9 +87,6 @@ export class VolcProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const appKey = config.appKey as string
     const accessKey = config.accessKey as string
@@ -118,7 +114,7 @@ export class VolcProvider extends BaseASRProvider {
 
         console.log('[VolcProvider] 连接到代理服务器...')
         
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { appKey, accessKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { appKey, accessKey })
 
         this.ws.onopen = () => {
           console.log('[VolcProvider] 代理连接已建立，等待火山引擎就绪...')

@@ -5,7 +5,7 @@
  * 代理负责 HTTP POST session 初始化 + x-gladia-key header 认证。
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -19,9 +19,8 @@ import {
 } from '../../types/asr/vendors/gladia'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class GladiaProvider extends BaseASRProvider {
+export class GladiaProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'gladia' as ASRVendor
 
   readonly info: ASRProviderInfo = {
@@ -94,9 +93,6 @@ export class GladiaProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
 
@@ -120,7 +116,7 @@ export class GladiaProvider extends BaseASRProvider {
 
         console.log('[GladiaProvider] 连接到代理服务器...')
 
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[GladiaProvider] 代理连接已建立，等待 Gladia 就绪...')

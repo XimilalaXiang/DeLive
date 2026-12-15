@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { providerRegistry } from '../registry'
-import { isRealtimeTransport } from '../../types/asr'
+import { ASRVendor, isRealtimeTransport } from '../../types/asr'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 
 describe('provider registry contract', () => {
   it('registers 14 unique providers with transport metadata', () => {
@@ -31,5 +32,12 @@ describe('provider registry contract', () => {
     const realtime = providerRegistry.getAllProviders()
       .filter((provider) => isRealtimeTransport(provider.capabilities.transport))
     expect(realtime).toHaveLength(8)
+  })
+
+  it('uses the shared proxy socket base for realtime proxy providers', () => {
+    const proxyVendors = [ASRVendor.AssemblyAI, ASRVendor.Deepgram, ASRVendor.ElevenLabs, ASRVendor.Gladia, ASRVendor.Mistral, ASRVendor.Sixtydb, ASRVendor.Volc]
+    for (const vendor of proxyVendors) {
+      expect(providerRegistry.create(vendor)).toBeInstanceOf(ProxyWebSocketProvider)
+    }
   })
 })

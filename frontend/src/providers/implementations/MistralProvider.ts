@@ -5,7 +5,7 @@
  * 代理负责 Authorization header 认证（浏览器 WebSocket 不支持自定义 Headers）。
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -17,9 +17,8 @@ import {
 } from '../../types/asr/vendors/mistral'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class MistralProvider extends BaseASRProvider {
+export class MistralProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'mistral' as ASRVendor
 
   readonly info: ASRProviderInfo = {
@@ -83,9 +82,6 @@ export class MistralProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
 
@@ -109,7 +105,7 @@ export class MistralProvider extends BaseASRProvider {
 
         console.log('[MistralProvider] 连接到代理服务器...')
 
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[MistralProvider] 代理连接已建立，等待 Mistral 就绪...')

@@ -7,7 +7,7 @@
  * Docs: https://docs.60db.ai/api-reference/websocket/stt
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -18,9 +18,8 @@ import {
 } from '../../types/asr/vendors/sixtydb'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class SixtydbProvider extends BaseASRProvider {
+export class SixtydbProvider extends ProxyWebSocketProvider {
   readonly id = ASRVendor.Sixtydb
 
   readonly info: ASRProviderInfo = {
@@ -86,9 +85,6 @@ export class SixtydbProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
 
@@ -118,7 +114,7 @@ export class SixtydbProvider extends BaseASRProvider {
 
         console.log('[SixtydbProvider] 连接到代理服务器...')
 
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[SixtydbProvider] 代理连接已建立，等待 60db 就绪...')

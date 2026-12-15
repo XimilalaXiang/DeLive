@@ -5,7 +5,7 @@
  * 代理负责 Authorization header 认证（浏览器 WebSocket 不支持自定义 Headers）。
  */
 
-import { BaseASRProvider } from '../base'
+import { ProxyWebSocketProvider } from '../proxyWebSocketProvider'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -17,9 +17,8 @@ import {
 } from '../../types/asr/vendors/assemblyai'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
-import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
-export class AssemblyAIProvider extends BaseASRProvider {
+export class AssemblyAIProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'assemblyai' as ASRVendor
 
   readonly info: ASRProviderInfo = {
@@ -75,9 +74,6 @@ export class AssemblyAIProvider extends BaseASRProvider {
     ],
   }
 
-  private ws: WebSocket | null = null
-  private wsReady = false
-
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
 
@@ -100,7 +96,7 @@ export class AssemblyAIProvider extends BaseASRProvider {
 
         console.log('[AssemblyAIProvider] 连接到代理服务器...')
 
-        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
+        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[AssemblyAIProvider] 代理连接已建立，等待 AssemblyAI 就绪...')
