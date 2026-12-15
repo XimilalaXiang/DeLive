@@ -9,7 +9,7 @@ hero:
     alt: DeLive
   actions:
     - theme: brand
-      text: Download v2.2.4
+      text: Download v2.3.0
       link: https://github.com/XimilalaXiang/DeLive/releases/latest
     - theme: alt
       text: Get Started →
@@ -257,7 +257,7 @@ features:
 
 <div class="whats-new">
   <h2>What's New</h2>
-  <p class="subtitle">Coming in v2.3 (available now as a beta): two new providers, a Korean interface, and file transcription on every provider</p>
+  <p class="subtitle">New in v2.3: two new providers, a Korean interface, and file transcription on every provider</p>
   <div class="new-features">
     <div class="new-feature">
       <div class="icon">📁</div>

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [2.3.0] - 2026-12-15
 
 ### Security / 安全
 - 🔒 **Local server is localhost-only** — the proxy and Open API now listen on `127.0.0.1` (and `::1`) instead of every network interface, and requests with a non-local `Host` header are refused (DNS rebinding)
@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 🔑 **Open API 必须使用令牌** — 令牌为空不再表示不鉴权；开启 API（或以开启且无令牌的状态启动）时会自动生成随机令牌，请复制到 MCP / 脚本配置中
 - 🙈 **No transcript text in diagnostics** — proxy logs record only the length of recognized text, so exported diagnostics no longer contain meeting content
 - 🙈 **诊断日志不含转录内容** — 代理日志只记录识别文本的长度，导出的诊断文件不再包含会议内容
+- 🔐 **Safe Storage secrets stay encrypted** — saving settings no longer writes decrypted API keys back to localStorage / IndexedDB; all credential fields are redacted at the persistence boundary, and Volc `appKey`/`accessKey` plus Cloudflare `apiToken` now migrate to Safe Storage
+- 🔐 **Safe Storage 密钥不再明文回写** — 保存设置不再把已解密的 API Key 写回 localStorage / IndexedDB；持久化边界统一脱敏，Volc `appKey`/`accessKey` 与 Cloudflare `apiToken` 也纳入 Safe Storage 迁移
+- 🛡️ **Strict navigation and IPC sender checks** — external links are limited to http/https, in-app navigation only reaches the app's own `index.html`, and IPC calls validate their sender frame
+- 🛡️ **收紧导航与 IPC 来源校验** — 外链仅限 http/https，站内导航仅允许应用自己的 `index.html`，IPC 调用增加 senderFrame 校验
+- 🌐 **Standalone proxy server binds to localhost** — the standalone development server now listens on 127.0.0.1 only and rejects non-local Host headers and web origins
+- 🌐 **独立代理服务仅绑定本机** — 独立调试服务器改为只监听 127.0.0.1，并拒绝非本机 Host 头与网页来源
 
 ### Fixed / 修复
 - 📡 **`/ws/live` works again** — the proxy closed every `/ws/live` connection before the Open API could accept it; web-page origins are now refused on it and on the provider proxies
@@ -26,7 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 🔀 **Open API 并发请求** — 并行请求（如 MCP 工具同时调用）不再拿到彼此的数据或超时返回 404
 - 💾 **Autosave during continuous audio** — the recording is saved at least every 10 seconds even when transcript events never pause, so crash recovery no longer loses everything since the last pause
 - 💾 **连续音频时的自动保存** — 即使转录事件一直不停，也至少每 10 秒保存一次，崩溃恢复不再丢失上次停顿之后的全部内容
-### Fixed / 修复
 - 📁 **whisper.cpp file transcription (#26)** — file jobs no longer ask for an API Key; the local runtime is started, the file is decoded to 16 kHz mono WAV and sent to whisper-server `/inference` (auto language detection unless a hint is set)
 - 📁 **whisper.cpp 文件转录 (#26)** — 不再要求 API Key；启动本地 runtime，将文件解码为 16 kHz 单声道 WAV 后发送到 whisper-server `/inference`（未设置语言提示时自动识别语言）
 - 🔀 **No more Soniox fallback (#17)** — providers without a file-transcription implementation are no longer listed or silently routed to Soniox; 60db file transcription now uses its own REST `/stt` API (files up to 10 MB)
@@ -37,6 +42,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 🧩 **FunASR / SenseVoice (#10)** — 移除 funasr-server 不支持的 `paraformer-en`（已保存的配置回退到 `sensevoice`）；启动命令补充 `--device cpu` / `mps`；开发模式下无 CORS 头的本地服务也能连接
 - 🔌 **Proxy port exhaustion (#16)** — if ports 23456–23460 are all taken the proxy uses a free system port, and the main window opens even if the proxy cannot start
 - 🔌 **代理端口耗尽 (#16)** — 23456–23460 全被占用时改用系统分配的空闲端口；代理无法启动时主窗口仍会打开
+- ⏹️ **Windowed-batch stop no longer loses the last segment** — disconnect waits for the in-flight transcription and its final pass before resolving, so the last words are saved to the session
+- ⏹️ **窗口式批处理停止不再丢最后一段** — disconnect 会等待在途转写及其 final pass 完成后才返回，最后一段文本能正常写入会话
+- 🪵 **Caption debug logging off the hot path** — debug file logging is opt-in (`DELIVE_CAPTION_DEBUG=1`), asynchronous and capped at 5 MB; the caption window is re-shown/topmosted only when needed
+- 🪵 **字幕调试日志离开热路径** — 调试文件日志改为 opt-in（`DELIVE_CAPTION_DEBUG=1`）、异步写入并限制 5MB；字幕窗口仅在需要时重新置顶
+- 🌐 **Gladia session init honors HTTPS_PROXY** — HTTP session creation now uses an HTTP request that honors the proxy agent instead of fetch's ignored `agent` option
+- 🌐 **Gladia 会话初始化走 HTTPS_PROXY** — HTTP 会话创建改用支持代理 agent 的 HTTP 请求，不再使用 fetch 不认的 `agent` 选项
+- 🔗 **OpenAI-compatible base URLs ending in /v1 work** — LocalOpenAI / SenseVoice no longer build `/v1/v1/audio/transcriptions`, and local file transcription falls back to the executor's default base URL
+- 🔗 **兼容带 /v1 的 OpenAI 风格 base URL** — LocalOpenAI / SenseVoice 不再拼出 `/v1/v1/audio/transcriptions`；本地文件转录会回退到执行器的默认地址
+- ⚙️ **whisper.cpp runtime stop and readiness fixes** — stopping no longer leaves a stale “process exited” error, and a port held by another service cannot mark a dead child as running
+- ⚙️ **whisper.cpp runtime 停止与就绪判定修复** — 主动停止不再残留“进程已退出”错误；端口被其他服务占用时不会把已退出子进程标为 running
+- 📄 **Open API pagination validation** — invalid limit/offset return 400, and malformed session id encoding returns 400 instead of 500
+- 📄 **Open API 分页校验** — 非法 limit/offset 返回 400；非法 session id 编码返回 400 而不是 500
+- 🔌 **MCP unreachable-server message** — connection refused is detected via `error.cause.code`, so the intended hint is shown
+- 🔌 **MCP 无法连接提示** — 通过 `error.cause.code` 识别 ECONNREFUSED，正确显示提示
+- 💬 **AI streaming robustness** — trailing SSE buffers are flushed, aborts surface instead of leaving Q&A pending, and detection/correction streaming gains a 120-second timeout
+- 💬 **AI 流式健壮性** — flush 残留 SSE buffer，abort 不再让问答永久 pending，detect/校正流增加 120 秒超时
+- 📝 **Clickable Markdown links** — links in AI answers now open in the browser
+- 📝 **Markdown 链接可点击** — AI 回复里的链接现在可以正常打开
+- 🧱 **Local path checks hardened** — path-prefix checks include separators, and `isPathAllowed` resolves symlinks and Windows case
+- 🧱 **本地路径检查加固** — 路径前缀判断带上分隔符，`isPathAllowed` 处理符号链接与 Windows 大小写
 
 ---
 

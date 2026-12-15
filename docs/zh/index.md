@@ -9,7 +9,7 @@ hero:
     alt: DeLive
   actions:
     - theme: brand
-      text: 下载 v2.2.4
+      text: 下载 v2.3.0
       link: https://github.com/XimilalaXiang/DeLive/releases/latest
     - theme: alt
       text: 快速开始 →
@@ -257,7 +257,7 @@ features:
 
 <div class="whats-new">
   <h2>最新特性</h2>
-  <p class="subtitle">v2.3 即将发布（现已提供测试版）：两个新 Provider、韩语界面，以及所有 Provider 均可文件转录</p>
+  <p class="subtitle">v2.3 新特性：两个新 Provider、韩语界面，以及所有 Provider 均可文件转录</p>
   <div class="new-features">
     <div class="new-feature">
       <div class="icon">📁</div>

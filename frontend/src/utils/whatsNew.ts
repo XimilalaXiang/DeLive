@@ -12,12 +12,12 @@ export interface WhatsNewEntry {
 const entries: WhatsNewEntry[] = [
   {
     version: '2.3.0',
-    date: '2026-09-21',
+    date: '2026-12-15',
     features: [
       {
-        zh: '韩语界面 — 完整韩语 UI、语言选择器，以及 Electron 托盘与主进程文案（测试预览版 2.3.0-beta.1）',
-        en: 'Korean UI — full Korean locale, language picker, and Electron tray/main-process strings (beta preview 2.3.0-beta.1)',
-        ko: '한국어 UI — 전체 한국어 인터페이스, 언어 선택, Electron 트레이·메인 프로세스 문자열 (베타 2.3.0-beta.1)',
+        zh: '韩语界面 — 完整韩语 UI、语言选择器，以及 Electron 托盘与主进程文案',
+        en: 'Korean UI — full Korean locale, language picker, and Electron tray/main-process strings',
+        ko: '한국어 UI — 전체 한국어 인터페이스, 언어 선택, Electron 트레이·메인 프로세스 문자열',
       },
       {
         zh: 'FunASR / SenseVoice 本地 ASR 与 60DB 云端提供商；Soniox 升级至 V5',
@@ -30,12 +30,17 @@ const entries: WhatsNewEntry[] = [
         ko: 'local_openai 및 sensevoice에서 파일 업로드 전사 지원',
       },
       {
-        zh: 'AssemblyAI 显示 Universal-3.5 Pro（API 仍为 u3-rt-pro）；ElevenLabs 可选 Turbo/Lite 实时模型；Gladia 文件转录可选 Solaria-3，实时仍为 Solaria-1（测试预览版 2.3.0-beta.2）',
-        en: 'AssemblyAI shows Universal-3.5 Pro (API still u3-rt-pro); optional ElevenLabs Scribe v2 Realtime Turbo/Lite; Gladia file transcription can use Solaria-3 while live stays Solaria-1 (beta preview 2.3.0-beta.2)',
-        ko: 'AssemblyAI Universal-3.5 Pro 표시(API u3-rt-pro 유지); ElevenLabs Scribe v2 Realtime Turbo/Lite 선택; Gladia 파일 전사 Solaria-3, 실시간은 Solaria-1 (베타 2.3.0-beta.2)',
+        zh: 'AssemblyAI 显示 Universal-3.5 Pro（API 仍为 u3-rt-pro）；ElevenLabs 可选 Turbo/Lite 实时模型；Gladia 文件转录可选 Solaria-3，实时仍为 Solaria-1',
+        en: 'AssemblyAI shows Universal-3.5 Pro (API still u3-rt-pro); optional ElevenLabs Scribe v2 Realtime Turbo/Lite; Gladia file transcription can use Solaria-3 while live stays Solaria-1',
+        ko: 'AssemblyAI Universal-3.5 Pro 표시(API u3-rt-pro 유지); ElevenLabs Scribe v2 Realtime Turbo/Lite 선택; Gladia 파일 전사 Solaria-3, 실시간은 Solaria-1',
       },
     ],
     fixes: [
+      {
+        zh: '安全与可靠性：Safe Storage 密钥不再明文回写，窗口式批处理停止不再丢最后一段，字幕调试日志离开热路径，Gladia 会话初始化遵守 HTTPS_PROXY',
+        en: 'Security and reliability: Safe Storage secrets are no longer written back in plaintext, windowed-batch stop no longer loses the last segment, caption debug logging is off the hot path, and Gladia session init honors HTTPS_PROXY',
+        ko: '보안 및 안정성: Safe Storage 비밀 값이 다시 평문으로 기록되지 않음, 윈도우 배치 중지 시 마지막 구간 유실 수정, 캡션 디버그 로그 핫 패스 제거, Gladia 세션 초기화 HTTPS_PROXY 준수',
+      },
       {
         zh: '提供商文案与启动时主进程语言不再错误回退为中文；用户可见错误全面本地化',
         en: 'Provider strings and main-process language at startup no longer fall back to Chinese; localized user-facing errors',
