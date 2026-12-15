@@ -26,6 +26,7 @@ import {
   exportMindMapPng,
   exportMindMapSvg,
 } from '../../utils/mindMapExport'
+import { hardenMarkmapTransformer } from '../../utils/mindMapTransformer'
 
 interface MindMapTabProps {
   session: TranscriptSession
@@ -88,7 +89,7 @@ export function MindMapTab({ session }: MindMapTabProps) {
 
           if (cancelled || !svgRef.current) return
 
-          transformerRef.current = new Transformer()
+          transformerRef.current = hardenMarkmapTransformer(new Transformer())
           markmapRef.current = Markmap.create(svgRef.current, {
             autoFit: true,
             fitRatio: 0.92,
@@ -142,7 +143,7 @@ export function MindMapTab({ session }: MindMapTabProps) {
           ])
           if (cancelled || !fullscreenSvgRef.current) return
 
-          fullscreenTransformerRef.current = new Transformer()
+          fullscreenTransformerRef.current = hardenMarkmapTransformer(new Transformer())
           fullscreenMarkmapRef.current = Markmap.create(fullscreenSvgRef.current, {
             autoFit: true,
             fitRatio: 0.95,

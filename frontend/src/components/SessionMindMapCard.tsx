@@ -18,6 +18,7 @@ import {
   exportMindMapPng,
   exportMindMapSvg,
 } from '../utils/mindMapExport'
+import { hardenMarkmapTransformer } from '../utils/mindMapTransformer'
 
 interface SessionMindMapCardProps {
   session: TranscriptSession
@@ -76,7 +77,7 @@ export function SessionMindMapCard({ session }: SessionMindMapCardProps) {
             return
           }
 
-          transformerRef.current = new Transformer()
+          transformerRef.current = hardenMarkmapTransformer(new Transformer())
           markmapRef.current = Markmap.create(svgRef.current, {
             autoFit: true,
             fitRatio: 0.92,
