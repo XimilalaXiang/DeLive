@@ -138,20 +138,34 @@ async function downloadToFile(url, targetPath) {
   fs.writeFileSync(targetPath, buffer)
 }
 
-function extractBinaryFromZip(zipPath, canonicalBinaryName, outputPath) {
+function extractRuntimeFromZip(zipPath, runtimeDir, canonicalBinaryName) {
   const zip = new AdmZip(zipPath)
-  const entry = zip.getEntries().find((item) => {
-    if (item.isDirectory) return false
-    const normalized = item.entryName.replace(/\\/g, '/')
-    return normalized.endsWith(canonicalBinaryName)
-  })
+  const entries = zip.getEntries()
+  let totalBytes = 0
 
-  if (!entry) {
-    throw new Error(`Zip does not contain ${canonicalBinaryName}`)
+  for (const entry of entries) {
+    if (entry.isDirectory) continue
+    const normalized = entry.entryName.replace(/\\/g, '/')
+    if (!normalized || normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.split('/').includes('..')) {
+      throw new Error(`Unsafe zip entry: ${entry.entryName}`)
+    }
+    totalBytes += Number(entry.header.size ?? 0)
+    if (totalBytes > 512 * 1024 * 1024) {
+      throw new Error('Zip uncompressed size exceeds 512 MB')
+    }
   }
 
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true })
-  fs.writeFileSync(outputPath, entry.getData())
+  fs.mkdirSync(runtimeDir, { recursive: true })
+  for (const entry of entries) {
+    if (entry.isDirectory) continue
+    const fileName = entry.entryName.replace(/\\/g, '/').split('/').pop()
+    if (!fileName) continue
+    fs.writeFileSync(path.join(runtimeDir, fileName), entry.getData())
+  }
+
+  if (!fs.existsSync(path.join(runtimeDir, canonicalBinaryName))) {
+    throw new Error(`Zip does not contain ${canonicalBinaryName}`)
+  }
 }
 
 async function main() {
@@ -165,7 +179,7 @@ async function main() {
   const tmpZipPath = path.join(os.tmpdir(), `delive-whisper-runtime-${Date.now()}.zip`)
 
   await downloadToFile(resolved.url, tmpZipPath)
-  extractBinaryFromZip(tmpZipPath, canonicalBinaryName, outputPath)
+  extractRuntimeFromZip(tmpZipPath, runtimeDir, canonicalBinaryName)
 
   if (target !== 'win32') {
     fs.chmodSync(outputPath, 0o755)
@@ -176,7 +190,7 @@ async function main() {
   console.log('Fetched whisper.cpp runtime binary:')
   console.log(`  source: ${resolved.source}`)
   console.log(`  url: ${resolved.url}`)
-  console.log(`  target: ${outputPath}`)
+  console.log(`  target: ${runtimeDir}`)
 }
 
 try {

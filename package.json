@@ -188,7 +188,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1031.0",
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.6.1",
     "cors": "^2.8.5",
     "electron-updater": "^6.7.3",
     "express": "^4.21.2",

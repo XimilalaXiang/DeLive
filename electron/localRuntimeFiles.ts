@@ -8,6 +8,7 @@ import * as httpsModule from 'https'
 import { URL } from 'url'
 import type { LocalRuntimeDefinition, LocalRuntimeLaunchOptions } from './localRuntimeShared'
 import { getLocalRuntimeDefinition } from './localRuntimeShared'
+import { validateRuntimeArchiveEntries } from '../shared/runtimeArchive'
 
 export function fileExists(targetPath: string | undefined | null): boolean {
   if (!targetPath) return false
@@ -305,6 +306,15 @@ export function installRuntimeBinaryFile(runtimeId: string, sourcePath: string):
   if (sourceExt === '.zip') {
     const zip = new AdmZip(sourcePath)
     const entries = zip.getEntries()
+    const validationError = validateRuntimeArchiveEntries(entries.map((entry) => ({
+      entryName: entry.entryName,
+      isDirectory: entry.isDirectory,
+      size: Number(entry.header.size ?? 0),
+      fileAttr: Number(entry.header.fileAttr ?? 0),
+    })))
+    if (validationError) {
+      throw new Error(`压缩包校验失败：${validationError}`)
+    }
     const binaryEntry = entries.find((entry) => {
       if (entry.isDirectory) return false
       const normalized = entry.entryName.replace(/\\/g, '/')
@@ -315,26 +325,33 @@ export function installRuntimeBinaryFile(runtimeId: string, sourcePath: string):
       throw new Error(`压缩包中未找到 ${canonicalBinaryName}`)
     }
 
-    fs.rmSync(binariesPath, { recursive: true, force: true })
-    fs.mkdirSync(binariesPath, { recursive: true })
+    const parentPath = path.dirname(binariesPath)
+    fs.mkdirSync(parentPath, { recursive: true })
+    const stagingPath = fs.mkdtempSync(path.join(parentPath, `.${path.basename(binariesPath)}-staging-`))
 
-    for (const entry of entries) {
-      if (entry.isDirectory) continue
-      const relativeName = entry.entryName.replace(/\\/g, '/')
-      const fileName = relativeName.split('/').pop()
-      if (!fileName) continue
-      const outputPath = path.join(binariesPath, fileName)
-      fs.writeFileSync(outputPath, entry.getData())
-    }
-
-    if (!fileExists(targetPath)) {
-      const fallbackBinary = fs.readdirSync(binariesPath)
-        .map((fileName) => path.join(binariesPath, fileName))
-        .find((filePath) => definition.binaryFileNames.includes(path.basename(filePath)))
-
-      if (!fallbackBinary) {
-        throw new Error(`解压完成，但未找到 ${canonicalBinaryName}`)
+    try {
+      for (const entry of entries) {
+        if (entry.isDirectory) continue
+        const relativeName = entry.entryName.replace(/\\/g, '/')
+        const fileName = relativeName.split('/').pop()
+        if (!fileName) continue
+        fs.writeFileSync(path.join(stagingPath, fileName), entry.getData())
       }
+
+      if (!fileExists(path.join(stagingPath, canonicalBinaryName))) {
+        const fallbackBinary = fs.readdirSync(stagingPath)
+          .find((fileName) => definition.binaryFileNames.includes(fileName))
+
+        if (!fallbackBinary) {
+          throw new Error(`解压完成，但未找到 ${canonicalBinaryName}`)
+        }
+      }
+
+      fs.rmSync(binariesPath, { recursive: true, force: true })
+      fs.renameSync(stagingPath, binariesPath)
+    } catch (error) {
+      fs.rmSync(stagingPath, { recursive: true, force: true })
+      throw error
     }
   } else {
     fs.copyFileSync(sourcePath, targetPath)
