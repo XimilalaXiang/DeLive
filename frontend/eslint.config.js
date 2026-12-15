@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', 'tsconfig.tsbuildinfo'],
+    ignores: ['dist', 'node_modules', 'tsconfig.tsbuildinfo', 'coverage'],
   },
   {
     files: ['src/**/*.{ts,tsx}'],
