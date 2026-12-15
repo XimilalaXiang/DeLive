@@ -15,7 +15,7 @@ import { getDefaultSettings } from './storageShared'
 export const CURRENT_BACKUP_VERSION = '3.0'
 export const CURRENT_BACKUP_SCHEMA_VERSION = 3
 
-function mergeProviderApiKeys(
+export function mergeProviderApiKeys(
   current?: Record<string, ProviderConfigData>,
   incoming?: Record<string, ProviderConfigData>,
 ): Record<string, ProviderConfigData> | undefined {
@@ -24,7 +24,7 @@ function mergeProviderApiKeys(
 
   const merged = { ...incoming }
   for (const [vendor, cfg] of Object.entries(current)) {
-    if (!cfg.apiKey && !cfg.appKey && !cfg.accessKey) continue
+    if (!cfg.apiKey && !cfg.appKey && !cfg.accessKey && !cfg.apiToken) continue
     if (!merged[vendor]) {
       merged[vendor] = cfg
     } else {
@@ -204,7 +204,9 @@ function normalizeSettings(value: unknown): AppSettings {
       ...defaults.openApi,
       ...(isRecord(record.openApi) ? {
         enabled: typeof record.openApi.enabled === 'boolean' ? record.openApi.enabled : false,
-        token: typeof record.openApi.token === 'string' ? record.openApi.token : '',
+        // Never import a bearer token from a backup; the importing machine
+        // keeps its own token (or regenerates one when the API is enabled).
+        token: '',
       } : {}),
     },
     cloudBackup: {
@@ -220,6 +222,17 @@ function normalizeSettings(value: unknown): AppSettings {
   }
 }
 
+export function sanitizeSettingsForBackup(settings: AppSettings): AppSettings {
+  if (!settings.openApi?.token) return settings
+  return {
+    ...settings,
+    openApi: {
+      ...settings.openApi,
+      token: '',
+    },
+  }
+}
+
 export async function exportAllData(): Promise<void> {
   const data: BackupData = {
     version: CURRENT_BACKUP_VERSION,
@@ -227,7 +240,7 @@ export async function exportAllData(): Promise<void> {
     exportedAt: new Date().toISOString(),
     sessions: normalizeTranscriptSessions(await getSessions()),
     tags: getTags(),
-    settings: getSettings(),
+    settings: sanitizeSettingsForBackup(getSettings()),
     topics: getTopics(),
   }
 
@@ -283,6 +296,10 @@ export async function importDataOverwrite(
     ...normalized.settings,
     apiKey: currentSettings.apiKey || normalized.settings.apiKey,
     providerConfigs: mergedProviderConfigs,
+    openApi: {
+      ...normalized.settings.openApi,
+      token: currentSettings.openApi?.token || '',
+    },
   })
 
   return {

@@ -3,9 +3,12 @@ import {
   CURRENT_BACKUP_SCHEMA_VERSION,
   CURRENT_BACKUP_VERSION,
   getBackupValidationErrors,
+  mergeProviderApiKeys,
+  sanitizeSettingsForBackup,
   upgradeBackupData,
   validateBackupData,
 } from './backupStorage'
+import type { AppSettings } from '../types'
 
 describe('backupStorage', () => {
   it('validates top-level backup structure with nested object arrays', () => {
@@ -90,5 +93,41 @@ describe('backupStorage', () => {
       languageHints: ['zh', 'en'],
     }))
     expect(upgraded.settings.captionStyle).toBeDefined()
+  })
+
+  it('never imports an Open API token from a backup', () => {
+    const upgraded = upgradeBackupData({
+      version: CURRENT_BACKUP_VERSION,
+      exportedAt: '2026-12-15T00:00:00Z',
+      sessions: [],
+      tags: [],
+      settings: {
+        languageHints: ['zh'],
+        openApi: { enabled: true, token: 'dlv_from_backup' },
+      } as AppSettings,
+    })
+
+    expect(upgraded.settings.openApi?.enabled).toBe(true)
+    expect(upgraded.settings.openApi?.token).toBe('')
+  })
+
+  it('strips the Open API token when exporting settings', () => {
+    const settings = {
+      languageHints: ['zh'],
+      openApi: { enabled: true, token: 'dlv_local_token' },
+    } as AppSettings
+
+    const sanitized = sanitizeSettingsForBackup(settings)
+    expect(sanitized.openApi?.token).toBe('')
+    expect(settings.openApi?.token).toBe('dlv_local_token')
+  })
+
+  it('merges apiToken-only provider credentials', () => {
+    const merged = mergeProviderApiKeys(
+      { cloudflare: { apiToken: 'local-api-token' } },
+      { cloudflare: { apiToken: '' } },
+    )
+
+    expect(merged?.cloudflare.apiToken).toBe('local-api-token')
   })
 })

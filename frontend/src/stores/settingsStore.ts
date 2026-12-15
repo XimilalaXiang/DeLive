@@ -15,9 +15,23 @@ import {
   migrateApiKeysToSafeStorage,
 } from '../utils/storage'
 import { getDefaultSettings } from '../utils/storageShared'
+import { SAFE_STORAGE_PLACEHOLDER } from '../utils/settingsSecretFields'
 import { providerRegistry } from '../providers'
 import type { ASRProviderInfo, ASRVendor } from '../types/asr'
 import { withOpenApiToken } from '../utils/openApiToken'
+
+function openApiTokenForMain(settings: AppSettings): string {
+  const token = settings.openApi?.token || ''
+  return token === SAFE_STORAGE_PLACEHOLDER ? '' : token
+}
+
+function syncOpenApiConfig(settings: AppSettings): void {
+  if (!window.electronAPI) return
+  window.electronAPI.apiUpdateOpenApiConfig({
+    enabled: !!settings.openApi?.enabled,
+    token: openApiTokenForMain(settings),
+  })
+}
 
 const defaultCaptionStyle: CaptionStyle = {
   fontSize: 24,
@@ -106,17 +120,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
     set({ settings: merged })
 
-    if (window.electronAPI) {
-      window.electronAPI.apiUpdateOpenApiConfig({
-        enabled: !!merged.openApi?.enabled,
-        token: merged.openApi?.token || '',
-      })
-    }
+    syncOpenApiConfig(merged)
 
     void (async () => {
       await migrateApiKeysToSafeStorage()
       const resolved = await resolveApiKeysFromSafeStorage(get().settings)
       set({ settings: resolved })
+      // The persisted snapshot may contain a safeStorage placeholder; sync the
+      // resolved token so the local API server accepts the real bearer token.
+      syncOpenApiConfig(resolved)
     })()
   },
   updateSettings: (newSettings) => {
@@ -160,12 +172,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     saveSettings(newSettings)
     set({ settings: newSettings })
 
-    if (window.electronAPI) {
-      window.electronAPI.apiUpdateOpenApiConfig({
-        enabled: !!nextConfig.enabled,
-        token: nextConfig.token || '',
-      })
-    }
+    syncOpenApiConfig(newSettings)
   },
   updateCloudBackupConfig: async (config) => {
     const { settings } = get()

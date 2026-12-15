@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  OPEN_API_TOKEN_STORAGE_KEY,
   getSettingsSecretEntries,
   redactSettingsForStorage,
   setSafeStorageActive,
@@ -19,6 +20,7 @@ const baseSettings = (): AppSettings => ({
     s3: { endpoint: '', region: '', bucket: '', prefix: '', accessKeyId: 'id', secretAccessKey: 's3-secret' },
     webdav: { url: '', username: 'u', password: 'webdav-pass', basePath: '' },
   },
+  openApi: { enabled: true, token: 'dlv_open_api_token' },
 })
 
 afterEach(() => {
@@ -40,7 +42,9 @@ describe('settingsSecretFields', () => {
     expect(redacted.aiPostProcess?.apiKey).toBe('{{SAFE_STORAGE}}')
     expect(redacted.cloudBackup?.s3?.secretAccessKey).toBe('{{SAFE_STORAGE}}')
     expect(redacted.cloudBackup?.webdav?.password).toBe('{{SAFE_STORAGE}}')
+    expect(redacted.openApi?.token).toBe('{{SAFE_STORAGE}}')
     expect(settings.apiKey).toBe('legacy-key')
+    expect(settings.openApi?.token).toBe('dlv_open_api_token')
   })
 
   it('lists every credential entry for safe-storage backup', () => {
@@ -51,6 +55,7 @@ describe('settingsSecretFields', () => {
     expect(keys).toContain('provider_secret_ai_postprocess')
     expect(keys).toContain('provider_secret_cloud_backup_s3')
     expect(keys).toContain('provider_secret_cloud_backup_webdav')
+    expect(keys).toContain(OPEN_API_TOKEN_STORAGE_KEY)
   })
 
   it('saveSettings never writes a resolved plaintext credential to localStorage', () => {
@@ -69,7 +74,9 @@ describe('settingsSecretFields', () => {
     const persisted = JSON.parse(store.get('desktoplive_settings') ?? '{}') as AppSettings
     expect(persisted.apiKey).toBe('{{SAFE_STORAGE}}')
     expect(persisted.providerConfigs?.soniox.apiKey).toBe('{{SAFE_STORAGE}}')
+    expect(persisted.openApi?.token).toBe('{{SAFE_STORAGE}}')
     expect(safeStorageSet).toHaveBeenCalledWith('provider_secret_legacy_apiKey', 'legacy-key')
+    expect(safeStorageSet).toHaveBeenCalledWith(OPEN_API_TOKEN_STORAGE_KEY, 'dlv_open_api_token')
   })
 
   it('loadSettings + setCurrentVendor no longer writes resolved plaintext back', async () => {
@@ -106,5 +113,41 @@ describe('settingsSecretFields', () => {
     const persisted = JSON.parse(store.get('desktoplive_settings') ?? '{}') as AppSettings
     expect(persisted.apiKey).toBe('{{SAFE_STORAGE}}')
     expect(persisted.providerConfigs?.soniox.apiKey).toBe('{{SAFE_STORAGE}}')
+  })
+
+  it('loadSettings resolves the Open API token from safeStorage and syncs it to the main process', async () => {
+    const store = new Map<string, string>()
+    ;(globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value) },
+      removeItem: (key: string) => { store.delete(key) },
+    }
+    const safeValues: Record<string, string> = {
+      [OPEN_API_TOKEN_STORAGE_KEY]: 'dlv_resolved_token',
+    }
+    const apiUpdateOpenApiConfig = vi.fn()
+    ;(globalThis as { window?: unknown }).window = {
+      electronAPI: {
+        safeStorageAvailable: async () => true,
+        safeStorageGet: async (key: string) => safeValues[key] ?? null,
+        safeStorageSet: async (key: string, value: string) => { safeValues[key] = value; return true },
+        apiUpdateOpenApiConfig,
+      },
+    }
+    store.set('desktoplive_settings', JSON.stringify({
+      currentVendor: 'soniox',
+      languageHints: ['zh'],
+      openApi: { enabled: true, token: '{{SAFE_STORAGE}}' },
+    }))
+
+    const { useSettingsStore } = await import('../../stores/settingsStore')
+    useSettingsStore.getState().loadSettings()
+    await vi.waitFor(() => {
+      expect(useSettingsStore.getState().settings.openApi?.token).toBe('dlv_resolved_token')
+    })
+    expect(apiUpdateOpenApiConfig).toHaveBeenLastCalledWith({
+      enabled: true,
+      token: 'dlv_resolved_token',
+    })
   })
 })

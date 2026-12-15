@@ -1,6 +1,7 @@
 import type { AppSettings } from '../types'
 
 export const SAFE_STORAGE_PLACEHOLDER = '{{SAFE_STORAGE}}'
+export const OPEN_API_TOKEN_STORAGE_KEY = 'provider_secret_open_api_token'
 
 const PROVIDER_SECRET_FIELDS = ['apiKey', 'appKey', 'accessKey', 'apiToken'] as const
 
@@ -60,6 +61,9 @@ export function getSettingsSecretEntries(settings: AppSettings): SettingsSecretE
   if (isStorableSecret(settings.cloudBackup?.webdav?.password)) {
     entries.push({ storageKey: 'provider_secret_cloud_backup_webdav', value: settings.cloudBackup.webdav.password })
   }
+  if (isStorableSecret(settings.openApi?.token)) {
+    entries.push({ storageKey: OPEN_API_TOKEN_STORAGE_KEY, value: settings.openApi.token })
+  }
 
   return entries
 }
@@ -96,6 +100,9 @@ export function redactSettingsForStorage(settings: AppSettings): AppSettings {
   }
   if (copy.cloudBackup?.webdav && isStorableSecret(copy.cloudBackup.webdav.password)) {
     copy.cloudBackup.webdav.password = SAFE_STORAGE_PLACEHOLDER
+  }
+  if (copy.openApi && isStorableSecret(copy.openApi.token)) {
+    copy.openApi.token = SAFE_STORAGE_PLACEHOLDER
   }
 
   return copy

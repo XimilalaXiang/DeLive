@@ -1,6 +1,7 @@
 import type { AppSettings } from '../types'
 import { getSettings, saveSettings } from './settingsStorage'
 import {
+  OPEN_API_TOKEN_STORAGE_KEY,
   SAFE_STORAGE_PLACEHOLDER,
   providerSecretStorageKey,
   setSafeStorageActive,
@@ -103,6 +104,24 @@ export async function migrateApiKeysToSafeStorage(): Promise<void> {
     }
   }
 
+  if (
+    settings.openApi?.token
+    && typeof settings.openApi.token === 'string'
+    && settings.openApi.token !== SAFE_STORAGE_PLACEHOLDER
+  ) {
+    const stored = await window.electronAPI.safeStorageSet(
+      OPEN_API_TOKEN_STORAGE_KEY,
+      settings.openApi.token,
+    )
+    if (stored) {
+      settings.openApi = {
+        ...settings.openApi,
+        token: SAFE_STORAGE_PLACEHOLDER,
+      }
+      changed = true
+    }
+  }
+
   if (changed) {
     saveSettings(settings)
   }
@@ -161,6 +180,16 @@ export async function resolveApiKeysFromSafeStorage(
       resolved.cloudBackup = {
         ...resolved.cloudBackup,
         webdav: { ...resolved.cloudBackup.webdav, password: value },
+      }
+    }
+  }
+
+  if (resolved.openApi?.token === SAFE_STORAGE_PLACEHOLDER) {
+    const value = await window.electronAPI.safeStorageGet(OPEN_API_TOKEN_STORAGE_KEY)
+    if (value) {
+      resolved.openApi = {
+        ...resolved.openApi,
+        token: value,
       }
     }
   }
