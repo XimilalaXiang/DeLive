@@ -55,7 +55,7 @@ import { generateId } from '../utils/storageUtils'
 import { getTranslations } from '../i18n'
 import { throwUserError, userErrorMessage } from '../utils/userErrors'
 
-const SESSION_AUTOSAVE_DELAY_MS = 1200
+export const SESSION_AUTOSAVE_DELAY_MS = 3000
 // Upper bound between autosaves. The debounce alone never fires while
 // transcript events keep arriving less than SESSION_AUTOSAVE_DELAY_MS apart
 // (continuous audio), which left nothing to recover after a crash.

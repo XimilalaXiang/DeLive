@@ -17,7 +17,7 @@ vi.hoisted(() => {
 })
 
 import { sessionRepository } from '../../utils/sessionRepository'
-import { SESSION_AUTOSAVE_MAX_WAIT_MS, useSessionStore } from '../sessionStore'
+import { SESSION_AUTOSAVE_DELAY_MS, SESSION_AUTOSAVE_MAX_WAIT_MS, useSessionStore } from '../sessionStore'
 
 afterEach(() => {
   useSessionStore.getState().endCurrentSession()
@@ -46,9 +46,9 @@ describe('current session autosave', () => {
     useSessionStore.getState().startNewSession()
 
     useSessionStore.getState().applyTranscriptEvent({ type: 'final-text', text: '一句话。' })
-    vi.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(SESSION_AUTOSAVE_DELAY_MS - 1)
     expect(saveProgress).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(500)
+    vi.advanceTimersByTime(1)
     expect(saveProgress).toHaveBeenCalledTimes(1)
   })
 
@@ -62,7 +62,7 @@ describe('current session autosave', () => {
     expect(useSessionStore.getState().currentTranscript).toBe('hello')
     expect(useSessionStore.getState().sessions).toBe(sessionsBefore)
 
-    vi.advanceTimersByTime(1300)
+    vi.advanceTimersByTime(SESSION_AUTOSAVE_DELAY_MS + 100)
     const sessionsAfter = useSessionStore.getState().sessions
     expect(sessionsAfter).not.toBe(sessionsBefore)
     expect(sessionsAfter[0].transcript).toBe('hello')
