@@ -194,7 +194,7 @@
     "cors": "^2.8.5",
     "electron-updater": "^6.8.11",
     "express": "^4.22.3",
-    "https-proxy-agent": "^7.0.6",
+    "https-proxy-agent": "^9.1.0",
     "pako": "^2.1.0",
     "ws": "^8.23.2"
   }
