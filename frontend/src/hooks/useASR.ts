@@ -30,6 +30,8 @@ export function useASR(options: UseASROptions = {}) {
   const reconnectingRef = useRef(false)
   const reconnectAttemptRef = useRef(0)
   const lastRestartTimeRef = useRef(0)
+  const audioInputModeRef = useRef<string | null>(null)
+  const pendingAudioRef = useRef<Array<Blob | ArrayBuffer>>([])
   const selectedVendorRef = useRef<ASRVendor | null>(null)
   const stopRecordingRef = useRef<() => Promise<void>>(async () => {})
   const transcriptBatcherRef = useRef<TranscriptEventBatch | null>(null)
@@ -67,6 +69,8 @@ export function useASR(options: UseASROptions = {}) {
 
     captureRef.current.stop()
     await providerSessionRef.current.disconnect()
+    pendingAudioRef.current = []
+    audioInputModeRef.current = null
     captionRef.current.clear()
 
     selectedVendorRef.current = null
@@ -135,15 +139,22 @@ export function useASR(options: UseASROptions = {}) {
           if (!vendorId) throw new Error('没有可重连的 Provider')
           const psm = providerSessionRef.current
           const setup = psm.resolveSetup(vendorId, useSettingsStore.getState().settings)
-          captureRef.current.pauseRecorder()
+          const isPcm = setup.providerInfo.capabilities.audioInputMode === 'pcm16'
+          if (!isPcm) captureRef.current.pauseRecorder()
           await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
-          await captureRef.current.restartRecorder(setup.providerInfo.capabilities)
+          if (!isPcm) await captureRef.current.restartRecorder(setup.providerInfo.capabilities)
+          if (isPcm && pendingAudioRef.current.length > 0) {
+            const buffered = pendingAudioRef.current
+            pendingAudioRef.current = []
+            for (const chunk of buffered) psm.sendAudio(chunk)
+          }
           reconnectAttemptRef.current = 0
           setConnectionHealth('healthy')
           setRecordingState('recording')
           options.onError?.('连接中断，已自动重连')
         } catch (error) {
           console.error('[useASR] 自动重连失败:', error)
+          pendingAudioRef.current = []
           options.onError?.('连接中断且自动重连失败，已停止录制并保存当前内容')
           void stopRecordingRef.current()
         } finally {
@@ -268,10 +279,19 @@ export function useASR(options: UseASROptions = {}) {
       const providerCallbacks = buildProviderCallbacks()
       await psm.connect(vendorId, setup.connectConfig, providerCallbacks)
 
+      audioInputModeRef.current = setup.providerInfo.capabilities.audioInputMode
+      pendingAudioRef.current = []
       await capture.startWithStream(
         setup.providerInfo.capabilities,
         {
-          onAudioData: (data) => psm.sendAudio(data),
+          onAudioData: (data) => {
+            if (reconnectingRef.current && audioInputModeRef.current === 'pcm16') {
+              pendingAudioRef.current.push(data)
+              if (pendingAudioRef.current.length > 300) pendingAudioRef.current.shift()
+              return
+            }
+            psm.sendAudio(data)
+          },
           onTrackEnded: () => {
             if (captureRef.current.isRestarting) {
               console.log('[useASR] Track ended during restart, ignoring')
