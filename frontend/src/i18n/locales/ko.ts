@@ -865,6 +865,7 @@ export const ko: Translations = {
     progressTitle: '전사 작업',
     viewTranscript: '전사본 보기',
     cancel: '취소',
+    resume: '이어서 조회',
     remove: '제거',
     statusQueued: '대기 중',
     statusUploading: '업로드 중',

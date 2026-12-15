@@ -1,4 +1,4 @@
-import { FileAudio, Check, AlertCircle, Loader2, X, ArrowRight } from 'lucide-react'
+import { FileAudio, Check, AlertCircle, Loader2, X, ArrowRight, RotateCw } from 'lucide-react'
 import type { FileTranscriptionJob } from '../types/fileTranscription'
 import { formatFileSize } from '../types/fileTranscription'
 import { useUIStore } from '../stores/uiStore'
@@ -6,6 +6,7 @@ import { useUIStore } from '../stores/uiStore'
 interface FileTranscriptionProgressProps {
   jobs: FileTranscriptionJob[]
   onCancel: (jobId: string) => void
+  onResume?: (jobId: string) => void
   onOpenResult: (jobId: string) => void
   onRemove: (jobId: string) => void
 }
@@ -13,6 +14,7 @@ interface FileTranscriptionProgressProps {
 export function FileTranscriptionProgress({
   jobs,
   onCancel,
+  onResume,
   onOpenResult,
   onRemove,
 }: FileTranscriptionProgressProps) {
@@ -109,6 +111,16 @@ export function FileTranscriptionProgress({
                 title={t.file?.cancel || 'Cancel'}
               >
                 <X className="h-4 w-4" />
+              </button>
+            )}
+            {onResume && job.status === 'error' && job.provider === 'soniox' && job.sonioxTranscriptionId && (
+              <button
+                onClick={() => onResume(job.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent transition-colors"
+                title={t.file?.resume || 'Resume'}
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                {t.file?.resume || 'Resume'}
               </button>
             )}
             {(job.status === 'completed' || job.status === 'error' || job.status === 'cancelled') && (

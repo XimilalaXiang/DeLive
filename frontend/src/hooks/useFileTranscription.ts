@@ -1349,6 +1349,108 @@ export function useFileTranscription() {
     return jobId
   }, [addJob, updateJob])
 
+
+  const resumeJob = useCallback(async (jobId: string) => {
+    const job = useFileTranscriptionStore.getState().getJob(jobId)
+    if (!job || job.provider !== 'soniox' || !job.sonioxTranscriptionId) return
+
+    const settingsState = useSettingsStore.getState()
+    const providerInfo = settingsState.availableProviders.find((p) => p.id === 'soniox')
+    const providerConfig: ProviderConfigData = buildProviderConnectConfig(
+      providerInfo,
+      settingsState.getProviderConfig('soniox'),
+      settingsState.settings,
+    )
+    const configError = getFileTranscriptionConfigError('soniox', providerConfig, {
+      isElectron: Boolean(window.electronAPI?.isElectron),
+    })
+    if (configError) {
+      updateJob(jobId, {
+        status: 'error',
+        error: userErrorMessage(configError.key, undefined, ...configError.args),
+      })
+      return
+    }
+
+    const apiKey = providerConfig.apiKey as string
+    const transcriptionId = job.sonioxTranscriptionId
+    const controller = new AbortController()
+    abortControllers.current.set(jobId, controller)
+    updateJob(jobId, { status: 'transcribing', progress: 50, error: undefined })
+
+    fileTranscriptionQueue.run(async () => {
+      let completed = false
+      try {
+        if (controller.signal.aborted) throw new Error('Transcription cancelled')
+        const result = await sonioxWaitForCompletion(
+          apiKey,
+          transcriptionId,
+          (status, audioDurationMs) => {
+            const progressMap: Record<string, number> = { queued: 50, processing: 70, completed: 100 }
+            updateJob(jobId, { progress: progressMap[status] ?? 60, audioDurationMs })
+          },
+          controller.signal,
+        )
+
+        const storedTokens = result.tokens.map(sonioxTokenToStoredToken)
+        const transcript = storedTokens.map((t) => t.text).join('')
+        const segments = buildSegmentsFromTokens(storedTokens)
+        const speakers = extractSpeakers(storedTokens)
+        const durationMs = storedTokens.length > 0 ? (storedTokens[storedTokens.length - 1].endMs ?? 0) : 0
+
+        const now = Date.now()
+        const session = createDraftSession({
+          now,
+          title: job.fileName.replace(/\.[^.]+$/, ''),
+          providerId: 'soniox',
+          sourceMeta: {
+            captureMode: 'file',
+            providerMode: 'unknown',
+            platform: (window.electronAPI?.platform as 'win32' | 'darwin' | 'linux') || 'unknown',
+          },
+        })
+        const completedSession = {
+          ...session,
+          transcript,
+          tokens: storedTokens,
+          segments,
+          speakers,
+          duration: durationMs,
+          status: 'completed' as const,
+          updatedAt: now,
+        }
+
+        const currentSessions = useSessionStore.getState().sessions
+        sessionRepository.replaceAllSessions([completedSession, ...currentSessions])
+        useSessionStore.setState({ sessions: [completedSession, ...currentSessions] })
+
+        updateJob(jobId, {
+          status: 'completed',
+          progress: 100,
+          sessionId: session.id,
+          completedAt: Date.now(),
+          audioDurationMs: durationMs,
+        })
+        completed = true
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error'
+        if (message !== 'Transcription cancelled' && !controller.signal.aborted) {
+          updateJob(jobId, { status: 'error', error: message })
+        }
+      } finally {
+        if (completed || controller.signal.aborted) {
+          try {
+            await sonioxDeleteTranscription(apiKey, transcriptionId)
+            if (job.sonioxFileId) await sonioxDeleteFile(apiKey, job.sonioxFileId)
+          } catch (cleanupError) {
+            console.warn('[FileTranscription] Soniox resume cleanup failed:', cleanupError)
+          }
+        }
+        abortControllers.current.delete(jobId)
+      }
+    })
+  }, [updateJob])
+
   const cancelJob = useCallback((jobId: string) => {
     const controller = abortControllers.current.get(jobId)
     if (controller) {
@@ -1365,5 +1467,5 @@ export function useFileTranscription() {
     }
   }, [])
 
-  return { jobs, submitFile, cancelJob, openResult }
+  return { jobs, submitFile, cancelJob, resumeJob, openResult }
 }

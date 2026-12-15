@@ -16,7 +16,7 @@ import type { FileTranscriptionConfig } from '../types/fileTranscription'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 
 export function FileTranscriptionView() {
-  const { jobs, submitFile, cancelJob, openResult } = useFileTranscription()
+  const { jobs, submitFile, cancelJob, resumeJob, openResult } = useFileTranscription()
   const removeJob = useFileTranscriptionStore((s) => s.removeJob)
   const { t } = useUIStore()
   const { settings, availableProviders } = useSettingsStore()
@@ -293,6 +293,7 @@ export function FileTranscriptionView() {
         <FileTranscriptionProgress
           jobs={jobs}
           onCancel={cancelJob}
+          onResume={resumeJob}
           onOpenResult={openResult}
           onRemove={removeJob}
         />

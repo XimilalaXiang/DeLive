@@ -865,6 +865,7 @@ export const en: Translations = {
     progressTitle: 'Transcription Tasks',
     viewTranscript: 'View Transcript',
     cancel: 'Cancel',
+    resume: 'Resume',
     remove: 'Remove',
     statusQueued: 'Queued',
     statusUploading: 'Uploading',

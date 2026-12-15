@@ -861,6 +861,7 @@ export const zh = {
     progressTitle: '转录任务',
     viewTranscript: '查看转录',
     cancel: '取消',
+    resume: '续查',
     remove: '移除',
     statusQueued: '排队中',
     statusUploading: '上传中',
