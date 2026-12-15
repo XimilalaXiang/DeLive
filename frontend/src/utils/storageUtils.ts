@@ -76,7 +76,7 @@ ${translatedText ? `\n\n${'-'.repeat(20)}\n翻译\n${'-'.repeat(20)}\n\n${transl
   )
 }
 
-export function exportToMarkdown(session: TranscriptSession, tags?: Tag[]): void {
+export function buildSessionMarkdown(session: TranscriptSession, tags?: Tag[]): string {
   const sessionTags = tags?.filter((tag) => session.tagIds?.includes(tag.id)) || []
   const tagNames = sessionTags.map((tag) => `\`${tag.name}\``).join(' ')
   const translatedText = session.translatedTranscript?.text?.trim()
@@ -120,9 +120,12 @@ export function exportToMarkdown(session: TranscriptSession, tags?: Tag[]): void
   }
 
   lines.push('')
+  return lines.join('\n')
+}
 
+export function exportToMarkdown(session: TranscriptSession, tags?: Tag[]): void {
   triggerDownload(
-    new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }),
+    new Blob([buildSessionMarkdown(session, tags)], { type: 'text/markdown;charset=utf-8' }),
     `${session.title}_${session.date}_${session.time.replace(':', '-')}.md`,
   )
 }

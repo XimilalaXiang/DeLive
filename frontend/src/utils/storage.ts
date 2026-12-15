@@ -40,6 +40,7 @@ export {
 
 export {
   exportToTxt,
+  buildSessionMarkdown,
   exportToDocx,
   exportToJson,
   exportToMarkdown,

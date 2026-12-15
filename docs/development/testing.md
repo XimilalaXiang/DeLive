@@ -29,7 +29,7 @@ cd frontend && npx vitest
 
 ## Test Coverage
 
-Current suite: **467 tests across 78 files**.
+Current suite: **468 tests across 79 files**.
 
 ### What's Tested
 

@@ -12,7 +12,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react'
 import type { TranscriptSession } from '../../types'
-import { exportToDocx, exportToJson, exportToTxt, exportToMarkdown } from '../../utils/storage'
+import { buildSessionMarkdown, exportToDocx, exportToJson, exportToTxt, exportToMarkdown } from '../../utils/storage'
 import { exportToPdf } from '../../utils/sessionPdf'
 import { downloadSubtitle } from '../../utils/subtitleExport'
 import { useUIStore } from '../../stores/uiStore'
@@ -63,6 +63,15 @@ export function SessionHeader({
     } catch (error) {
       console.error('[SessionHeader] DOCX export failed:', error)
     }
+  }
+
+  const handleCopyMarkdown = async () => {
+    try {
+      await navigator.clipboard.writeText(buildSessionMarkdown(liveSession))
+    } catch (error) {
+      console.error('[SessionHeader] Copy Markdown failed:', error)
+    }
+    setShowExportMenu(false)
   }
 
   const handleExportPdf = async () => {
@@ -195,6 +204,14 @@ export function SessionHeader({
                   >
                     <FileText className="w-4 h-4" />
                     JSON
+                  </button>
+                  <button
+                    onClick={() => void handleCopyMarkdown()}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                    title="Notion / Obsidian / Feishu"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Copy Markdown
                   </button>
                   <button
                     onClick={() => void handleExportDocx()}
