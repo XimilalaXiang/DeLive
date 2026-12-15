@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { useUIStore } from '../stores/uiStore'
 import type { Topic } from '../types'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 const EMOJI_PRESETS = [
   '📖', '📚', '🎓', '💼', '🎧', '🎤', '🎵', '📝',
@@ -22,6 +23,7 @@ export function TopicDialog({ open, topic, onClose, onSave }: TopicDialogProps) 
   const [emoji, setEmoji] = useState(EMOJI_PRESETS[0])
   const [description, setDescription] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (open) {
@@ -32,14 +34,7 @@ export function TopicDialog({ open, topic, onClose, onSave }: TopicDialogProps) 
     }
   }, [open, topic])
 
-  useEffect(() => {
-    if (!open) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  useFocusTrap(open, dialogRef, onClose)
 
   if (!open) return null
 
@@ -60,6 +55,7 @@ export function TopicDialog({ open, topic, onClose, onSave }: TopicDialogProps) 
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="topic-dialog-title"

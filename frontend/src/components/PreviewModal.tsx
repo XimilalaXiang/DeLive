@@ -11,6 +11,7 @@ import {
 } from './review'
 import type { ReviewTab } from './review'
 import { AiSidePanel } from './review/AiSidePanel'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 interface PreviewModalProps {
   session: TranscriptSession | null
@@ -33,6 +34,8 @@ export function PreviewModal({
   const [selectedText, setSelectedText] = useState<string | undefined>()
   const [floatingBtn, setFloatingBtn] = useState<{ x: number; y: number; text: string } | null>(null)
   const tabPanelRef = useRef<HTMLDivElement>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(Boolean(session) && !isViewMode, modalRef, onClose)
 
   useEffect(() => {
     setActiveTab('transcript')
@@ -97,9 +100,6 @@ export function PreviewModal({
     if (!session) return undefined
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
       if ((event.ctrlKey || event.metaKey) && event.key >= '1' && event.key <= '4') {
         event.preventDefault()
         const tabs: ReviewTab[] = ['transcript', 'summary', 'chat', 'mindmap']
@@ -201,6 +201,7 @@ export function PreviewModal({
       onClick={handleBackdropClick}
     >
       <div
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="session-review-title"

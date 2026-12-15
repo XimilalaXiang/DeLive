@@ -3,11 +3,12 @@
  */
 
 import { Check, Cloud, HardDrive, ChevronDown, X } from 'lucide-react'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useUIStore } from '../stores/uiStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import type { ASRProviderInfo } from '../types/asr'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import { buildProviderConnectConfig, isProviderConfigured } from '../utils/providerConfig'
 import { getProviderName, getProviderDescription } from '../utils/providerI18n'
 import { getProviderLogo } from './icons/ProviderLogos'
@@ -19,23 +20,14 @@ interface ProviderSelectorProps {
 export function ProviderSelector({ onSelect }: ProviderSelectorProps) {
   const [isOpen, setIsOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(isOpen, dialogRef, () => setIsOpen(false))
   
   const { t } = useUIStore()
   const { settings, availableProviders, setCurrentVendor } = useSettingsStore()
 
   const currentVendor = settings.currentVendor || 'soniox'
   const currentProvider = availableProviders.find(p => p.id === currentVendor)
-
-  // ESC 键关闭
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && isOpen) {
-        setIsOpen(false)
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
 
   const handleSelect = (vendorId: string) => {
     setCurrentVendor(vendorId)
@@ -151,6 +143,7 @@ export function ProviderSelector({ onSelect }: ProviderSelectorProps) {
         {/* 模态框内容 */}
         <div className="absolute inset-0 flex items-center justify-center p-4">
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="provider-selector-title"

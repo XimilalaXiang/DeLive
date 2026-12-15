@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useEffect } from 'react'
+import { useCallback, useMemo, useState, useRef } from 'react'
 import { FileAudio, ChevronDown, Check, Cloud, HardDrive, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { FileDropZone } from './FileDropZone'
@@ -13,6 +13,7 @@ import { getProviderName, getProviderDescription } from '../utils/providerI18n'
 import { getProviderLogo } from './icons/ProviderLogos'
 import { hasFileTranscriptionExecutor } from '../utils/fileTranscriptionRouting'
 import type { FileTranscriptionConfig } from '../types/fileTranscription'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 export function FileTranscriptionView() {
   const { jobs, submitFile, cancelJob, openResult } = useFileTranscription()
@@ -31,6 +32,8 @@ export function FileTranscriptionView() {
     return 'soniox'
   })
   const [isOpen, setIsOpen] = useState(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(isOpen, dialogRef, () => setIsOpen(false))
 
   const selectedProvider = fileProviders.find((p) => p.id === selectedProviderId) ?? fileProviders[0]
   const providerConfig = useSettingsStore((s) => s.getProviderConfig(selectedProviderId))
@@ -42,14 +45,6 @@ export function FileTranscriptionView() {
 
   const activeJobs = useFileTranscriptionStore((s) => s.getActiveJobs())
   const isProcessing = activeJobs.length > 0
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen) setIsOpen(false)
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
 
   const handleSelect = (vendorId: string) => {
     setSelectedProviderId(vendorId)
@@ -165,6 +160,7 @@ export function FileTranscriptionView() {
         />
         <div className="absolute inset-0 flex items-center justify-center p-4">
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="file-provider-selector-title"

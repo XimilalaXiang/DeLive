@@ -23,6 +23,7 @@ import { DataManagementPanel } from './settings/DataManagementPanel'
 import { AboutPanel } from './settings/AboutPanel'
 import { CaptionSettingsPanel } from './settings/CaptionSettingsPanel'
 import { ActionDialog } from './ActionDialog'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import type { ASRProviderInfo, ProviderConfigData } from '../types'
 import { getMissingRequiredConfigLabels } from '../utils/providerConfig'
 import {
@@ -71,6 +72,8 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
 
   const activeGroup = settingsGroup
   const setActiveGroup = setSettingsGroup
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(isOpen && !isViewMode, dialogRef, onClose)
 
   const currentVendor = settings.currentVendor || 'soniox'
   const currentProvider = availableProviders.find(p => p.id === currentVendor)
@@ -321,15 +324,6 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
     }
   }, [loadSessions, loadTags, pendingImportData, t.settings])
 
-  useEffect(() => {
-    if (!isOpen) return undefined
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
-
   if (!isOpen && !isViewMode) return null
 
   const settingsContent = (
@@ -517,6 +511,7 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm dark:bg-black/60 animate-in fade-in duration-200">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-dialog-title"

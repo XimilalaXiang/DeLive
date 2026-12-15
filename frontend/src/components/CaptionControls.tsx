@@ -3,7 +3,7 @@
  * 用于在主应用中控制字幕窗口的显示和样式
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Subtitles,
@@ -19,6 +19,7 @@ import { Switch } from './ui'
 import { useUIStore } from '../stores/uiStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import type { CaptionStyle } from '../types'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 const PRESET_COLORS = [
   { key: 'colorWhite' as const, value: '#ffffff' },
@@ -53,6 +54,8 @@ export function CaptionControls({ className = '' }: CaptionControlsProps) {
   const { settings, availableProviders, updateSettings } = useSettingsStore()
   const [isEnabled, setIsEnabled] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(showSettings && isEnabled, dialogRef, () => setShowSettings(false))
   const [style, setStyle] = useState<CaptionStyle>({
     fontSize: 24,
     fontFamily: '-apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Hiragino Sans GB", "WenQuanYi Micro Hei", sans-serif',
@@ -199,6 +202,7 @@ export function CaptionControls({ className = '' }: CaptionControlsProps) {
           <div className="absolute inset-0 bg-black/60 dark:bg-black/70 backdrop-blur-sm" />
 
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="caption-settings-title"

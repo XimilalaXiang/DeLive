@@ -1,9 +1,10 @@
-import { useEffect, useCallback } from 'react'
+import { useRef } from 'react'
 import { Sparkles, Wrench, X } from 'lucide-react'
 import { useUIStore } from '../stores/uiStore'
 import type { WhatsNewEntry } from '../utils/whatsNew'
 import { whatsNewLineText } from '../utils/whatsNew'
 import type { Language } from '../i18n'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 interface WhatsNewDialogProps {
   open: boolean
@@ -15,19 +16,8 @@ interface WhatsNewDialogProps {
 
 export function WhatsNewDialog({ open, onClose, entry, allEntries, showAll }: WhatsNewDialogProps) {
   const { language } = useUIStore()
-
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    },
-    [onClose],
-  )
-
-  useEffect(() => {
-    if (!open) return undefined
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open, handleKeyDown])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(open, dialogRef, onClose)
 
   if (!open) return null
 
@@ -43,6 +33,7 @@ export function WhatsNewDialog({ open, onClose, entry, allEntries, showAll }: Wh
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         className="w-full max-w-lg rounded-2xl border border-border bg-card text-card-foreground shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[80vh]"

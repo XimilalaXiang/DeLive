@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Monitor, AppWindow, X, Loader2, RefreshCw } from 'lucide-react'
 import { useUIStore } from '../stores/uiStore'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 // 使用全局定义的 DesktopSource 类型
 
@@ -15,6 +16,8 @@ export function SourcePicker({ isOpen, onSelect, onCancel }: SourcePickerProps) 
   const [sources, setSources] = useState<DesktopSource[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(isOpen, dialogRef, onCancel)
 
   // 加载桌面源
   const loadSources = useCallback(async () => {
@@ -59,6 +62,7 @@ export function SourcePicker({ isOpen, onSelect, onCancel }: SourcePickerProps) 
   return (
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="source-picker-title"
