@@ -4,24 +4,49 @@ export interface CaptionLineWrapOptions {
   measureText: (text: string) => number
 }
 
+export interface CaptionWrapCache {
+  stableText: string
+  maxWidth: number
+  maxLines: number
+  font: string
+  lines: string[]
+}
+
+export interface IncrementalCaptionWrapOptions extends CaptionLineWrapOptions {
+  font: string
+}
+
 function splitParagraphs(text: string): string[] {
   return text.replace(/\r\n/g, '\n').split('\n')
 }
 
-function segmentWords(text: string): string[] {
-  if (!text) return []
+type WordSegmenter = {
+  segment: (input: string) => Iterable<{ segment: string }>
+}
+
+let cachedWordSegmenter: WordSegmenter | null | undefined
+
+function getWordSegmenter(): WordSegmenter | null {
+  if (cachedWordSegmenter !== undefined) return cachedWordSegmenter
 
   const intlWithSegmenter = Intl as typeof Intl & {
     Segmenter?: new (
       locales?: string | string[],
       options?: { granularity?: 'grapheme' | 'word' | 'sentence' }
-    ) => {
-      segment: (input: string) => Iterable<{ segment: string }>
-    }
+    ) => WordSegmenter
   }
 
-  if (typeof intlWithSegmenter.Segmenter === 'function') {
-    const segmenter = new intlWithSegmenter.Segmenter(undefined, { granularity: 'word' })
+  cachedWordSegmenter = typeof intlWithSegmenter.Segmenter === 'function'
+    ? new intlWithSegmenter.Segmenter(undefined, { granularity: 'word' })
+    : null
+  return cachedWordSegmenter
+}
+
+function segmentWords(text: string): string[] {
+  if (!text) return []
+
+  const segmenter = getWordSegmenter()
+  if (segmenter) {
     const rawSegments = Array.from(segmenter.segment(text), (item) => item.segment)
     const mergedSegments: string[] = []
 
@@ -174,4 +199,42 @@ export function appendCaptionText(
   })
 
   return normalizeLines(lines, maxLines)
+}
+
+/**
+ * Wrap the live caption text while reusing the previous stable-line layout
+ * when the stable text has not changed. Partial updates only change activeText,
+ * so this avoids re-wrapping the whole transcript on every subtitle tick.
+ */
+export function wrapCaptionIncremental(
+  stableText: string,
+  activeText: string,
+  options: IncrementalCaptionWrapOptions,
+  cache: CaptionWrapCache | null,
+): { lines: string[]; cache: CaptionWrapCache } {
+  const { maxLines, maxWidth, measureText, font } = options
+  const canReuse = cache !== null
+    && cache.maxWidth === maxWidth
+    && cache.maxLines === maxLines
+    && cache.font === font
+
+  let stableLines: string[]
+  if (canReuse && cache.stableText === stableText) {
+    stableLines = cache.lines
+  } else {
+    stableLines = wrapCaptionText(stableText, { maxLines, maxWidth, measureText })
+  }
+
+  const nextCache: CaptionWrapCache = {
+    stableText,
+    maxWidth,
+    maxLines,
+    font,
+    lines: stableLines,
+  }
+
+  return {
+    lines: appendCaptionText(stableLines, activeText, { maxLines, maxWidth, measureText }),
+    cache: nextCache,
+  }
 }

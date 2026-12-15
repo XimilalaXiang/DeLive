@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { appendCaptionText, wrapCaptionText } from './captionLineWrap'
+import {
+  appendCaptionText,
+  wrapCaptionIncremental,
+  wrapCaptionText,
+  type CaptionWrapCache,
+} from './captionLineWrap'
 
 function createMeasureText(charWidth: number) {
   return (text: string) => Array.from(text).length * charWidth
@@ -76,5 +81,44 @@ describe('appendCaptionText', () => {
     })
 
     expect(lines).toEqual(['line2', 'line3'])
+  })
+})
+
+describe('wrapCaptionIncremental', () => {
+  it('matches a full re-wrap as stable text grows', () => {
+    const options = {
+      maxLines: 2,
+      maxWidth: 60,
+      measureText: createMeasureText(10),
+      font: '16px sans-serif',
+    }
+    const chunks = ['hello ', 'world ', 'this is ', 'a long ', 'caption ', 'test']
+    let stableText = ''
+    let cache: CaptionWrapCache | null = null
+
+    for (const chunk of chunks) {
+      stableText += chunk
+      const result = wrapCaptionIncremental(stableText, '', options, cache)
+      cache = result.cache
+      expect(result.lines).toEqual(wrapCaptionText(stableText, options))
+    }
+
+    const withActive = wrapCaptionIncremental(stableText, ' now', options, cache)
+    expect(withActive.lines).toEqual(
+      appendCaptionText(wrapCaptionText(stableText, options), ' now', options),
+    )
+  })
+
+  it('rebuilds when stable text is replaced instead of appended', () => {
+    const options = {
+      maxLines: 2,
+      maxWidth: 60,
+      measureText: createMeasureText(10),
+      font: '16px sans-serif',
+    }
+    const first = wrapCaptionIncremental('first caption', '', options, null)
+    const second = wrapCaptionIncremental('second caption', '', options, first.cache)
+
+    expect(second.lines).toEqual(wrapCaptionText('second caption', options))
   })
 })

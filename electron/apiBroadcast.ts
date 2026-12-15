@@ -1,6 +1,10 @@
 import { WebSocket } from 'ws'
 
 const liveClients = new Set<WebSocket>()
+// Slow consumers would otherwise queue every full-transcript update in memory.
+// Skip updates for a client whose socket buffer is already backed up; the next
+// snapshot will bring it up to date.
+const MAX_CLIENT_BUFFERED_BYTES = 1024 * 1024
 
 export function getLiveClients(): Set<WebSocket> {
   return liveClients
@@ -30,7 +34,7 @@ export function broadcastLiveTranscript(data: {
   })
 
   for (const client of liveClients) {
-    if (client.readyState === WebSocket.OPEN) {
+    if (client.readyState === WebSocket.OPEN && client.bufferedAmount <= MAX_CLIENT_BUFFERED_BYTES) {
       client.send(message)
     }
   }

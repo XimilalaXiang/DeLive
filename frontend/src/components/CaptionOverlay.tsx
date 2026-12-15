@@ -16,7 +16,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Move, Lock, Unlock, X } from 'lucide-react'
-import { appendCaptionText, wrapCaptionText } from '../utils/captionLineWrap'
+import { wrapCaptionIncremental, type CaptionWrapCache } from '../utils/captionLineWrap'
 import { useUIStore } from '../stores/uiStore'
 
 // 字幕样式接口
@@ -56,6 +56,10 @@ export function CaptionOverlay() {
   const [isHoverLocal, setIsHoverLocal] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const measureCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const measureContextRef = useRef<CanvasRenderingContext2D | null>(null)
+  const sourceWrapCacheRef = useRef<CaptionWrapCache | null>(null)
+  const translatedWrapCacheRef = useRef<CaptionWrapCache | null>(null)
   const [containerWidth, setContainerWidth] = useState(720)
 
   useEffect(() => {
@@ -191,31 +195,54 @@ export function CaptionOverlay() {
     await window.electronAPI.captionToggle(false, 'caption-overlay-close-button')
   }, [])
 
-  const wrapCaptionLines = useCallback((baseText: string, liveText: string): string[] => {
-    if (!baseText && !liveText) return []
-
-    const availableWidth = Math.max(1, containerWidth - 48)
-    const canvas = document.createElement('canvas')
-    const context = canvas.getContext('2d')
-
-    if (!context) {
-      const fallbackText = baseText + liveText
-      return fallbackText ? [fallbackText].slice(-style.maxLines) : []
+  const availableWidth = Math.max(1, containerWidth - 48)
+  const fontSpec = `${style.fontSize}px ${style.fontFamily}`
+  if (!measureContextRef.current) {
+    if (!measureCanvasRef.current) {
+      measureCanvasRef.current = document.createElement('canvas')
     }
+    measureContextRef.current = measureCanvasRef.current.getContext('2d')
+  }
+  const measureContext = measureContextRef.current
+  if (measureContext) {
+    measureContext.font = fontSpec
+  }
 
-    context.font = `${style.fontSize}px ${style.fontFamily}`
+  let sourceLines: string[] = []
+  let translatedLines: string[] = []
+  if (measureContext) {
     const wrapOptions = {
       maxLines: style.maxLines,
       maxWidth: availableWidth,
-      measureText: (text: string) => context.measureText(text).width,
-    } as const
-    const stableLines = wrapCaptionText(baseText, wrapOptions)
+      font: fontSpec,
+      measureText: (text: string) => measureContext.measureText(text).width,
+    }
+    const sourceResult = wrapCaptionIncremental(
+      stableText,
+      activeText,
+      wrapOptions,
+      sourceWrapCacheRef.current,
+    )
+    sourceWrapCacheRef.current = sourceResult.cache
+    sourceLines = sourceResult.lines
 
-    return appendCaptionText(stableLines, liveText, wrapOptions)
-  }, [containerWidth, style.fontFamily, style.fontSize, style.maxLines])
+    const translatedResult = wrapCaptionIncremental(
+      translatedStableText,
+      translatedActiveText,
+      wrapOptions,
+      translatedWrapCacheRef.current,
+    )
+    translatedWrapCacheRef.current = translatedResult.cache
+    translatedLines = translatedResult.lines
+  } else {
+    const fallback = (base: string, live: string) => {
+      const text = base + live
+      return text ? [text].slice(-style.maxLines) : []
+    }
+    sourceLines = fallback(stableText, activeText)
+    translatedLines = fallback(translatedStableText, translatedActiveText)
+  }
 
-  const sourceLines = wrapCaptionLines(stableText, activeText)
-  const translatedLines = wrapCaptionLines(translatedStableText, translatedActiveText)
   const displayMode = style.displayMode ?? 'source'
   const shouldShowSource = displayMode !== 'translated' || translatedLines.length === 0
   const shouldShowTranslated = displayMode !== 'source' && translatedLines.length > 0
