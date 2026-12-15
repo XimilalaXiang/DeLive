@@ -85,8 +85,10 @@ export const ko: Translations = {
     dataExported: '데이터를 내보냈습니다',
     importChecksumMismatch: '백업 체크섬 검증에 실패했습니다. 파일이 손상되었거나 수정되었을 수 있습니다',
     invalidBackupFile: '백업 파일 형식이 올바르지 않습니다',
-    importConfirm: (sessions: number, tags: number) =>
-      `백업 파일에 세션 ${sessions}개와 태그 ${tags}개가 들어 있습니다.\n\n"확인"을 누르면 기존 데이터를 덮어씁니다\n"취소"를 누르면 병합합니다 (기존 유지, 새 항목 추가)`,
+    importConfirm: (sessions: number, tags: number, currentSessions: number, currentTags: number, appVersion?: string) => {
+      const version = appVersion ? ` (DeLive v${appVersion})` : ''
+      return `백업 파일${version}에 세션 ${sessions}개와 태그 ${tags}개가 들어 있습니다.\n현재 라이브러리: 세션 ${currentSessions}개, 태그 ${currentTags}개.\n\n"확인"을 누르면 기존 데이터를 덮어씁니다\n"취소"를 누르면 병합합니다 (기존 유지, 새 항목 추가)`
+    },
     importedOverwrite: (sessions: number, tags: number) =>
       `세션 ${sessions}개와 태그 ${tags}개를 가져왔습니다`,
     importedMerge: (sessions: number, tags: number) =>

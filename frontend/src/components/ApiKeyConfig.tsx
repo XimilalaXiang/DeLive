@@ -66,6 +66,8 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
   } = useSettingsStore()
   const { loadSessions } = useSessionStore()
   const { loadTags } = useTagStore()
+  const currentSessionCount = useSessionStore((state) => state.sessions.length)
+  const currentTagCount = useTagStore((state) => state.tags.length)
 
   const activeGroup = settingsGroup
   const setActiveGroup = setSettingsGroup
@@ -485,7 +487,13 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
         open={pendingImportData !== null}
         title={t.electron.chooseImportMode}
         description={pendingImportData
-          ? t.settings.importConfirm(pendingImportData.data.sessions.length, pendingImportData.data.tags.length)
+          ? t.settings.importConfirm(
+            pendingImportData.data.sessions.length,
+            pendingImportData.data.tags.length,
+            currentSessionCount,
+            currentTagCount,
+            pendingImportData.data.appVersion,
+          )
           : ''
         }
         onClose={() => setPendingImportData(null)}

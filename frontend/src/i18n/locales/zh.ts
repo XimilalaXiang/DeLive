@@ -84,8 +84,10 @@ export const zh = {
     dataExported: '数据已导出',
     importChecksumMismatch: '备份校验失败：文件可能已损坏或被修改',
     invalidBackupFile: '无效的备份文件格式',
-    importConfirm: (sessions: number, tags: number) => 
-      `检测到备份文件包含 ${sessions} 条会话和 ${tags} 个标签。\n\n点击"确定"将覆盖现有数据\n点击"取消"将合并数据（保留现有，添加新数据）`,
+    importConfirm: (sessions: number, tags: number, currentSessions: number, currentTags: number, appVersion?: string) => {
+      const version = appVersion ? `（DeLive v${appVersion}）` : ''
+      return `检测到备份文件${version}包含 ${sessions} 条会话和 ${tags} 个标签。\n当前库：${currentSessions} 条会话、${currentTags} 个标签。\n\n点击"确定"将覆盖现有数据\n点击"取消"将合并数据（保留现有，添加新数据）`
+    },
     importedOverwrite: (sessions: number, tags: number) => 
       `已导入 ${sessions} 条会话和 ${tags} 个标签`,
     importedMerge: (sessions: number, tags: number) => 
