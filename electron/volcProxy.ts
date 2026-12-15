@@ -23,6 +23,35 @@ let actualProxyPort = DEFAULT_PORT
 
 type UpgradeHandler = (request: IncomingMessage, socket: Duplex, head: Buffer) => void
 
+
+const PROXY_AUTH_PROTOCOL_PREFIX = 'delive-auth.'
+const PROXY_SECRET_QUERY_KEYS = ['apiKey', 'appKey', 'accessKey'] as const
+
+/**
+ * Sensitive provider credentials travel in a WebSocket subprotocol instead of
+ * the URL query. The first subprotocol (`delive-v1`) is selected by the ws
+ * server for the handshake response, so the auth token is never echoed back.
+ */
+function applyProxyAuthFromSubprotocol(request: IncomingMessage): void {
+  const header = request.headers['sec-websocket-protocol']
+  if (!header) return
+  const protocols = String(header).split(',').map((value) => value.trim())
+  const authProtocol = protocols.find((value) => value.startsWith(PROXY_AUTH_PROTOCOL_PREFIX))
+  if (!authProtocol) return
+  try {
+    const payload = authProtocol.slice(PROXY_AUTH_PROTOCOL_PREFIX.length)
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>
+    const url = new URL(request.url || '', 'http://localhost')
+    for (const key of PROXY_SECRET_QUERY_KEYS) {
+      const value = parsed[key]
+      if (typeof value === 'string' && value.length > 0) url.searchParams.set(key, value)
+    }
+    request.url = `${url.pathname}${url.search}`
+  } catch {
+    // Malformed auth protocol: cores will report the missing credential themselves.
+  }
+}
+
 const upgradeRoutes = new WeakMap<Server, Map<string, UpgradeHandler>>()
 
 /**
@@ -52,6 +81,7 @@ export function registerUpgradeRoute(
       const { pathname: requestPath } = new URL(request.url || '', 'http://localhost')
       const handler = table.get(requestPath)
       if (handler) {
+        applyProxyAuthFromSubprotocol(request)
         handler(request, socket, head)
       } else {
         socket.destroy()

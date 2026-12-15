@@ -14,6 +14,7 @@ import type {
 } from '../../types/asr'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
+import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
 export class VolcProvider extends BaseASRProvider {
   readonly id: ASRVendor = 'volc' as ASRVendor
@@ -115,10 +116,9 @@ export class VolcProvider extends BaseASRProvider {
           enableDdc: 'true',
         })
 
-        const proxyUrl = `${proxyBaseUrl}?${params.toString()}`
         console.log('[VolcProvider] 连接到代理服务器...')
         
-        this.ws = new WebSocket(proxyUrl)
+        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { appKey, accessKey })
 
         this.ws.onopen = () => {
           console.log('[VolcProvider] 代理连接已建立，等待火山引擎就绪...')

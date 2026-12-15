@@ -17,6 +17,7 @@ import {
 } from '../../types/asr/vendors/assemblyai'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
+import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
 export class AssemblyAIProvider extends BaseASRProvider {
   readonly id: ASRVendor = 'assemblyai' as ASRVendor
@@ -97,10 +98,9 @@ export class AssemblyAIProvider extends BaseASRProvider {
           model: ASSEMBLYAI_DEFAULT_MODEL,
         })
 
-        const proxyUrl = `${proxyBaseUrl}?${params.toString()}`
         console.log('[AssemblyAIProvider] 连接到代理服务器...')
 
-        this.ws = new WebSocket(proxyUrl)
+        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[AssemblyAIProvider] 代理连接已建立，等待 AssemblyAI 就绪...')

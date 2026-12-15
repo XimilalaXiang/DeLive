@@ -18,6 +18,7 @@ import {
 } from '../../types/asr/vendors/sixtydb'
 
 import { getProxyWsUrl } from '../../utils/proxyUrl'
+import { connectProxyWebSocket } from '../../utils/proxyAuth'
 
 export class SixtydbProvider extends BaseASRProvider {
   readonly id = ASRVendor.Sixtydb
@@ -115,10 +116,9 @@ export class SixtydbProvider extends BaseASRProvider {
           if (hintsStr) params.set('languageHints', hintsStr)
         }
 
-        const proxyUrl = `${proxyBaseUrl}?${params.toString()}`
         console.log('[SixtydbProvider] 连接到代理服务器...')
 
-        this.ws = new WebSocket(proxyUrl)
+        this.ws = connectProxyWebSocket(proxyBaseUrl, params, { apiKey })
 
         this.ws.onopen = () => {
           console.log('[SixtydbProvider] 代理连接已建立，等待 60db 就绪...')
