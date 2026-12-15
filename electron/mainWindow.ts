@@ -34,6 +34,7 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       backgroundThrottling: false,
     },
     frame: false,

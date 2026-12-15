@@ -378,6 +378,7 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
         preload: path.join(__dirname, 'preload.js'),
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
       focusable: true,
       show: false,

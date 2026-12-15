@@ -132,6 +132,23 @@ if (!gotTheLock) {
   })
 
   app.whenReady().then(async () => {
+    const isAllowedMediaWebContents = (webContents: Electron.WebContents | null | undefined): boolean => (
+      Boolean(webContents)
+      && Boolean(mainWindow)
+      && !mainWindow!.isDestroyed()
+      && webContents!.id === mainWindow!.webContents.id
+    )
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+      callback(
+        isAllowedMediaWebContents(webContents)
+        && (permission === 'media' || permission === 'display-capture'),
+      )
+    })
+    session.defaultSession.setPermissionCheckHandler((webContents, permission) => (
+      isAllowedMediaWebContents(webContents)
+      && (permission === 'media' || permission === 'display-capture')
+    ))
+
     if (!process.env.HTTPS_PROXY && !process.env.HTTP_PROXY) {
       try {
         const proxy = await session.defaultSession.resolveProxy('https://api.mistral.ai')
