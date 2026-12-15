@@ -83,7 +83,8 @@ export function registerSafeStorageIpc(ipcMain: IpcMain): void {
     }
   })
 
-  ipcMain.handle('safe-storage-available', () => {
+  ipcMain.handle('safe-storage-available', (event) => {
+    assertTrustedSender(event, 'safe-storage-available')
     return safeStorage.isEncryptionAvailable()
   })
 }
