@@ -3,6 +3,7 @@ import os from 'os'
 import fs from 'fs'
 import path from 'path'
 import { assertTrustedSender } from './ipcSecurity'
+import { scrubDiagnosticText } from '../shared/diagnosticsScrub'
 
 interface DiagnosticData {
   generatedAt: string
@@ -38,7 +39,7 @@ const logRingBuffer: string[] = []
 
 function pushLog(level: string, ...args: unknown[]): void {
   const ts = new Date().toISOString()
-  const msg = args.map(a => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')
+  const msg = scrubDiagnosticText(args.map(a => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '))
   logRingBuffer.push(`[${ts}] [${level}] ${msg}`)
   if (logRingBuffer.length > LOG_RING_BUFFER_SIZE) {
     logRingBuffer.shift()
@@ -108,10 +109,10 @@ function collectDiagnostics(rendererPayload: { settings: Record<string, unknown>
     },
     settings: redactSecrets(rendererPayload.settings) as Record<string, unknown>,
     storage: {
-      userDataPath: app.getPath('userData'),
+      userDataPath: app.getPath('userData').replace(os.homedir(), '~'),
       localStorageKeySummary: rendererPayload.localStorageKeys,
     },
-    logs: [...logRingBuffer],
+    logs: logRingBuffer.map(scrubDiagnosticText),
   }
 }
 
