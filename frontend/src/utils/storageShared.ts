@@ -119,9 +119,33 @@ export function createTransaction<T>(
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, mode)
     const store = transaction.objectStore(storeName)
+    let result: T | undefined
+    let settled = false
 
-    transaction.onerror = () => reject(transaction.error ?? new Error(`IndexedDB transaction failed for ${storeName}`))
-    executor(store, resolve, reject)
+    const settleResolve = () => {
+      if (settled) return
+      settled = true
+      resolve(result as T)
+    }
+    const settleReject = (reason?: unknown) => {
+      if (settled) return
+      settled = true
+      reject(reason ?? new Error(`IndexedDB transaction failed for ${storeName}`))
+    }
+
+    // Resolve only after the transaction commits. request.onsuccess only means
+    // the request succeeded; a later quota/abort error would otherwise be lost.
+    transaction.oncomplete = () => settleResolve()
+    transaction.onerror = () => settleReject(transaction.error ?? new Error(`IndexedDB transaction failed for ${storeName}`))
+    transaction.onabort = () => settleReject(transaction.error ?? new Error(`IndexedDB transaction aborted for ${storeName}`))
+
+    try {
+      executor(store, (value) => {
+        result = value
+      }, settleReject)
+    } catch (error) {
+      settleReject(error)
+    }
   })
 }
 
