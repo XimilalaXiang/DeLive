@@ -300,6 +300,13 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
       }
 
       if (captionDraggable) return
+      if (!captionWindow.isVisible()) {
+        if (lastMouseInside) {
+          lastMouseInside = false
+          setCaptionInteractive(false)
+        }
+        return
+      }
 
       try {
         const mousePos = screen.getCursorScreenPoint()
@@ -318,7 +325,7 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
       } catch (error) {
         console.error('[Caption] 鼠标位置检测错误:', error)
       }
-    }, 100)
+    }, 250)
   }
 
   function isCursorInsideCaptionWindow(): boolean {
