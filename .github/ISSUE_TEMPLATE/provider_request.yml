@@ -1,0 +1,28 @@
+name: ASR provider request
+description: Request support for a new speech-to-text provider
+labels: [provider]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider name
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: API documentation URL
+    validations:
+      required: true
+  - type: textarea
+    id: capabilities
+    attributes:
+      label: Capabilities
+      description: Streaming / batch, token timestamps, diarization, translation, auth type, pricing notes.
+    validations:
+      required: true
+  - type: dropdown
+    id: file
+    attributes:
+      label: File transcription needed?
+      options: ['No', 'Yes', 'Not sure']
