@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Settings, Check, Volume2, Palette, Bot, Globe, Cloud, HardDrive, Info, Subtitles } from 'lucide-react'
 import { Button } from './ui'
-import { useUIStore } from '../stores/uiStore'
+import { useUIStore, type SettingsGroup } from '../stores/uiStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useSessionStore } from '../stores/sessionStore'
 import { useTagStore } from '../stores/tagStore'
@@ -33,8 +33,6 @@ import {
 import { testProviderConfig } from '../utils/providerConfigTest'
 import { getDefaultSettings } from '../utils/storageShared'
 
-type SettingsGroup = 'provider' | 'appearance' | 'caption' | 'aiPostProcess' | 'openApi' | 'cloudBackup' | 'dataManagement' | 'about'
-
 interface ApiKeyConfigProps {
   isOpen: boolean
   onClose: () => void
@@ -55,7 +53,7 @@ const NAV_ITEMS: { id: SettingsGroup; icon: typeof Settings; labelKey: string }[
 
 export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog }: ApiKeyConfigProps) {
   const isViewMode = mode === 'view'
-  const { t, language, setLanguage, colorTheme, setColorTheme } = useUIStore()
+  const { t, language, setLanguage, colorTheme, setColorTheme, settingsGroup, setSettingsGroup } = useUIStore()
   const {
     settings,
     updateSettings,
@@ -68,7 +66,8 @@ export function ApiKeyConfig({ isOpen, onClose, mode = 'modal', onViewChangelog 
   const { loadSessions } = useSessionStore()
   const { loadTags } = useTagStore()
 
-  const [activeGroup, setActiveGroup] = useState<SettingsGroup>('provider')
+  const activeGroup = settingsGroup
+  const setActiveGroup = setSettingsGroup
 
   const currentVendor = settings.currentVendor || 'soniox'
   const currentProvider = availableProviders.find(p => p.id === currentVendor)

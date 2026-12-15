@@ -19,7 +19,7 @@ import {
   SourcePicker,
   TitleBar,
   WaveformVisualizer,
-  type ToastMessage 
+  type ToastMessage
 } from './components'
 import { Sidebar } from './components/Sidebar'
 import { CommandPalette } from './components/CommandPalette'
@@ -35,7 +35,7 @@ function App() {
   const [showSourcePicker, setShowSourcePicker] = useState(false)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
   const [isInitialized, setIsInitialized] = useState(false)
-  const { initTheme, t, currentView, setView, backToLive } = useUIStore()
+  const { initTheme, t, currentView, setView, setSettingsGroup, backToLive } = useUIStore()
   const { loadSettings, settings, availableProviders } = useSettingsStore()
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarState()
   const { enabled: captionEnabled, toggle: toggleCaption } = useCaptionToggle()
@@ -53,6 +53,14 @@ function App() {
   const [lastFinishedSessionId, setLastFinishedSessionId] = useState<string | null>(null)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
   const [whatsNewShowAll, setWhatsNewShowAll] = useState(false)
+  const openCaptionSettings = useCallback(() => {
+    setSettingsGroup('caption')
+    setView('settings')
+  }, [setSettingsGroup, setView])
+
+  useEffect(() => {
+    return window.electronAPI?.onOpenCaptionSettings?.(openCaptionSettings)
+  }, [openCaptionSettings])
 
   useEffect(() => {
     // The main process keeps its own copy of the language for the tray, the
@@ -224,7 +232,7 @@ function App() {
         recordingState={recordingState}
         captionEnabled={captionEnabled}
         onToggleCaption={toggleCaption}
-        onOpenCaptionSettings={() => { /* Phase 5: open caption settings panel */ }}
+        onOpenCaptionSettings={openCaptionSettings}
       />
 
       {/* Main content area */}

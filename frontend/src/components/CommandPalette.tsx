@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useCallback, useState } from 'react'
 import { Search, Mic, FileText, FolderOpen, Monitor, Settings, Download } from 'lucide-react'
 import { useUIStore, type WorkspaceView } from '../stores/uiStore'
+import { exportAllData } from '../utils/storage'
 
 interface Command {
   id: string
@@ -27,8 +28,9 @@ export function CommandPalette() {
     }},
     { id: 'nav-settings', label: t.nav?.settings || 'Settings', shortcut: 'Ctrl+,', icon: Settings, action: () => setView('settings' as WorkspaceView) },
     { id: 'export-data', label: t.command?.exportData || 'Export Data', icon: Download, action: () => {
-      const btn = document.querySelector('[data-action="export-data"]') as HTMLButtonElement
-      btn?.click()
+      void exportAllData().catch((error) => {
+        console.error('[CommandPalette] Export failed:', error)
+      })
     }},
   ], [t, setView])
 

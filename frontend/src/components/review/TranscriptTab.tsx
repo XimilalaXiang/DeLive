@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, useCallback } from 'react'
-import { FileText, Languages, Play } from 'lucide-react'
+import { FileText, Languages } from 'lucide-react'
 import type { TranscriptSession } from '../../types'
 import { useUIStore } from '../../stores/uiStore'
 
@@ -125,26 +125,20 @@ export function TranscriptTab({ session }: TranscriptTabProps) {
                           {getSpeakerLabel(segment.speakerId, speakerNameMap)}
                         </span>
                         {segment.startMs != null && (
-                          <button
-                            className="inline-flex items-center gap-1 text-[10px] font-mono tabular-nums text-muted-foreground/60 hover:text-primary transition-colors"
-                            title={t.preview.jumpToTimestamp || 'Jump to timestamp'}
-                          >
-                            <Play className="h-2.5 w-2.5" />
+                          <span className="text-[10px] font-mono tabular-nums text-muted-foreground/60">
                             {formatMs(segment.startMs)}
-                          </button>
+                          </span>
                         )}
                       </div>
                     )}
                     {isSameSpeaker && segment.startMs != null && (
-                      <button
-                        className={`mb-0.5 inline-flex items-center gap-1 text-[10px] font-mono tabular-nums transition-colors ${
+                      <span
+                        className={`mb-0.5 inline-block text-[10px] font-mono tabular-nums ${
                           isHovered ? 'text-muted-foreground' : 'text-muted-foreground/30'
-                        } hover:text-primary`}
-                        title={t.preview.jumpToTimestamp || 'Jump to timestamp'}
+                        }`}
                       >
-                        <Play className="h-2.5 w-2.5" />
                         {formatMs(segment.startMs)}
-                      </button>
+                      </span>
                     )}
                     <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 m-0">
                       {segment.text}

@@ -43,6 +43,7 @@ const applyTheme = (resolvedTheme: ResolvedTheme) => {
 }
 
 export type WorkspaceView = 'live' | 'review' | 'topics' | 'file' | 'settings'
+export type SettingsGroup = 'provider' | 'appearance' | 'caption' | 'aiPostProcess' | 'openApi' | 'cloudBackup' | 'dataManagement' | 'about'
 
 export interface UIState {
   language: Language
@@ -58,7 +59,9 @@ export interface UIState {
 
   currentView: WorkspaceView
   reviewSessionId: string | null
+  settingsGroup: SettingsGroup
   setView: (view: WorkspaceView, reviewSessionId?: string | null) => void
+  setSettingsGroup: (group: SettingsGroup) => void
   openReview: (sessionId: string) => void
   backToLive: () => void
 
@@ -108,7 +111,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
   currentView: 'live',
   reviewSessionId: null,
+  settingsGroup: 'provider',
   setView: (view, reviewSessionId = null) => set({ currentView: view, reviewSessionId }),
+  setSettingsGroup: (group) => set({ settingsGroup: group }),
   openReview: (sessionId) => set({ currentView: 'review', reviewSessionId: sessionId }),
   backToLive: () => set({ currentView: 'live', reviewSessionId: null }),
 
