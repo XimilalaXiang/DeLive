@@ -142,3 +142,72 @@ export function exportToJson(session: TranscriptSession): void {
     filename,
   )
 }
+
+export async function buildSessionDocxBlob(
+  session: TranscriptSession,
+  tags?: Tag[],
+): Promise<Blob> {
+  const { Document, Packer, Paragraph, HeadingLevel } = await import('docx')
+  const tagNames = (tags || [])
+    .filter((tag) => session.tagIds?.includes(tag.id))
+    .map((tag) => tag.name)
+    .join(', ')
+  const speakerNameMap = Object.fromEntries(
+    (session.speakers || []).map((speaker) => [
+      speaker.id,
+      speaker.displayName?.trim() || speaker.label?.trim() || speaker.id,
+    ]),
+  )
+
+  const paragraphs: Array<InstanceType<typeof Paragraph>> = []
+  paragraphs.push(new Paragraph({ text: session.title || 'Transcript', heading: HeadingLevel.HEADING_1 }))
+  paragraphs.push(new Paragraph({ text: `${session.date} ${session.time}${tagNames ? ` · ${tagNames}` : ''}` }))
+
+  const segments = (session.segments || []).filter((segment) => segment.text.trim())
+  if (segments.length > 0) {
+    for (const segment of segments) {
+      const speaker = segment.speakerId
+        ? speakerNameMap[segment.speakerId] || segment.speakerId
+        : ''
+      paragraphs.push(new Paragraph({ text: speaker ? `${speaker}: ${segment.text.trim()}` : segment.text.trim() }))
+    }
+  } else if (session.transcript.trim()) {
+    for (const line of session.transcript.split(/\n+/)) {
+      if (line.trim()) paragraphs.push(new Paragraph({ text: line.trim() }))
+    }
+  }
+
+  const translated = session.translatedTranscript?.text?.trim()
+  if (translated) {
+    paragraphs.push(new Paragraph({ text: 'Translation', heading: HeadingLevel.HEADING_2 }))
+    for (const line of translated.split(/\n+/)) {
+      if (line.trim()) paragraphs.push(new Paragraph({ text: line.trim() }))
+    }
+  }
+
+  const postProcess = session.postProcess
+  if (postProcess?.summary?.trim()) {
+    paragraphs.push(new Paragraph({ text: 'AI Summary', heading: HeadingLevel.HEADING_2 }))
+    for (const line of postProcess.summary.split(/\n+/)) {
+      if (line.trim()) paragraphs.push(new Paragraph({ text: line.trim() }))
+    }
+  }
+  if (postProcess?.actionItems?.length) {
+    paragraphs.push(new Paragraph({ text: 'Action Items', heading: HeadingLevel.HEADING_2 }))
+    for (const item of postProcess.actionItems) paragraphs.push(new Paragraph({ text: `• ${item}` }))
+  }
+  if (postProcess?.keywords?.length) {
+    paragraphs.push(new Paragraph({ text: `Keywords: ${postProcess.keywords.join(', ')}` }))
+  }
+
+  const doc = new Document({
+    sections: [{ children: paragraphs }],
+  })
+  return Packer.toBlob(doc)
+}
+
+export async function exportToDocx(session: TranscriptSession, tags?: Tag[]): Promise<void> {
+  const blob = await buildSessionDocxBlob(session, tags)
+  const filename = `${session.title || 'transcript'}_${session.date}_${session.time.replace(':', '-')}.docx`.replace(/[\\/:*?"<>|]/g, '_')
+  triggerDownload(blob, filename)
+}

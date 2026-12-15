@@ -40,6 +40,7 @@ export {
 
 export {
   exportToTxt,
+  exportToDocx,
   exportToJson,
   exportToMarkdown,
   formatDate,
