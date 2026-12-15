@@ -35,7 +35,7 @@ CSP 在 Electron 层通过 `session.webRequest.onHeadersReceived` 注入：
 主窗口阻止导航到意外 URL。允许的源：
 
 - `http://localhost:5173`（开发服务器）
-- `file:`（生产打包应用）
+- `file://<app>/frontend/dist/index.html`（仅打包应用入口）
 - `devtools:`（开发工具）
 
 外部 URL 通过 `shell.openExternal` 打开。

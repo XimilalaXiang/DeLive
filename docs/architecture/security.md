@@ -35,7 +35,7 @@ CSP is injected at the Electron layer via `session.webRequest.onHeadersReceived`
 The main window blocks navigation to unexpected URLs. Allowed origins:
 
 - `http://localhost:5173` (development server)
-- `file:` (production packaged app)
+- `file://<app>/frontend/dist/index.html` (only the packaged app entry point)
 - `devtools:` (developer tools)
 
 External URLs are opened via `shell.openExternal` instead.

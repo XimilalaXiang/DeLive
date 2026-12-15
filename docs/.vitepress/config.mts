@@ -4,12 +4,12 @@ import { withMermaid } from 'vitepress-plugin-mermaid'
 export default withMermaid(
   defineConfig({
     title: 'DeLive',
-    description: 'System Audio Capture · 12 ASR Providers · Local-First AI Review Workspace',
+    description: 'System Audio Capture · 14 ASR Providers · Local-First AI Review Workspace',
     base: '/',
     head: [
       ['link', { rel: 'icon', href: '/logo.svg' }],
       ['meta', { property: 'og:title', content: 'DeLive — Desktop Transcription Workspace' }],
-      ['meta', { property: 'og:description', content: 'Capture system audio, transcribe with twelve ASR backends, and review with AI — correction, summaries, chat, mind maps. All local-first.' }],
+      ['meta', { property: 'og:description', content: 'Capture system audio, transcribe with fourteen ASR backends, and review with AI — correction, summaries, chat, mind maps. All local-first.' }],
       ['meta', { property: 'og:image', content: 'https://raw.githubusercontent.com/XimilalaXiang/DeLive/main/assets/header.png' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['script', {}, `

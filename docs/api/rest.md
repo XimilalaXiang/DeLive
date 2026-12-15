@@ -35,7 +35,7 @@ curl http://localhost:23456/api/v1/health
 ```json
 {
   "status": "ok",
-  "version": "1.7.0",
+  "version": "2.3.1",
   "apiEnabled": true,
   "liveClients": 0
 }
@@ -50,7 +50,7 @@ List sessions with optional filtering and pagination.
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `search` | string | Case-insensitive search in title and transcript |
-| `limit` | number | Max sessions to return (default: 20) |
+| `limit` | number | Max sessions to return (default: 50) |
 | `offset` | number | Pagination offset (default: 0) |
 | `topicId` | string | Filter by topic ID |
 | `status` | string | Filter by status (`recording`, `completed`, `interrupted`) |
@@ -117,8 +117,7 @@ curl http://localhost:23456/api/v1/sessions/abc123/summary
 
 ```json
 {
-  "id": "abc123",
-  "title": "Daily Standup",
+  "sessionId": "abc123",
   "postProcess": {
     "summary": "The team discussed...",
     "actionItems": ["Review PR #42", "Update docs"],
@@ -173,10 +172,10 @@ curl http://localhost:23456/api/v1/status
 
 ```json
 {
-  "version": "1.7.0",
-  "recording": false,
+  "version": "2.3.1",
+  "isRecording": false,
   "currentSessionId": null,
-  "currentProvider": null,
+  "recordingState": "idle",
   "liveClients": 0
 }
 ```

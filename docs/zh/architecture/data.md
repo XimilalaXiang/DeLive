@@ -66,7 +66,7 @@
 设置和标签 **镜像** 到 IndexedDB 以实现冗余。启动时如果 localStorage 为空但 IndexedDB 有数据，则从 IDB 恢复。
 
 ::: info
-主题 **仅** 存储在 localStorage 中，不包含在备份/导出中。
+主题存储在 localStorage 中，并包含在备份/导出中（备份 schema 3.0）。
 :::
 
 ## 会话生命周期

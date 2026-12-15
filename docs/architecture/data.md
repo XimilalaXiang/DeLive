@@ -67,7 +67,7 @@ Database `delive-app` at version 3 with four object stores:
 Settings and tags are **mirrored** to IndexedDB for redundancy. On startup, if localStorage is empty but IndexedDB has data, the values are restored from IDB.
 
 ::: info
-Topics are stored **only** in localStorage and are not included in backup/export.
+Topics are stored in localStorage and are included in backup/export (backup schema 3.0).
 :::
 
 ## Session Lifecycle
@@ -106,7 +106,7 @@ On `loadSessions()`, any session with `status: 'recording'` is marked as `interr
 
 `backupStorage.ts` handles data portability:
 
-- **Export**: `exportAllData()` → JSON file with sessions, tags, and settings (version 2.0, schema version 2)
+- **Export**: `exportAllData()` → JSON file with sessions, tags, and settings (version 3.0, schema version 3)
 - **Import overwrite**: replaces all data (preserves existing API key if set)
 - **Import merge**: adds only new sessions and tags by ID
 - **Normalization**: validates and repairs data structure on import

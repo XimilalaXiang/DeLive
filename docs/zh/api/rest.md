@@ -35,7 +35,7 @@ curl http://localhost:23456/api/v1/health
 ```json
 {
   "status": "ok",
-  "version": "1.7.0",
+  "version": "2.3.1",
   "apiEnabled": true,
   "liveClients": 0
 }
@@ -50,7 +50,7 @@ curl http://localhost:23456/api/v1/health
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | `search` | string | 在标题和转录中不区分大小写搜索 |
-| `limit` | number | 最大返回会话数（默认：20） |
+| `limit` | number | 最大返回会话数（默认：50） |
 | `offset` | number | 分页偏移量（默认：0） |
 | `topicId` | string | 按主题 ID 过滤 |
 | `status` | string | 按状态过滤（`recording`、`completed`、`interrupted`） |
@@ -117,8 +117,7 @@ curl http://localhost:23456/api/v1/sessions/abc123/summary
 
 ```json
 {
-  "id": "abc123",
-  "title": "Daily Standup",
+  "sessionId": "abc123",
   "postProcess": {
     "summary": "团队讨论了...",
     "actionItems": ["审查 PR #42", "更新文档"],
@@ -159,10 +158,10 @@ curl http://localhost:23456/api/v1/status
 
 ```json
 {
-  "version": "1.7.0",
-  "recording": false,
+  "version": "2.3.1",
+  "isRecording": false,
   "currentSessionId": null,
-  "currentProvider": null,
+  "recordingState": "idle",
   "liveClients": 0
 }
 ```

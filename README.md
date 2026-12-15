@@ -299,7 +299,7 @@ DeLive/
 | Frontend | React 18.3 + TypeScript 5.6 + Vite 6 |
 | Styling | Tailwind CSS 3.4 |
 | State management | Zustand 4.5 |
-| Testing | Vitest 4 (373 tests / 44 files) |
+| Testing | Vitest 4 (422 tests / 54 files) |
 | Persistence | IndexedDB, localStorage, Electron safeStorage |
 | Packaging | electron-builder + GitHub Actions |
 
