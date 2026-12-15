@@ -4,7 +4,7 @@ import { createConcurrencyQueue } from '../concurrencyQueue'
 describe('createConcurrencyQueue', () => {
   it('runs tasks up to the limit and drains pending tasks', async () => {
     const queue = createConcurrencyQueue(2)
-    let release: Array<() => void> = []
+    const release: Array<() => void> = []
     const started: number[] = []
     const task = (id: number) => () => new Promise<void>((resolve) => {
       started.push(id)
