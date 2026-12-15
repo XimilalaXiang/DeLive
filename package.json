@@ -38,7 +38,7 @@
     "@types/adm-zip": "^0.5.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
-    "@types/pako": "^2.0.4",
+    "@types/pako": "^3.0.0",
     "@types/ws": "^8.18.1",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
@@ -195,7 +195,7 @@
     "electron-updater": "^6.8.11",
     "express": "^4.22.3",
     "https-proxy-agent": "^7.0.6",
-    "pako": "^2.1.0",
+    "pako": "^3.0.3",
     "ws": "^8.23.2"
   }
 }
