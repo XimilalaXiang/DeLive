@@ -11,7 +11,8 @@ interface RegisterUpdaterIpcOptions {
 }
 
 export function registerUpdaterIpc(options: RegisterUpdaterIpcOptions): void {
-  options.ipcMain.handle('check-for-updates', async () => {
+  options.ipcMain.handle('check-for-updates', async (event) => {
+    assertTrustedSender(event, 'check-for-updates')
     if (options.isDev) {
       return { error: '开发模式下不支持自动更新' }
     }

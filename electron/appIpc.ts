@@ -69,11 +69,13 @@ function clearWindowsAutoLaunchEntries(): void {
 }
 
 export function registerAppIpc(options: RegisterAppIpcOptions): void {
-  options.ipcMain.handle('get-app-version', () => {
+  options.ipcMain.handle('get-app-version', (event) => {
+    assertTrustedSender(event, 'get-app-version')
     return app.getVersion()
   })
 
-  options.ipcMain.handle('minimize-to-tray', () => {
+  options.ipcMain.handle('minimize-to-tray', (event) => {
+    assertTrustedSender(event, 'minimize-to-tray')
     if (options.isTrayReady()) {
       options.hideMainWindow()
       if (process.platform === 'darwin') {
@@ -85,12 +87,14 @@ export function registerAppIpc(options: RegisterAppIpcOptions): void {
     options.minimizeMainWindow()
   })
 
-  options.ipcMain.handle('window-minimize', (_event, source?: string) => {
+  options.ipcMain.handle('window-minimize', (event, source?: string) => {
+    assertTrustedSender(event, 'window-minimize')
     options.onWindowMinimize?.(source)
     options.minimizeMainWindow()
   })
 
-  options.ipcMain.handle('window-maximize', () => {
+  options.ipcMain.handle('window-maximize', (event) => {
+    assertTrustedSender(event, 'window-maximize')
     if (options.isMainWindowMaximized()) {
       options.unmaximizeMainWindow()
     } else {
@@ -98,16 +102,19 @@ export function registerAppIpc(options: RegisterAppIpcOptions): void {
     }
   })
 
-  options.ipcMain.handle('window-close', () => {
+  options.ipcMain.handle('window-close', (event) => {
+    assertTrustedSender(event, 'window-close')
     options.onWindowClose?.()
     options.closeMainWindow()
   })
 
-  options.ipcMain.handle('window-is-maximized', () => {
+  options.ipcMain.handle('window-is-maximized', (event) => {
+    assertTrustedSender(event, 'window-is-maximized')
     return options.isMainWindowMaximized()
   })
 
-  options.ipcMain.handle('get-auto-launch', () => {
+  options.ipcMain.handle('get-auto-launch', (event) => {
+    assertTrustedSender(event, 'get-auto-launch')
     return getAutoLaunchEnabled()
   })
 

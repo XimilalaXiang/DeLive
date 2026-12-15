@@ -1,4 +1,5 @@
 import { desktopCapturer, session, type BrowserWindow, type IpcMain } from 'electron'
+import { assertTrustedSender } from './ipcSecurity'
 
 // Electron 的 display media callback 类型在这里不稳定，沿用主进程旧实现的宽类型。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -100,16 +101,19 @@ interface RegisterDesktopSourceIpcOptions {
 
 export function registerDesktopSourceIpc({ ipcMain, controller }: RegisterDesktopSourceIpcOptions): void {
   ipcMain.removeHandler('select-source')
-  ipcMain.handle('select-source', async (_event, sourceId: string) => {
+  ipcMain.handle('select-source', async (event, sourceId: string) => {
+    assertTrustedSender(event, 'select-source')
     return controller.selectSource(sourceId)
   })
 
   ipcMain.removeHandler('cancel-source-selection')
-  ipcMain.handle('cancel-source-selection', () => {
+  ipcMain.handle('cancel-source-selection', (event) => {
+    assertTrustedSender(event, 'cancel-source-selection')
     controller.cancelSourceSelection()
   })
 
-  ipcMain.handle('get-desktop-sources', async () => {
+  ipcMain.handle('get-desktop-sources', async (event) => {
+    assertTrustedSender(event, 'get-desktop-sources')
     try {
       return await controller.listDesktopSources()
     } catch (error) {

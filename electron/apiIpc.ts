@@ -76,11 +76,13 @@ const RESPONSE_CHANNELS = [
 export function registerApiIpc({ ipcMain, getMainWindow }: RegisterApiIpcOptions): void {
   _getMainWindow = getMainWindow
 
-  ipcMain.on('api-notify-session-start', (_event, sessionId: string) => {
+  ipcMain.on('api-notify-session-start', (event, sessionId: string) => {
+    if (!isTrustedSender(event)) return
     broadcastSessionEvent('session-start', sessionId)
   })
 
-  ipcMain.on('api-notify-session-end', (_event, sessionId: string) => {
+  ipcMain.on('api-notify-session-end', (event, sessionId: string) => {
+    if (!isTrustedSender(event)) return
     broadcastSessionEvent('session-end', sessionId)
   })
 

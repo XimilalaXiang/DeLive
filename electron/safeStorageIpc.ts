@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { app } from 'electron'
 import { assertTrustedSender } from './ipcSecurity'
+import { isAllowedSafeStorageKey } from '../shared/safeStorageKeys'
 
 const SAFE_STORE_DIR = 'safe-store'
 const SAFE_PREFIX = 'ss_'
@@ -26,6 +27,7 @@ function keyFilePath(key: string): string {
 export function registerSafeStorageIpc(ipcMain: IpcMain): void {
   ipcMain.handle('safe-storage-set', (event, key: string, value: string) => {
     assertTrustedSender(event, 'safe-storage-set')
+    if (!isAllowedSafeStorageKey(key)) throw new Error('Invalid safe storage key')
 
     if (!safeStorage.isEncryptionAvailable()) {
       console.warn('[SafeStorage] Encryption not available, storing in plaintext fallback')
@@ -45,6 +47,7 @@ export function registerSafeStorageIpc(ipcMain: IpcMain): void {
 
   ipcMain.handle('safe-storage-get', (event, key: string) => {
     assertTrustedSender(event, 'safe-storage-get')
+    if (!isAllowedSafeStorageKey(key)) return null
 
     if (!safeStorage.isEncryptionAvailable()) {
       return null
@@ -66,6 +69,7 @@ export function registerSafeStorageIpc(ipcMain: IpcMain): void {
 
   ipcMain.handle('safe-storage-delete', (event, key: string) => {
     assertTrustedSender(event, 'safe-storage-delete')
+    if (!isAllowedSafeStorageKey(key)) return false
 
     const filePath = keyFilePath(key)
     try {

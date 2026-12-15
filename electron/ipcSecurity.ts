@@ -69,13 +69,15 @@ export function isPathAllowed(targetPath: string): boolean {
 
 const DEV_SERVER_ORIGIN = 'http://localhost:5173'
 const APP_INDEX_PATH = path.resolve(__dirname, '../../frontend/dist/index.html')
+const APP_CAPTION_PATH = path.resolve(__dirname, '../../frontend/dist/caption.html')
 
 export function isAllowedNavigationUrl(url: string, isDev = false): boolean {
   try {
     const parsed = new URL(url)
     if (parsed.protocol === 'file:') {
       try {
-        return path.resolve(fileURLToPath(parsed)) === APP_INDEX_PATH
+        const filePath = path.resolve(fileURLToPath(parsed))
+        return filePath === APP_INDEX_PATH || filePath === APP_CAPTION_PATH
       } catch {
         return false
       }

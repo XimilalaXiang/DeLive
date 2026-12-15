@@ -11,7 +11,7 @@ import { registerAppShortcuts } from './shortcuts'
 import { createAppTray, findIconPath, rebuildTrayMenu } from './tray'
 import { registerUpdaterIpc } from './updaterIpc'
 import { installLogInterceptor, registerDiagnosticsIpc } from './diagnosticsIpc'
-import { registerTrustedWindow } from './ipcSecurity'
+import { assertTrustedSender, registerTrustedWindow } from './ipcSecurity'
 import { registerSafeStorageIpc } from './safeStorageIpc'
 import { startVolcProxyServer, getProxyPort } from './volcProxy'
 import { registerApiIpc } from './apiIpc'
@@ -297,9 +297,13 @@ registerApiIpc({
   getMainWindow: () => mainWindow,
 })
 
-ipcMain.handle('get-proxy-port', () => getProxyPort())
+ipcMain.handle('get-proxy-port', (event) => {
+  assertTrustedSender(event, 'get-proxy-port')
+  return getProxyPort()
+})
 
-ipcMain.handle('lang:change', (_event, lang: string) => {
+ipcMain.handle('lang:change', (event, lang: string) => {
+  assertTrustedSender(event, 'lang:change')
   if (lang === 'zh' || lang === 'en' || lang === 'ko') {
     refreshElectronLang(lang as 'zh' | 'en' | 'ko')
   } else {
