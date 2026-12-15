@@ -66,6 +66,7 @@ export abstract class WindowedBatchTranscriptionProvider<TChunk> extends BaseASR
   private transcribeLoop: ReturnType<typeof setInterval> | null = null
   private transcribeTimer: ReturnType<typeof setTimeout> | null = null
   private inFlight = false
+  private transcribeTask: Promise<void> | null = null
   private pendingFinal = false
   private hasPendingAudio = false
   private hypothesis = new HypothesisBuffer()
@@ -133,10 +134,14 @@ export abstract class WindowedBatchTranscriptionProvider<TChunk> extends BaseASR
   async disconnect(): Promise<void> {
     this.clearScheduler()
 
+    if (this.inFlight) {
+      this.pendingFinal = true
+      await (this.transcribeTask ?? Promise.resolve())
+    }
+
     if (this.audioWindow.hasData()) {
       this.pendingFinal = true
       await this.transcribe(true)
-      return
     }
 
     this.endWindowedSession()
@@ -205,16 +210,31 @@ export abstract class WindowedBatchTranscriptionProvider<TChunk> extends BaseASR
     }
   }
 
-  private async transcribe(isFinal: boolean): Promise<void> {
+  private transcribe(isFinal: boolean): Promise<void> {
     const config = this._config
     if (!config || !this.audioWindow.hasData()) {
-      return
+      return Promise.resolve()
     }
 
     if (this.inFlight) {
       if (isFinal) {
         this.pendingFinal = true
       }
+      return this.transcribeTask ?? Promise.resolve()
+    }
+
+    const task = this.runTranscribe(isFinal)
+    this.transcribeTask = task
+    const clearTask = () => {
+      if (this.transcribeTask === task) this.transcribeTask = null
+    }
+    void task.then(clearTask, clearTask)
+    return task
+  }
+
+  private async runTranscribe(isFinal: boolean): Promise<void> {
+    const config = this._config
+    if (!config || !this.audioWindow.hasData()) {
       return
     }
 
@@ -315,6 +335,7 @@ export abstract class WindowedBatchTranscriptionProvider<TChunk> extends BaseASR
     this.clearScheduler()
     this.audioWindow.clear()
     this.inFlight = false
+    this.transcribeTask = null
     this.pendingFinal = false
     this.hasPendingAudio = false
     this.hypothesis.reset()

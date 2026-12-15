@@ -146,13 +146,17 @@ function formatRuntimeExitError(code: number | null, signal: NodeJS.Signals | nu
 async function waitForRuntimeReady(
   baseUrl: string,
   isCancelled: () => boolean = () => false,
-  timeoutMs = 20000
+  timeoutMs = 20000,
+  isProcessAlive: () => boolean = () => true,
 ): Promise<void> {
   const startedAt = Date.now()
 
   while (Date.now() - startedAt < timeoutMs) {
     if (isCancelled()) {
       throw new Error('本地 runtime 已停止')
+    }
+    if (!isProcessAlive()) {
+      throw new Error('本地 runtime 进程已退出')
     }
     for (const endpoint of ['/', '/inference']) {
       try {
@@ -165,6 +169,9 @@ async function waitForRuntimeReady(
           })
 
           if (response.status < 500) {
+            if (!isProcessAlive()) {
+              throw new Error('本地 runtime 进程已退出')
+            }
             return
           }
         } finally {
@@ -365,18 +372,27 @@ async function startLocalRuntimeProcessNow(
     const previousState = localRuntimeStates.get(runtimeId) || { status: 'stopped' as LocalRuntimeStatus }
     const lastLogs = previousState.lastLogs || []
     const latestLog = lastLogs[lastLogs.length - 1]
+    const stoppedByRequest = previousState.status === 'stopped'
     localRuntimeStates.set(runtimeId, {
       ...previousState,
-      status: previousState.status === 'stopped' ? 'stopped' : 'error',
+      status: stoppedByRequest ? 'stopped' : 'error',
       process: undefined,
-      lastError: code === 0 && previousState.status === 'stopped'
+      lastError: stoppedByRequest
         ? undefined
         : formatRuntimeExitError(code, signal, latestLog),
     })
   })
 
   try {
-    await waitForRuntimeReady(resolved.baseUrl, () => getStopGeneration(runtimeId) !== generation)
+    await waitForRuntimeReady(
+      resolved.baseUrl,
+      () => getStopGeneration(runtimeId) !== generation,
+      20000,
+      () => child.exitCode === null && child.signalCode === null,
+    )
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error('本地 runtime 进程已退出')
+    }
     const currentState = localRuntimeStates.get(runtimeId) || { status: 'starting' as LocalRuntimeStatus }
     localRuntimeStates.set(runtimeId, {
       ...currentState,

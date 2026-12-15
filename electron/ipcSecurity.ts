@@ -1,5 +1,7 @@
 import { app, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
 type TrustedWindowProvider = () => BrowserWindow | null
 
@@ -9,9 +11,14 @@ export function registerTrustedWindow(provider: TrustedWindowProvider): void {
   trustedWindows.push(provider)
 }
 
-export function isTrustedSender(event: Pick<IpcMainInvokeEvent, 'sender'>): boolean {
+export function isTrustedSender(
+  event: Pick<IpcMainInvokeEvent, 'sender'> & { senderFrame?: { url?: string } | null },
+): boolean {
   const senderWc = event.sender
   if (senderWc.isDestroyed()) return false
+
+  const senderFrameUrl = event.senderFrame?.url
+  if (senderFrameUrl && !isAllowedNavigationUrl(senderFrameUrl, true)) return false
 
   for (const getWindow of trustedWindows) {
     const win = getWindow()
@@ -46,22 +53,36 @@ function initSafePathRoots(): void {
 
 export function isPathAllowed(targetPath: string): boolean {
   initSafePathRoots()
-  const resolved = path.resolve(targetPath)
-  return SAFE_PATH_ROOTS.some(root => resolved.startsWith(root + path.sep) || resolved === root)
+  const normalize = (value: string) => process.platform === 'win32' ? value.toLowerCase() : value
+  let resolved = path.resolve(targetPath)
+  try {
+    resolved = fs.realpathSync.native(resolved)
+  } catch {
+    // Path may not exist yet; compare the lexical path below.
+  }
+  return SAFE_PATH_ROOTS.some((root) => {
+    const normalizedRoot = normalize(path.resolve(root))
+    const normalizedResolved = normalize(resolved)
+    return normalizedResolved.startsWith(normalizedRoot + path.sep) || normalizedResolved === normalizedRoot
+  })
 }
 
-const ALLOWED_NAVIGATION_ORIGINS = new Set([
-  'http://localhost:5173',
-  'file://',
-])
+const DEV_SERVER_ORIGIN = 'http://localhost:5173'
+const APP_INDEX_PATH = path.resolve(__dirname, '../../frontend/dist/index.html')
 
-export function isAllowedNavigationUrl(url: string): boolean {
+export function isAllowedNavigationUrl(url: string, isDev = false): boolean {
   try {
     const parsed = new URL(url)
-    if (parsed.protocol === 'file:') return true
-    if (parsed.protocol === 'devtools:') return true
-    const origin = parsed.origin
-    return ALLOWED_NAVIGATION_ORIGINS.has(origin)
+    if (parsed.protocol === 'file:') {
+      try {
+        return path.resolve(fileURLToPath(parsed)) === APP_INDEX_PATH
+      } catch {
+        return false
+      }
+    }
+    if (isDev && parsed.origin === DEV_SERVER_ORIGIN) return true
+    if (isDev && parsed.protocol === 'devtools:') return true
+    return false
   } catch {
     return false
   }

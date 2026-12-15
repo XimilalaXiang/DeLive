@@ -1,5 +1,10 @@
 import type { AppSettings, Tag, Topic } from '../types'
 import {
+  getSettingsSecretEntries,
+  isSafeStorageActive,
+  redactSettingsForStorage,
+} from './settingsSecretFields'
+import {
   createTransaction,
   getDefaultSettings,
   getMetaValue,
@@ -147,12 +152,19 @@ export function getSettings(): AppSettings {
 }
 
 export function saveSettings(settings: AppSettings): void {
+  if (isSafeStorageActive() && typeof window !== 'undefined' && window.electronAPI?.safeStorageSet) {
+    for (const entry of getSettingsSecretEntries(settings)) {
+      void window.electronAPI.safeStorageSet(entry.storageKey, entry.value)
+    }
+  }
+
+  const persistedSettings = isSafeStorageActive() ? redactSettingsForStorage(settings) : settings
   writeJsonToLocalStorage(
     STORAGE_KEYS.SETTINGS,
-    settings,
+    persistedSettings,
     'Failed to save settings to localStorage:',
   )
-  void mirrorSettingsToIdb(settings)
+  void mirrorSettingsToIdb(persistedSettings)
 }
 
 export function getTopics(): Topic[] {

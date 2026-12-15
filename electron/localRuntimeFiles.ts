@@ -64,7 +64,10 @@ export function isLikelyIncompleteManagedWhisperCppBinary(runtimeId: string, bin
   const normalizedBinaryPath = path.resolve(binaryPath)
   const normalizedManagedPath = path.resolve(managedPath)
 
-  if (!normalizedBinaryPath.startsWith(normalizedManagedPath)) {
+  if (
+    normalizedBinaryPath !== normalizedManagedPath
+    && !normalizedBinaryPath.startsWith(normalizedManagedPath + path.sep)
+  ) {
     return false
   }
 

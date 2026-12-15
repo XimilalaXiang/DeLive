@@ -728,6 +728,9 @@ export async function askQuestionForSessionStreaming(
   if (!normalizedQuestion) throwUserError('enterQuestion')
 
   const conversationId = options?.conversationId?.trim()
+  const requestSignal = options?.signal
+    ? AbortSignal.any([options.signal, AbortSignal.timeout(120_000)])
+    : AbortSignal.timeout(120_000)
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -754,7 +757,7 @@ export async function askQuestionForSessionStreaming(
         },
       ],
     }),
-    signal: options?.signal,
+    signal: requestSignal,
   })
 
   if (!res.ok) {
@@ -769,6 +772,26 @@ export async function askQuestionForSessionStreaming(
   let buffer = ''
   let fullText = ''
 
+  const consumeLine = (line: string): void => {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) return
+    const data = trimmed.slice(5).trim()
+    if (data === '[DONE]') return
+
+    try {
+      const parsed = JSON.parse(data) as {
+        choices?: Array<{ delta?: { content?: string } }>
+      }
+      const content = parsed.choices?.[0]?.delta?.content
+      if (content) {
+        fullText += content
+        callbacks.onChunk(fullText)
+      }
+    } catch {
+      // skip malformed JSON chunks
+    }
+  }
+
   try {
     while (true) {
       const { done, value } = await reader.read()
@@ -778,31 +801,16 @@ export async function askQuestionForSessionStreaming(
       const lines = buffer.split('\n')
       buffer = lines.pop() || ''
 
-      for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed || !trimmed.startsWith('data:')) continue
-        const data = trimmed.slice(5).trim()
-        if (data === '[DONE]') continue
-
-        try {
-          const parsed = JSON.parse(data) as {
-            choices?: Array<{ delta?: { content?: string } }>
-          }
-          const content = parsed.choices?.[0]?.delta?.content
-          if (content) {
-            fullText += content
-            callbacks.onChunk(fullText)
-          }
-        } catch {
-          // skip malformed JSON chunks
-        }
-      }
+      for (const line of lines) consumeLine(line)
     }
+
+    // Flush the last line and any trailing decoded bytes that did not end in '\n'.
+    buffer += decoder.decode()
+    for (const line of buffer.split('\n')) consumeLine(line)
 
     const result = parseSessionQaResponse(fullText, model)
     callbacks.onDone(fullText, result)
   } catch (err) {
-    if (options?.signal?.aborted) return
     callbacks.onError(err instanceof Error ? err : new Error(String(err)))
   } finally {
     reader.releaseLock()

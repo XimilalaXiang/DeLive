@@ -76,7 +76,7 @@ import {
 } from '../utils/sixtydbFileApi'
 import { createBundledRuntimeManager } from '../utils/localRuntimeManager'
 import { getFileTranscriptionConfigError } from '../utils/fileTranscriptionRouting'
-import { buildProviderConnectConfig } from '../utils/providerConfig'
+import { buildOpenAITranscriptionEndpoint, buildProviderConnectConfig } from '../utils/providerConfig'
 import type { ProviderConfigData } from '../types'
 
 /* ─── Soniox result conversion ──────────────────────────────── */
@@ -716,7 +716,7 @@ async function executeLocalOpenAI(
 ): Promise<TranscriptionResult> {
   updateJob(jobId, { status: 'uploading', progress: 20 })
 
-  const endpoint = `${baseUrl.replace(/\/+$/, '')}/v1/audio/transcriptions`
+  const endpoint = buildOpenAITranscriptionEndpoint(baseUrl)
 
   updateJob(jobId, { status: 'transcribing', progress: 40 })
 

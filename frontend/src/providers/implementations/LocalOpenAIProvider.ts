@@ -12,6 +12,7 @@ import {
 } from '../../types/asr/vendors/localOpenAI'
 import { getMediaRecorderChunkDurationMs } from '../../utils/rollingAudioBuffer'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
+import { buildOpenAITranscriptionEndpoint } from '../../utils/providerConfig'
 
 const LOCAL_OPENAI_TRANSCRIBE_INTERVAL_MS = 1200
 const LOCAL_OPENAI_MAX_WINDOW_MS = 45000
@@ -150,7 +151,7 @@ export class LocalOpenAIProvider extends WindowedBatchTranscriptionProvider<Blob
     const model = this.normalizeModel(config.model)
     const apiKey = this.normalizeOptional(config.apiKey)
 
-    const endpoint = `${baseUrl}/v1/audio/transcriptions`
+    const endpoint = buildOpenAITranscriptionEndpoint(baseUrl)
     const fileBlob = this.buildAudioBlob(chunks)
     const formData = new FormData()
     formData.append('file', fileBlob, this.getAudioFileName(fileBlob))

@@ -1,7 +1,12 @@
 import type { AppSettings } from '../types'
 import { getSettings, saveSettings } from './settingsStorage'
+import {
+  SAFE_STORAGE_PLACEHOLDER,
+  providerSecretStorageKey,
+  setSafeStorageActive,
+} from './settingsSecretFields'
 
-export const SAFE_STORAGE_PLACEHOLDER = '{{SAFE_STORAGE}}'
+export { SAFE_STORAGE_PLACEHOLDER } from './settingsSecretFields'
 
 function safeStorageKeyFor(path: string): string {
   return `provider_secret_${path}`
@@ -11,6 +16,7 @@ export async function migrateApiKeysToSafeStorage(): Promise<void> {
   if (!window.electronAPI?.safeStorageAvailable) return
   const available = await window.electronAPI.safeStorageAvailable()
   if (!available) return
+  setSafeStorageActive(true)
 
   const settings = getSettings()
   let changed = false
@@ -28,17 +34,15 @@ export async function migrateApiKeysToSafeStorage(): Promise<void> {
 
   if (settings.providerConfigs) {
     for (const [vendorId, config] of Object.entries(settings.providerConfigs)) {
-      if (
-        config.apiKey
-        && typeof config.apiKey === 'string'
-        && config.apiKey !== SAFE_STORAGE_PLACEHOLDER
-      ) {
+      for (const field of ['apiKey', 'appKey', 'accessKey', 'apiToken'] as const) {
+        const value = (config as Record<string, unknown>)[field]
+        if (typeof value !== 'string' || !value || value === SAFE_STORAGE_PLACEHOLDER) continue
         const stored = await window.electronAPI.safeStorageSet(
-          safeStorageKeyFor(vendorId),
-          config.apiKey,
+          providerSecretStorageKey(vendorId, field),
+          value,
         )
         if (stored) {
-          config.apiKey = SAFE_STORAGE_PLACEHOLDER
+          ;(config as Record<string, unknown>)[field] = SAFE_STORAGE_PLACEHOLDER
           changed = true
         }
       }
@@ -121,10 +125,11 @@ export async function resolveApiKeysFromSafeStorage(
   if (resolved.providerConfigs) {
     resolved.providerConfigs = { ...resolved.providerConfigs }
     for (const [vendorId, config] of Object.entries(resolved.providerConfigs)) {
-      if (config.apiKey === SAFE_STORAGE_PLACEHOLDER) {
-        const value = await window.electronAPI.safeStorageGet(safeStorageKeyFor(vendorId))
+      for (const field of ['apiKey', 'appKey', 'accessKey', 'apiToken'] as const) {
+        if ((config as Record<string, unknown>)[field] !== SAFE_STORAGE_PLACEHOLDER) continue
+        const value = await window.electronAPI.safeStorageGet(providerSecretStorageKey(vendorId, field))
         if (value) {
-          resolved.providerConfigs[vendorId] = { ...config, apiKey: value }
+          resolved.providerConfigs[vendorId] = { ...config, [field]: value }
         }
       }
     }

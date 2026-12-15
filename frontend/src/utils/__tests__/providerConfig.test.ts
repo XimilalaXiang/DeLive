@@ -5,6 +5,7 @@ import {
   getMissingRequiredConfigKeys,
   getMissingRequiredConfigLabels,
   isProviderConfigured,
+  buildOpenAITranscriptionEndpoint,
 } from '../providerConfig'
 import type { ASRProviderInfo } from '../../types/asr'
 
@@ -156,5 +157,26 @@ describe('isProviderConfigured', () => {
     })
     expect(isProviderConfigured(provider, { modelPath: '/models/ggml-base.bin' })).toBe(true)
     expect(isProviderConfigured(provider, {})).toBe(false)
+  })
+})
+
+describe('buildOpenAITranscriptionEndpoint', () => {
+  it('appends /v1/audio/transcriptions to a bare base URL', () => {
+    expect(buildOpenAITranscriptionEndpoint('http://localhost:8000'))
+      .toBe('http://localhost:8000/v1/audio/transcriptions')
+  })
+
+  it('does not duplicate /v1 when the user pasted an OpenAI-style base URL', () => {
+    expect(buildOpenAITranscriptionEndpoint('http://localhost:8000/v1'))
+      .toBe('http://localhost:8000/v1/audio/transcriptions')
+    expect(buildOpenAITranscriptionEndpoint('http://localhost:8000/v1/'))
+      .toBe('http://localhost:8000/v1/audio/transcriptions')
+  })
+
+  it('keeps a full endpoint unchanged and trims trailing slashes', () => {
+    expect(buildOpenAITranscriptionEndpoint('http://localhost:8000/v1/audio/transcriptions'))
+      .toBe('http://localhost:8000/v1/audio/transcriptions')
+    expect(buildOpenAITranscriptionEndpoint('http://localhost:8000///'))
+      .toBe('http://localhost:8000/v1/audio/transcriptions')
   })
 })

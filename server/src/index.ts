@@ -11,12 +11,13 @@ import { createAssemblyAIProxyServer } from './assemblyaiProxy.js'
 import { createElevenLabsProxyServer } from './elevenlabsProxy.js'
 import { createGladiaProxyServer } from './gladiaProxy.js'
 import { createSixtydbProxyServer } from './sixtydbProxy.js'
+import { isAllowedAppOrigin, isLoopbackHostHeader } from '../../shared/localApiGuard.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 const app = express()
-const PORT = process.env.PORT || 23456
+const PORT = Number(process.env.PORT) || 23456
 
 const server = createServer(app)
 
@@ -78,7 +79,18 @@ server.on('upgrade', (request, socket, head) => {
 })
 
 // 中间件
-app.use(cors())
+app.use((req, res, next) => {
+  if (!isLoopbackHostHeader(req.headers.host)) {
+    res.status(403).json({ error: 'Forbidden host' })
+    return
+  }
+  next()
+})
+app.use(cors({
+  origin: (origin, callback) => {
+    callback(null, !origin || isAllowedAppOrigin(origin))
+  },
+}))
 app.use(express.json())
 
 // API路由：生成临时API密钥
@@ -135,7 +147,7 @@ if (process.env.NODE_ENV === 'production') {
   })
 }
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`)
   console.log(`🔌 WebSocket proxy for Volcengine available at ws://localhost:${PORT}/ws/volc`)
   console.log(`🔌 WebSocket proxy for Mistral available at ws://localhost:${PORT}/ws/mistral`)

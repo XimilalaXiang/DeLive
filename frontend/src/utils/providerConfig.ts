@@ -75,3 +75,15 @@ export function isProviderConfigured(
   if (!provider) return false
   return getMissingRequiredConfigKeys(provider, providerConfig).length === 0
 }
+
+/**
+ * Build the OpenAI-compatible audio transcription endpoint from a base URL.
+ * Users commonly paste an OpenAI-style base URL that already ends in /v1
+ * (http://localhost:8000/v1); appending /v1 again produced /v1/v1/...
+ */
+export function buildOpenAITranscriptionEndpoint(baseUrl: string): string {
+  const normalized = baseUrl.trim().replace(/\/+$/, '')
+  if (/\/v1\/audio\/transcriptions$/i.test(normalized)) return normalized
+  if (/\/v1$/i.test(normalized)) return `${normalized}/audio/transcriptions`
+  return `${normalized}/v1/audio/transcriptions`
+}

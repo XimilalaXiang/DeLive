@@ -27,7 +27,11 @@ async function callApi(path) {
     }
     return await response.json()
   } catch (error) {
-    if (error.name === 'TimeoutError' || error.code === 'ECONNREFUSED') {
+    if (
+      error.name === 'TimeoutError'
+      || error.code === 'ECONNREFUSED'
+      || error.cause?.code === 'ECONNREFUSED'
+    ) {
       throw new Error('DeLive is not running or API is unreachable. Please start DeLive first.')
     }
     throw error

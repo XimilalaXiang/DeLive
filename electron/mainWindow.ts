@@ -81,7 +81,7 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   })
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!isAllowedNavigationUrl(url)) {
+    if (!isAllowedNavigationUrl(url, options.isDev)) {
       console.warn(`[Security] Blocked navigation to: ${url}`)
       event.preventDefault()
     }
@@ -99,7 +99,14 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   })
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    try {
+      const protocol = new URL(url).protocol
+      if (protocol === 'https:' || protocol === 'http:') {
+        void shell.openExternal(url)
+      }
+    } catch {
+      // ignore malformed URLs
+    }
     return { action: 'deny' }
   })
 

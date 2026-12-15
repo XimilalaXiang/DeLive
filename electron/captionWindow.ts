@@ -34,6 +34,10 @@ interface CaptionControllerOptions {
 }
 
 const SUPPORTS_MOUSE_FORWARD = process.platform !== 'linux'
+const CAPTION_DEBUG_LOG_ENABLED = process.env.DELIVE_CAPTION_DEBUG === '1'
+const CAPTION_DEBUG_LOG_MAX_BYTES = 5 * 1024 * 1024
+let captionDebugLogPath: string | null = null
+let captionDebugLogSize = -1
 
 function computeCaptionHeight(style: CaptionStyle): number {
   const lineHeight = style.fontSize * 1.5
@@ -78,9 +82,11 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
   }
 
   function getCaptionDebugLogPath(): string {
+    if (captionDebugLogPath) return captionDebugLogPath
     const logDir = path.join(app.getPath('userData'), 'logs')
     fs.mkdirSync(logDir, { recursive: true })
-    return path.join(logDir, 'caption-debug.log')
+    captionDebugLogPath = path.join(logDir, 'caption-debug.log')
+    return captionDebugLogPath
   }
 
   function getWindowDebugSnapshot(window: BrowserWindow | null): Record<string, unknown> {
@@ -110,6 +116,11 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
   }
 
   function debug(message: string, extra: Record<string, unknown> = {}): void {
+    // Debug logging is opt-in and never synchronous: updateText is called for
+    // every caption partial, so the old appendFileSync here blocked the main
+    // process and let caption-debug.log grow without bound.
+    if (!options.isDev && !CAPTION_DEBUG_LOG_ENABLED) return
+
     const mainWindow = options.getMainWindow()
     const tray = options.getTray()
     const payload = {
@@ -129,11 +140,18 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
 
     console.log(`[CaptionDebug] ${message}`, payload)
 
+    if (!CAPTION_DEBUG_LOG_ENABLED) return
+
     try {
-      fs.appendFileSync(
-        getCaptionDebugLogPath(),
-        `${new Date().toISOString()} ${message} ${JSON.stringify(payload)}\n`
-      )
+      const logPath = getCaptionDebugLogPath()
+      if (captionDebugLogSize < 0) {
+        captionDebugLogSize = fs.existsSync(logPath) ? fs.statSync(logPath).size : 0
+      }
+      const line = `${new Date().toISOString()} ${message} ${JSON.stringify(payload)}\n`
+      const lineBytes = Buffer.byteLength(line)
+      if (captionDebugLogSize + lineBytes > CAPTION_DEBUG_LOG_MAX_BYTES) return
+      captionDebugLogSize += lineBytes
+      fs.appendFile(logPath, line, () => {})
     } catch (error) {
       console.warn('[CaptionDebug] 写入日志文件失败:', error)
     }
@@ -525,7 +543,9 @@ export function createCaptionWindowController(options: CaptionControllerOptions)
           isFinal,
         })
       }
-      showCaptionWindow(captionWindow, 'caption-update-text')
+      if (!captionWindow.isVisible() || !captionWindow.isAlwaysOnTop()) {
+        showCaptionWindow(captionWindow, 'caption-update-text')
+      }
       captionWindow.webContents.send('caption-text-update', {
         stableText,
         activeText,

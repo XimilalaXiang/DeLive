@@ -64,9 +64,8 @@ export function getFileTranscriptionConfigError(
         : { key: 'volcCredentialsNotConfigured', args: [] }
     case 'local_openai':
     case 'sensevoice':
-      return readText(providerConfig, 'baseUrl')
-        ? null
-        : { key: 'configureBaseUrlFirst', args: [] }
+      // Both executors fall back to their built-in default base URL.
+      return null
     case 'local_whisper_cpp':
       if (!env.isElectron) return { key: 'whisperCppFileNeedsElectron', args: [] }
       return readText(providerConfig, 'modelPath')

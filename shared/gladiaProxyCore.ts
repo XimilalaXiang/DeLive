@@ -14,6 +14,7 @@
  */
 
 import type { IncomingMessage } from 'http'
+import * as https from 'https'
 import { URL } from 'url'
 import { WebSocket as NodeWebSocket, type WebSocketServer } from 'ws'
 import { getWsProxyAgent } from './proxyAgent'
@@ -62,35 +63,56 @@ async function initGladiaSession(config: GladiaProxyConfig): Promise<string> {
     },
   }
 
-  const proxyUrl = process.env.HTTPS_PROXY || process.env.HTTP_PROXY
-  const fetchOptions: RequestInit & { agent?: unknown } = {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-gladia-key': config.apiKey,
-    },
-    body: JSON.stringify(body),
+  const response = await requestGladiaSession(
+    `${GLADIA_API_BASE}/v2/live`,
+    config.apiKey,
+    JSON.stringify(body),
+  )
+
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`Gladia session init failed: ${response.status} ${response.statusText} ${response.text}`)
   }
 
-  if (proxyUrl) {
-    try {
-      const { HttpsProxyAgent } = await import('https-proxy-agent')
-      fetchOptions.agent = new HttpsProxyAgent<string>(proxyUrl)
-    } catch {
-      console.warn('[GladiaProxy] https-proxy-agent not available, connecting directly')
-    }
-  }
-
-  const response = await fetch(`${GLADIA_API_BASE}/v2/live`, fetchOptions as RequestInit)
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new Error(`Gladia session init failed: ${response.status} ${response.statusText} ${text}`)
-  }
-
-  const data = await response.json() as { url: string; id: string }
+  const data = JSON.parse(response.text) as { url: string; id: string }
   console.log(`[GladiaProxy] Session created: id=${data.id}`)
   return data.url
+}
+
+function requestGladiaSession(
+  url: string,
+  apiKey: string,
+  body: string,
+): Promise<{ status: number; statusText: string; text: string }> {
+  return new Promise((resolve, reject) => {
+    const request = https.request(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': String(Buffer.byteLength(body)),
+        'x-gladia-key': apiKey,
+      },
+      // https.request honors an http.Agent. Node's global fetch (undici)
+      // ignores the non-standard `agent` option, so use https.request here
+      // to make the HTTP session-init call actually go through HTTPS_PROXY.
+      agent: getWsProxyAgent() as unknown as https.RequestOptions['agent'],
+    }, (response) => {
+      const chunks: Buffer[] = []
+      response.on('data', (chunk: Buffer) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)))
+      response.on('end', () => {
+        resolve({
+          status: response.statusCode ?? 0,
+          statusText: response.statusMessage ?? '',
+          text: Buffer.concat(chunks).toString('utf8'),
+        })
+      })
+    })
+
+    request.setTimeout(30000, () => {
+      request.destroy(new Error('Gladia session init timeout'))
+    })
+    request.on('error', reject)
+    request.end(body)
+  })
 }
 
 function handleGladiaConnection(clientWs: NodeWebSocket, req: IncomingMessage): void {

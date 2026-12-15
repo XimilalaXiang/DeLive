@@ -20,6 +20,7 @@ import {
 } from '../../types/asr/vendors/sensevoice'
 import { getMediaRecorderChunkDurationMs } from '../../utils/rollingAudioBuffer'
 import type { TimestampedWord } from '../../utils/hypothesisBuffer'
+import { buildOpenAITranscriptionEndpoint } from '../../utils/providerConfig'
 
 const SENSEVOICE_TRANSCRIBE_INTERVAL_MS = 1200
 const SENSEVOICE_MAX_WINDOW_MS = 45000
@@ -167,7 +168,7 @@ export class SenseVoiceProvider extends WindowedBatchTranscriptionProvider<Blob>
     const baseUrl = this.normalizeBaseUrl(config.baseUrl)
     const model = this.normalizeModel(config.model)
 
-    const endpoint = `${baseUrl}/v1/audio/transcriptions`
+    const endpoint = buildOpenAITranscriptionEndpoint(baseUrl)
     const fileBlob = this.buildAudioBlob(chunks)
     const formData = new FormData()
     formData.append('file', fileBlob, this.getAudioFileName(fileBlob))

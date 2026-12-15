@@ -45,6 +45,14 @@ function parseUrl(req: IncomingMessage): { pathname: string; params: URLSearchPa
   return { pathname: parsed.pathname, params: parsed.searchParams }
 }
 
+function decodeSessionId(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return null
+  }
+}
+
 function extractBearerToken(req: IncomingMessage): string | null {
   const auth = req.headers.authorization
   if (!auth) return null
@@ -161,8 +169,13 @@ export function attachApiServer({ server }: ApiServerOptions): void {
 
       if (pathname === '/api/v1/sessions' && req.method === 'GET') {
         const search = params.get('search')
-        const limit = parseInt(params.get('limit') || '50', 10)
-        const offset = parseInt(params.get('offset') || '0', 10)
+        const limit = params.get('limit') === null ? 50 : Number(params.get('limit'))
+        const offset = params.get('offset') === null ? 0 : Number(params.get('offset'))
+
+        if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(offset) || offset < 0) {
+          jsonResponse(res, 400, { error: 'Invalid pagination parameters: limit must be a positive integer and offset a non-negative integer.' })
+          return
+        }
 
         let sessions
         if (search && search.trim()) {
@@ -187,7 +200,11 @@ export function attachApiServer({ server }: ApiServerOptions): void {
 
       const sessionDetailMatch = pathname.match(/^\/api\/v1\/sessions\/([^/]+)$/)
       if (sessionDetailMatch && req.method === 'GET') {
-        const sessionId = decodeURIComponent(sessionDetailMatch[1])
+        const sessionId = decodeSessionId(sessionDetailMatch[1])
+        if (sessionId === null) {
+          jsonResponse(res, 400, { error: 'Invalid session id encoding' })
+          return
+        }
         const session = await requestSessionDetail(sessionId)
         if (!session) {
           jsonResponse(res, 404, { error: 'Session not found' })
@@ -199,7 +216,11 @@ export function attachApiServer({ server }: ApiServerOptions): void {
 
       const transcriptMatch = pathname.match(/^\/api\/v1\/sessions\/([^/]+)\/transcript$/)
       if (transcriptMatch && req.method === 'GET') {
-        const sessionId = decodeURIComponent(transcriptMatch[1])
+        const sessionId = decodeSessionId(transcriptMatch[1])
+        if (sessionId === null) {
+          jsonResponse(res, 400, { error: 'Invalid session id encoding' })
+          return
+        }
         const session = await requestSessionDetail(sessionId)
         if (!session) {
           jsonResponse(res, 404, { error: 'Session not found' })
@@ -216,7 +237,11 @@ export function attachApiServer({ server }: ApiServerOptions): void {
 
       const summaryMatch = pathname.match(/^\/api\/v1\/sessions\/([^/]+)\/summary$/)
       if (summaryMatch && req.method === 'GET') {
-        const sessionId = decodeURIComponent(summaryMatch[1])
+        const sessionId = decodeSessionId(summaryMatch[1])
+        if (sessionId === null) {
+          jsonResponse(res, 400, { error: 'Invalid session id encoding' })
+          return
+        }
         const session = await requestSessionDetail(sessionId)
         if (!session) {
           jsonResponse(res, 404, { error: 'Session not found' })
