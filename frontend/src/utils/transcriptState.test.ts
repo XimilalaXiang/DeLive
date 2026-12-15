@@ -107,6 +107,8 @@ describe('transcriptState', () => {
 
     expect(state.finalTokensText).toBe('')
     expect(state.finalTokens).toHaveLength(0)
+    expect(state.currentSegments).toHaveLength(0)
+    expect(state.currentSpeakers).toHaveLength(0)
 
     state = applyTranscriptEvent(state, {
       type: 'tokens',

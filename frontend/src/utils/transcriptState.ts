@@ -375,6 +375,8 @@ export function applyTranscriptEvent(
         finalTranscript,
         nonFinalTranscript: '',
         currentTranscript: finalTranscript,
+        currentSegments: [],
+        currentSpeakers: [],
       }
     }
   }

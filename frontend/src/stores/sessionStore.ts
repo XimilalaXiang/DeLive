@@ -42,8 +42,6 @@ import {
 } from '../utils/sessionSnapshot'
 import {
   applyTranscriptEvent as reduceTranscriptEvent,
-  buildSegmentsFromTokens,
-  buildSpeakersFromTokens,
   createEmptyTranscriptRuntimeState,
   resolveTranscriptRuntimeState,
   selectTranscriptRuntimeState,
@@ -171,8 +169,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
     return buildSessionSnapshot({
       runtimeState: {
         ...state,
-        currentSegments: buildSegmentsFromTokens(state.finalTokens),
-        currentSpeakers: buildSpeakersFromTokens(state.finalTokens),
+        // currentSegments/currentSpeakers are maintained incrementally by the
+        // transcript reducer; rebuilding them here reintroduced an O(N) pass.
+        currentSegments: state.currentSegments,
+        currentSpeakers: state.currentSpeakers,
       },
       providerId,
       providerMode: resolveProviderMode(providerId),
