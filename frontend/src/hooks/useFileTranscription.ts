@@ -13,16 +13,16 @@ import { waitForCompletion as gladiaWaitForCompletion } from '../utils/gladiaFil
 import { getFileTranscriptionConfigError } from '../utils/fileTranscriptionRouting'
 import { buildProviderConnectConfig } from '../utils/providerConfig'
 import type { ProviderConfigData } from '../types'
+import { executeFileTranscription } from '../services/fileTranscriptionExecutors'
+import type { TranscriptionResult } from '../services/fileTranscriptionTypes'
 import {
   buildSegmentsFromTokens,
-  executeFileTranscription,
   extractSpeakers,
-  type TranscriptionResult,
   gladiaExtractSpeakers,
   gladiaUtterancesToSegments,
   gladiaUtterancesToTokens,
   sonioxTokenToStoredToken,
-} from '../services/fileTranscriptionExecutors'
+} from '../services/fileTranscriptionAsyncExecutors'
 
 /* ─── Main hook ─────────────────────────────────────────────── */
 
