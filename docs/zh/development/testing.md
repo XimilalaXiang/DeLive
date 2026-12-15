@@ -27,6 +27,16 @@ cd frontend && npx vitest run
 cd frontend && npx vitest
 ```
 
+## Electron E2E Smoke
+
+Linux 无头环境：
+
+```bash
+xvfb-run -a npm run test:e2e
+```
+
+`scripts/e2e-smoke.mjs` 使用 Playwright Electron 启动已构建应用，等待 `#app-main`，并校验窗口标题与 preload bridge；CI 在 `npm run check` 后执行。
+
 ## 测试覆盖
 
 当前套件：**79 个文件中 468 个测试**。
@@ -59,7 +69,7 @@ cd frontend && npx vitest
 - **React 组件** — 无 `.test.tsx` 文件（node 环境，无 jsdom）
 - **Electron 主进程** — 不在 Vitest 下
 - **MCP 服务器** — 独立包，不在 CI 中
-- **集成测试** — 无端到端 API 测试
+- **完整 Provider API 集成流程** — 目前仅覆盖 registry/contracts 与启动 smoke test
 
 ## 编写测试
 

@@ -27,6 +27,16 @@ For watch mode during development:
 cd frontend && npx vitest
 ```
 
+## Electron E2E Smoke
+
+On headless Linux:
+
+```bash
+xvfb-run -a npm run test:e2e
+```
+
+`scripts/e2e-smoke.mjs` launches the built app with Playwright Electron, waits for `#app-main`, and verifies the window title and preload bridge. CI runs it after `npm run check`.
+
 ## Test Coverage
 
 Current suite: **468 tests across 79 files**.
@@ -59,7 +69,7 @@ Current suite: **468 tests across 79 files**.
 - **React components** — no `.test.tsx` files (node environment, no jsdom)
 - **Electron main process** — not under Vitest
 - **MCP server** — separate package, not in CI
-- **Integration tests** — no end-to-end API testing
+- **Full provider API integration flows** — only registry/contracts and a launch smoke test are covered
 
 ## Writing Tests
 
