@@ -113,7 +113,10 @@ export function FileTranscriptionProgress({
                 <X className="h-4 w-4" />
               </button>
             )}
-            {onResume && job.status === 'error' && job.provider === 'soniox' && job.sonioxTranscriptionId && (
+            {onResume && job.status === 'error' && (
+              (job.provider === 'soniox' && job.sonioxTranscriptionId)
+              || (job.provider === 'gladia' && job.gladiaTranscriptionId)
+            ) && (
               <button
                 onClick={() => onResume(job.id)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent transition-colors"

@@ -1352,16 +1352,22 @@ export function useFileTranscription() {
 
   const resumeJob = useCallback(async (jobId: string) => {
     const job = useFileTranscriptionStore.getState().getJob(jobId)
-    if (!job || job.provider !== 'soniox' || !job.sonioxTranscriptionId) return
+    if (!job) return
+    const provider = job.provider
+    if (provider !== 'soniox' && provider !== 'gladia') return
+    const transcriptionId = provider === 'soniox'
+      ? job.sonioxTranscriptionId
+      : job.gladiaTranscriptionId
+    if (!transcriptionId) return
 
     const settingsState = useSettingsStore.getState()
-    const providerInfo = settingsState.availableProviders.find((p) => p.id === 'soniox')
+    const providerInfo = settingsState.availableProviders.find((p) => p.id === provider)
     const providerConfig: ProviderConfigData = buildProviderConnectConfig(
       providerInfo,
-      settingsState.getProviderConfig('soniox'),
+      settingsState.getProviderConfig(provider),
       settingsState.settings,
     )
-    const configError = getFileTranscriptionConfigError('soniox', providerConfig, {
+    const configError = getFileTranscriptionConfigError(provider, providerConfig, {
       isElectron: Boolean(window.electronAPI?.isElectron),
     })
     if (configError) {
@@ -1373,7 +1379,6 @@ export function useFileTranscription() {
     }
 
     const apiKey = providerConfig.apiKey as string
-    const transcriptionId = job.sonioxTranscriptionId
     const controller = new AbortController()
     abortControllers.current.set(jobId, controller)
     updateJob(jobId, { status: 'transcribing', progress: 50, error: undefined })
@@ -1382,27 +1387,49 @@ export function useFileTranscription() {
       let completed = false
       try {
         if (controller.signal.aborted) throw new Error('Transcription cancelled')
-        const result = await sonioxWaitForCompletion(
-          apiKey,
-          transcriptionId,
-          (status, audioDurationMs) => {
-            const progressMap: Record<string, number> = { queued: 50, processing: 70, completed: 100 }
-            updateJob(jobId, { progress: progressMap[status] ?? 60, audioDurationMs })
-          },
-          controller.signal,
-        )
+        const onProgress = (status: string, audioDurationMs?: number) => {
+          const progressMap: Record<string, number> = { queued: 50, processing: 70, completed: 100 }
+          updateJob(jobId, { progress: progressMap[status] ?? 60, audioDurationMs })
+        }
 
-        const storedTokens = result.tokens.map(sonioxTokenToStoredToken)
-        const transcript = storedTokens.map((t) => t.text).join('')
-        const segments = buildSegmentsFromTokens(storedTokens)
-        const speakers = extractSpeakers(storedTokens)
-        const durationMs = storedTokens.length > 0 ? (storedTokens[storedTokens.length - 1].endMs ?? 0) : 0
+        let result: TranscriptionResult
+        if (provider === 'soniox') {
+          const remote = await sonioxWaitForCompletion(apiKey, transcriptionId, onProgress, controller.signal)
+          const storedTokens = remote.tokens.map(sonioxTokenToStoredToken)
+          result = {
+            transcript: storedTokens.map((t) => t.text).join(''),
+            tokens: storedTokens,
+            segments: buildSegmentsFromTokens(storedTokens),
+            speakers: extractSpeakers(storedTokens),
+            durationMs: storedTokens.length > 0 ? (storedTokens[storedTokens.length - 1].endMs ?? 0) : 0,
+          }
+        } else {
+          const remote = await gladiaWaitForCompletion(apiKey, transcriptionId, onProgress, controller.signal)
+          const utterances = remote.result?.transcription?.utterances ?? []
+          const fullTranscript = remote.result?.transcription?.full_transcript ?? ''
+          if (!fullTranscript && utterances.length === 0) {
+            const debugInfo = remote.result
+              ? `metadata: ${JSON.stringify(remote.result.metadata)}`
+              : `result is ${remote.result === null ? 'null' : 'undefined'}`
+            throwUserError('gladiaEmptyTranscript', undefined, debugInfo)
+          }
+          const storedTokens = gladiaUtterancesToTokens(utterances)
+          result = {
+            transcript: fullTranscript,
+            tokens: storedTokens,
+            segments: gladiaUtterancesToSegments(utterances),
+            speakers: gladiaExtractSpeakers(utterances),
+            durationMs: remote.result?.metadata?.audio_duration
+              ? remote.result.metadata.audio_duration * 1000
+              : (storedTokens.length > 0 ? (storedTokens[storedTokens.length - 1].endMs ?? 0) : 0),
+          }
+        }
 
         const now = Date.now()
         const session = createDraftSession({
           now,
           title: job.fileName.replace(/\.[^.]+$/, ''),
-          providerId: 'soniox',
+          providerId: provider,
           sourceMeta: {
             captureMode: 'file',
             providerMode: 'unknown',
@@ -1411,11 +1438,11 @@ export function useFileTranscription() {
         })
         const completedSession = {
           ...session,
-          transcript,
-          tokens: storedTokens,
-          segments,
-          speakers,
-          duration: durationMs,
+          transcript: result.transcript,
+          tokens: result.tokens,
+          segments: result.segments,
+          speakers: result.speakers,
+          duration: result.durationMs,
           status: 'completed' as const,
           updatedAt: now,
         }
@@ -1429,7 +1456,7 @@ export function useFileTranscription() {
           progress: 100,
           sessionId: session.id,
           completedAt: Date.now(),
-          audioDurationMs: durationMs,
+          audioDurationMs: result.durationMs,
         })
         completed = true
       } catch (err) {
@@ -1438,7 +1465,7 @@ export function useFileTranscription() {
           updateJob(jobId, { status: 'error', error: message })
         }
       } finally {
-        if (completed || controller.signal.aborted) {
+        if (provider === 'soniox' && (completed || controller.signal.aborted)) {
           try {
             await sonioxDeleteTranscription(apiKey, transcriptionId)
             if (job.sonioxFileId) await sonioxDeleteFile(apiKey, job.sonioxFileId)
