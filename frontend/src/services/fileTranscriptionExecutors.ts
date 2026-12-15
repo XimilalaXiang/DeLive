@@ -5,12 +5,14 @@ import { executeGladia, executeSoniox } from './fileTranscriptionAsyncExecutors'
 import {
   executeCloudflare,
   executeGroq,
-  executeLocalOpenAI,
   executeMistral,
   executeSiliconFlow,
+} from './fileTranscriptionHttpExecutors'
+import {
+  executeLocalOpenAI,
   executeSixtydb,
   executeWhisperCpp,
-} from './fileTranscriptionHttpExecutors'
+} from './fileTranscriptionLocalExecutors'
 import {
   executeAssemblyAI,
   executeDeepgram,
