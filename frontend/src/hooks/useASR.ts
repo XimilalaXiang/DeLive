@@ -12,6 +12,7 @@ import { useTopicStore } from '../stores/topicStore'
 import { CaptureManager } from '../services/captureManager'
 import { CaptionBridge } from '../services/captionBridge'
 import { ProviderSessionManager } from '../services/providerSession'
+import { createTranscriptEventBatcher, type TranscriptEventBatch } from '../utils/transcriptEventBatcher'
 import type { ASRVendor } from '../types/asr'
 import type { ProviderConfigData } from '../types'
 
@@ -31,6 +32,7 @@ export function useASR(options: UseASROptions = {}) {
   const lastRestartTimeRef = useRef(0)
   const selectedVendorRef = useRef<ASRVendor | null>(null)
   const stopRecordingRef = useRef<() => Promise<void>>(async () => {})
+  const transcriptBatcherRef = useRef<TranscriptEventBatch | null>(null)
 
   const { settings } = useSettingsStore()
   const {
@@ -40,9 +42,25 @@ export function useASR(options: UseASROptions = {}) {
     endCurrentSession,
   } = useSessionStore()
 
+  if (!transcriptBatcherRef.current) {
+    transcriptBatcherRef.current = createTranscriptEventBatcher((events) => {
+      for (const event of events) {
+        applyTranscriptEvent(event)
+      }
+      const s = useSessionStore.getState()
+      captionRef.current.update(
+        s.finalTranscript,
+        s.nonFinalTranscript,
+        s.finalTranslatedTranscript,
+        s.nonFinalTranslatedTranscript,
+      )
+    })
+  }
+
   // ── 停止录制 ──────────────────────────────────────
 
   const stopRecording = useCallback(async () => {
+    transcriptBatcherRef.current?.flush()
     console.log('[useASR] 停止录制...')
     setRecordingState('stopping')
 
@@ -74,37 +92,15 @@ export function useASR(options: UseASROptions = {}) {
 
   const buildProviderCallbacks = useCallback(() => ({
     onTokens(tokens: import('../types/asr').TranscriptToken[]) {
-      applyTranscriptEvent({ type: 'tokens', tokens })
-
-      const s = useSessionStore.getState()
-      captionRef.current.update(
-        s.finalTranscript,
-        s.nonFinalTranscript,
-        s.finalTranslatedTranscript,
-        s.nonFinalTranslatedTranscript,
-      )
+      transcriptBatcherRef.current?.push({ type: 'tokens', tokens })
     },
 
     onPartial(text: string) {
-      applyTranscriptEvent({ type: 'partial-text', text })
-      const s = useSessionStore.getState()
-      captionRef.current.update(
-        s.finalTranscript,
-        text,
-        s.finalTranslatedTranscript,
-        s.nonFinalTranslatedTranscript,
-      )
+      transcriptBatcherRef.current?.push({ type: 'partial-text', text })
     },
 
     onFinal(text: string) {
-      applyTranscriptEvent({ type: 'final-text', text })
-      const s = useSessionStore.getState()
-      captionRef.current.update(
-        s.finalTranscript,
-        '',
-        s.finalTranslatedTranscript,
-        '',
-      )
+      transcriptBatcherRef.current?.push({ type: 'final-text', text })
     },
 
     onError(error: import('../types/asr').ASRError) {
@@ -154,7 +150,7 @@ export function useASR(options: UseASROptions = {}) {
     onFinished() {
       options.onFinished?.()
     },
-  }), [applyTranscriptEvent, options, setRecordingState])
+  }), [options, setRecordingState])
 
   // ── 设备变化后自动重启采集 ─────────────────────────
 
@@ -165,6 +161,7 @@ export function useASR(options: UseASROptions = {}) {
     const vendorId = selectedVendorRef.current
     if (!vendorId) return
 
+    transcriptBatcherRef.current?.flush()
     console.log('[useASR] 音频设备变化，自动重新采集')
     isRestartingRef.current = true
     lastRestartTimeRef.current = now
@@ -286,6 +283,7 @@ export function useASR(options: UseASROptions = {}) {
         },
       )
 
+      transcriptBatcherRef.current?.clear()
       startNewSession()
 
       const activeTopicId = useTopicStore.getState().activeTopicId
@@ -336,6 +334,7 @@ export function useASR(options: UseASROptions = {}) {
       const psm = providerSessionRef.current
       const setup = psm.resolveSetup(vendorId, newSettings)
 
+      transcriptBatcherRef.current?.flush()
       applyTranscriptEvent({ type: 'config-change', description: changeDescription })
 
       // 关键：先停止 MediaRecorder 的数据产出，防止旧数据（无 WebM 头）被发到新连接
@@ -397,6 +396,7 @@ export function useASR(options: UseASROptions = {}) {
 
       const oldName = oldVendorId
       const newName = newVendorId
+      transcriptBatcherRef.current?.flush()
       applyTranscriptEvent({
         type: 'config-change',
         description: `Provider: ${oldName} → ${newName}`,
