@@ -356,6 +356,40 @@ async function requestChatText(
   return extractTextContent(payload.choices)
 }
 
+
+async function prepareLongContextSession(
+  session: TranscriptSession,
+  config: AiPostProcessConfig,
+  baseUrl: string,
+  model: string,
+  promptLanguage: NonNullable<AiPostProcessConfig['promptLanguage']>,
+): Promise<TranscriptSession> {
+  const transcript = resolveTranscriptText(session, config.preferCorrectedText)
+  if (transcript.length <= MAX_TRANSCRIPT_CHARS) return session
+
+  const chunks = splitTranscriptForSummary(transcript)
+  if (chunks.length <= 1) return session
+
+  const summaries: string[] = []
+  for (let index = 0; index < chunks.length; index += 1) {
+    const summary = await requestChatText(config, baseUrl, model, [
+      { role: 'system', content: buildChunkSummarySystemPrompt(promptLanguage) },
+      {
+        role: 'user',
+        content: buildChunkSummaryUserPrompt(session.title, chunks[index], index + 1, chunks.length, promptLanguage),
+      },
+    ])
+    summaries.push(`[${index + 1}/${chunks.length}] ${summary.trim()}`)
+  }
+
+  return {
+    ...session,
+    transcript: summaries.join('\n\n'),
+    correction: undefined,
+    translatedTranscript: undefined,
+  }
+}
+
 export async function generateSessionBriefing(
   session: TranscriptSession,
   settings: AppSettings,
@@ -377,32 +411,7 @@ export async function generateSessionBriefing(
     throwUserError('noTranscriptForAnalysis')
   }
 
-  const transcript = resolveTranscriptText(session, config.preferCorrectedText)
-  const chunks = transcript.length > MAX_TRANSCRIPT_CHARS
-    ? splitTranscriptForSummary(transcript)
-    : [transcript]
-  let promptSession = session
-
-  if (chunks.length > 1) {
-    const summaries: string[] = []
-    for (let index = 0; index < chunks.length; index += 1) {
-      const summary = await requestChatText(config, baseUrl, model, [
-        { role: 'system', content: buildChunkSummarySystemPrompt(promptLanguage) },
-        {
-          role: 'user',
-          content: buildChunkSummaryUserPrompt(session.title, chunks[index], index + 1, chunks.length, promptLanguage),
-        },
-      ])
-      summaries.push(`[${index + 1}/${chunks.length}] ${summary.trim()}`)
-    }
-    promptSession = {
-      ...session,
-      transcript: summaries.join('\n\n'),
-      correction: undefined,
-      translatedTranscript: undefined,
-    }
-  }
-
+  const promptSession = await prepareLongContextSession(session, config, baseUrl, model, promptLanguage)
   const content = await requestChatText(
     config,
     baseUrl,
@@ -616,30 +625,11 @@ export async function generateSessionMindMap(
     throwUserError('noTranscriptForMindMap')
   }
 
-  const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(config.apiKey?.trim() ? { Authorization: `Bearer ${config.apiKey.trim()}` } : {}),
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: buildMindMapSystemPrompt(promptLanguage) },
-        { role: 'user', content: buildMindMapUserPrompt(session, promptLanguage, config.preferCorrectedText) },
-      ],
-    }),
-    signal: AbortSignal.timeout(120_000),
-  })
-
-  if (!response.ok) {
-    const errorText = await response.text().catch(() => '')
-    throw new Error(errorText || userErrorMessage('aiRequestFailed', undefined, response.status))
-  }
-
-  const payload = await response.json() as ChatCompletionResponse
-  const content = extractTextContent(payload.choices)
+  const promptSession = await prepareLongContextSession(session, config, baseUrl, model, promptLanguage)
+  const content = await requestChatText(config, baseUrl, model, [
+    { role: 'system', content: buildMindMapSystemPrompt(promptLanguage) },
+    { role: 'user', content: buildMindMapUserPrompt(promptSession, promptLanguage, config.preferCorrectedText) },
+  ])
   const mindMap = parseSessionMindMapResponse(content, model)
 
   return { mindMap }
