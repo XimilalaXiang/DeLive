@@ -1,6 +1,14 @@
-import { type ChangeEvent, type Ref } from 'react'
+import { type ChangeEvent, type Ref, useEffect, useState } from 'react'
 import { AlertCircle, Check, Download, Upload } from 'lucide-react'
 import type { Translations } from '../../i18n'
+import { getStorageEstimate } from '../../utils/storageHealth'
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+}
 
 interface ImportMessage {
   type: 'success' | 'error'
@@ -27,6 +35,15 @@ export function DataManagementPanel({
   handleExportDiagnostics,
 }: DataManagementPanelProps) {
   const hasElectronApi = !!window.electronAPI
+  const [storageUsage, setStorageUsage] = useState<{ usage: number; quota: number } | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void getStorageEstimate().then((estimate) => {
+      if (!cancelled) setStorageUsage(estimate)
+    })
+    return () => { cancelled = true }
+  }, [])
 
   return (
     <div className="space-y-6">
@@ -38,6 +55,11 @@ export function DataManagementPanel({
         <p className="text-xs text-muted-foreground">
           {t.settings.dataManagementDesc}
         </p>
+        {storageUsage && (
+          <p className="text-xs text-muted-foreground">
+            {t.settings.storageUsage(formatBytes(storageUsage.usage), formatBytes(storageUsage.quota))}
+          </p>
+        )}
         <div className="flex gap-2">
           <button
             onClick={() => void handleExport()}

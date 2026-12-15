@@ -76,6 +76,8 @@ export const zh = {
     languageHintsDesc: '用逗号分隔的语言代码，例如: zh, en, ja, ko',
     dataManagement: '数据管理',
     dataManagementDesc: '导出数据以备份或迁移到其他设备，导入时可选择覆盖或合并现有数据',
+    storageUsage: (used: string, total: string) => `浏览器存储占用：${used} / ${total}`,
+    storageSaveFailed: '保存失败：请检查磁盘空间/存储配额，并立即导出备份',
     exportData: '导出数据',
     importData: '导入数据',
     dataExported: '数据已导出',

@@ -77,6 +77,8 @@ export const en: Translations = {
     languageHintsDesc: 'Comma-separated language codes, e.g., zh, en, ja, ko',
     dataManagement: 'Data Management',
     dataManagementDesc: 'Export data for backup or migration. You can choose to overwrite or merge when importing.',
+    storageUsage: (used: string, total: string) => `Browser storage used: ${used} / ${total}`,
+    storageSaveFailed: 'Save failed: check disk space/storage quota and export a backup now',
     exportData: 'Export Data',
     importData: 'Import Data',
     dataExported: 'Data exported',

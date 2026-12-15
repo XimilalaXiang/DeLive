@@ -1,4 +1,5 @@
 import type { AppSettings, CaptionStyle } from '../types'
+import { reportStorageError } from './storageHealth'
 
 export const STORAGE_KEYS = {
   SESSIONS: 'desktoplive_sessions',
@@ -50,6 +51,7 @@ export function writeJsonToLocalStorage(key: string, value: unknown, errorMessag
     localStorage.setItem(key, JSON.stringify(value))
   } catch (error) {
     console.error(errorMessage, error)
+    reportStorageError('localStorage', error)
   }
 }
 

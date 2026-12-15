@@ -77,6 +77,8 @@ export const ko: Translations = {
     languageHintsDesc: '쉼표로 구분한 언어 코드입니다. 예: ko, en, ja, zh',
     dataManagement: '데이터 관리',
     dataManagementDesc: '백업이나 이전을 위해 데이터를 내보냅니다. 가져올 때 덮어쓰기와 병합 중에서 선택할 수 있습니다.',
+    storageUsage: (used: string, total: string) => `브라우저 저장소 사용량: ${used} / ${total}`,
+    storageSaveFailed: '저장 실패: 디스크 공간/저장소 할당량을 확인하고 지금 백업을 내보내세요',
     exportData: '데이터 내보내기',
     importData: '데이터 가져오기',
     dataExported: '데이터를 내보냈습니다',

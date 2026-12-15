@@ -26,6 +26,7 @@ import { UpdateNotification } from './components/UpdateNotification'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
 import { TopicPicker } from './components/TopicPicker'
 import { initStorage } from './utils/storage'
+import { STORAGE_ERROR_EVENT } from './utils/storageHealth'
 
 const ApiKeyConfig = lazy(() => import('./components/ApiKeyConfig').then((m) => ({ default: m.ApiKeyConfig })))
 const ReviewDeskView = lazy(() => import('./components/ReviewDeskView').then((m) => ({ default: m.ReviewDeskView })))
@@ -84,6 +85,16 @@ function App() {
     const id = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     setToasts((prev) => [...prev, { id, type, message }])
   }, [])
+
+  useEffect(() => {
+    const handleStorageError = (event: Event) => {
+      const detail = (event as CustomEvent<{ kind?: string; message?: string }>).detail
+      console.error('[Storage] write failed:', detail)
+      addToast('error', t.settings.storageSaveFailed)
+    }
+    window.addEventListener(STORAGE_ERROR_EVENT, handleStorageError)
+    return () => window.removeEventListener(STORAGE_ERROR_EVENT, handleStorageError)
+  }, [addToast, t])
 
   const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))

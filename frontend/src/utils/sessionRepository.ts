@@ -12,6 +12,7 @@ import {
 } from './sessionSchema'
 import type { TranscriptPersistenceSnapshot } from './sessionSnapshot'
 import { hasPostProcessContent } from './transcriptState'
+import { reportStorageError } from './storageHealth'
 
 export type SessionProgressSnapshot = TranscriptPersistenceSnapshot
 
@@ -42,6 +43,7 @@ function persistSessions(sessions: TranscriptSession[]): TranscriptSession[] {
 
   void saveSessions(nextSessions).catch((error) => {
     console.error('[sessionRepository] Failed to persist sessions:', error)
+    reportStorageError('indexedDB', error)
   })
 
   return nextSessions
@@ -57,6 +59,7 @@ function persistSingleSession(sessionId: string, sessions: TranscriptSession[]):
 
   void upsertSession(targetSession).catch((error) => {
     console.error('[sessionRepository] Failed to persist session:', error)
+    reportStorageError('indexedDB', error)
   })
 
   return nextSessions
@@ -72,6 +75,7 @@ function persistSessionBatch(sessionIds: string[], sessions: TranscriptSession[]
 
   void upsertSessions(targets).catch((error) => {
     console.error('[sessionRepository] Failed to persist session batch:', error)
+    reportStorageError('indexedDB', error)
   })
 
   return nextSessions
@@ -82,6 +86,7 @@ function persistSessionDeletion(sessionId: string, sessions: TranscriptSession[]
 
   void deleteSessionById(sessionId).catch((error) => {
     console.error('[sessionRepository] Failed to delete session:', error)
+    reportStorageError('indexedDB', error)
   })
 
   return nextSessions
