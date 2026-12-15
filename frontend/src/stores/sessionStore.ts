@@ -35,6 +35,7 @@ import {
   applySessionMetadataUpdate,
 } from '../utils/sessionMetadata'
 import { resolveProviderMode } from '../utils/providerMetadata'
+import { buildCrossSessionContext } from '../utils/sessionRag'
 import {
   buildSessionSnapshot,
   buildSourceMeta,
@@ -119,12 +120,12 @@ export interface SessionState {
   askSessionQuestion: (
     sessionId: string,
     question: string,
-    options?: { conversationId?: string },
+    options?: { conversationId?: string; includeOtherSessions?: boolean },
   ) => Promise<TranscriptAskTurn>
   askSessionQuestionStreaming: (
     sessionId: string,
     question: string,
-    options?: { conversationId?: string; signal?: AbortSignal },
+    options?: { conversationId?: string; signal?: AbortSignal; includeOtherSessions?: boolean },
   ) => Promise<void>
   generateSessionPostProcess: (
     sessionId: string,
@@ -515,6 +516,9 @@ export const useSessionStore = create<SessionState>((set, get) => {
         throwUserError('sessionNotFoundForAsk')
       }
 
+      const relatedContext = options?.includeOtherSessions
+        ? buildCrossSessionContext(get().sessions, sessionId, normalizedQuestion)
+        : undefined
       const conversationId = options?.conversationId?.trim() || 'default'
       const pendingTurn: TranscriptAskTurn = {
         id: generateId(),
@@ -534,7 +538,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
           },
           normalizedQuestion,
           useSettingsStore.getState().settings,
-          { conversationId },
+          { conversationId, relatedContext },
         )
 
         const latestSession = get().sessions.find((item) => item.id === sessionId)
@@ -575,6 +579,9 @@ export const useSessionStore = create<SessionState>((set, get) => {
       const session = get().sessions.find((item) => item.id === sessionId)
       if (!session) throwUserError('sessionNotFoundForAsk')
 
+      const relatedContext = options?.includeOtherSessions
+        ? buildCrossSessionContext(get().sessions, sessionId, normalizedQuestion)
+        : undefined
       const conversationId = options?.conversationId?.trim() || 'default'
       const pendingTurn: TranscriptAskTurn = {
         id: generateId(),
@@ -629,7 +636,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
             replaceSessionAskHistory(sessionId, nextHistory)
           },
         },
-        { conversationId, signal: options?.signal },
+        { conversationId, signal: options?.signal, relatedContext },
       )
     },
     generateSessionPostProcess: async (sessionId, options) => {

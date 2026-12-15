@@ -440,6 +440,7 @@ export const en: Translations = {
     askThisSession: 'Ask This Session',
     askPlaceholder: 'Ask a question about the current session...',
     askShortcut: 'Press Ctrl/Cmd + Enter to submit',
+    askSearchOtherSessions: 'Search other sessions',
     askSend: 'Send Question',
     askSending: 'AI is answering...',
     askConversation: 'Conversation',

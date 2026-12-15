@@ -76,6 +76,7 @@ export function ChatTab({ session }: ChatTabProps) {
   const [isNewThread, setIsNewThread] = useState(false)
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
   const [showScrollBtn, setShowScrollBtn] = useState(false)
+  const [searchOtherSessions, setSearchOtherSessions] = useState(false)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
   const askMessagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -171,10 +172,12 @@ export function ChatTab({ session }: ChatTabProps) {
       if (enableStreaming) {
         await askSessionQuestionStreaming(session.id, question, {
           conversationId: activeConversationId,
+          includeOtherSessions: searchOtherSessions,
         })
       } else {
         await askSessionQuestion(session.id, question, {
           conversationId: activeConversationId,
+          includeOtherSessions: searchOtherSessions,
         })
       }
     } catch (error) {
@@ -215,16 +218,18 @@ export function ChatTab({ session }: ChatTabProps) {
       if (enableStreaming) {
         await askSessionQuestionStreaming(session.id, question, {
           conversationId: activeConversationId,
+          includeOtherSessions: searchOtherSessions,
         })
       } else {
         await askSessionQuestion(session.id, question, {
           conversationId: activeConversationId,
+          includeOtherSessions: searchOtherSessions,
         })
       }
     } catch (error) {
       console.error('[ChatTab] Regenerate failed:', error)
     }
-  }, [askPending, session.id, activeConversationId, askSessionQuestion, askSessionQuestionStreaming, enableStreaming])
+  }, [askPending, session.id, activeConversationId, askSessionQuestion, askSessionQuestionStreaming, enableStreaming, searchOtherSessions])
 
   const getConversationLabel = (
     conversationId: string,
@@ -460,6 +465,15 @@ export function ChatTab({ session }: ChatTabProps) {
       {/* Input area */}
       <div className="shrink-0 border-t border-border bg-background/80 backdrop-blur px-5 py-3">
         <div className="mx-auto max-w-3xl">
+          <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={searchOtherSessions}
+              onChange={(event) => setSearchOtherSessions(event.target.checked)}
+              className="h-3.5 w-3.5 rounded border-input accent-primary"
+            />
+            {t.preview.askSearchOtherSessions}
+          </label>
           <div className="flex items-end gap-2 rounded-xl border border-input bg-background p-1.5 shadow-sm transition-colors focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-ring/20">
             <textarea
               ref={textareaRef}

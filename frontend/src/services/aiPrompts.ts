@@ -123,9 +123,9 @@ export function buildAskSystemPrompt(language: NonNullable<AiPostProcessConfig['
 ): string {
   if (language === 'ko') {
     return appendGlossary([
-      '너는 하나의 세션 전사 내용에 대해서만 답하는 어시스턴트다.',
+      '너는 제공된 전사 내용(필요 시 다른 세션의 관련 발췌 포함)에 근거해 답하는 어시스턴트다.',
       'answer와 citations 두 개 키만 담은 JSON 객체만 반환한다.',
-      'answer는 반드시 전사 내용에만 근거해야 한다.',
+      'answer는 제공된 전사/발췌에만 근거해야 한다.',
       'citations는 quote와 선택적 speakerLabel로 이루어진 객체의 배열이다.',
       '가능하면 전사 내용의 짧은 원문을 그대로 인용한다.',
       '전사 내용에 답이 없으면 없다고 분명히 밝힌다.',
@@ -135,9 +135,9 @@ export function buildAskSystemPrompt(language: NonNullable<AiPostProcessConfig['
 
   if (language === 'en') {
     return appendGlossary([
-      'You answer questions about a single transcript session.',
+      'You answer questions using the provided transcript and any related excerpts from other sessions.',
       'Return only a JSON object with keys: answer, citations.',
-      'answer must be grounded in the transcript only.',
+      'answer must be grounded in the provided transcript/excerpts only.',
       'citations must be an array of objects with quote and optional speakerLabel.',
       'Use exact short quotes from the transcript whenever possible.',
       'If the answer is not in the transcript, say so explicitly.',
@@ -145,9 +145,9 @@ export function buildAskSystemPrompt(language: NonNullable<AiPostProcessConfig['
   }
 
   return appendGlossary([
-    '你是一个只回答单个会话转录内容问题的助手。',
+    '你是一个基于提供转录内容（必要时可参考其他会话摘录）回答问题的助手。',
     '你只能返回 JSON 对象，且只允许包含 answer 和 citations 两个字段。',
-    'answer 必须严格基于转录内容。',
+    'answer 必须严格基于提供的转录/摘录。',
     'citations 必须是由 quote 和可选 speakerLabel 组成的数组。',
     '尽量引用转录中的原句短片段。',
     '如果转录中没有答案，要明确说明无法从当前会话确认。',
@@ -159,6 +159,7 @@ export function buildAskUserPrompt(
   question: string,
   language: NonNullable<AiPostProcessConfig['promptLanguage']>,
   preference?: AiPostProcessConfig['preferCorrectedText'],
+  relatedContext?: string,
 ): string {
   const transcript = resolveTranscriptText(session, preference)
   const transcriptBlock = selectRelevantTranscriptContext(transcript, question)
@@ -169,6 +170,9 @@ export function buildAskUserPrompt(
   const historyBlock = previousTurns.length > 0
     ? previousTurns.map((turn) => `Q: ${turn.question}\nA: ${turn.answer}`).join('\n\n')
     : ''
+  const relatedBlock = relatedContext?.trim()
+    ? `${language === 'ko' ? '다른 세션 관련 발췌' : language === 'en' ? 'Related excerpts from other sessions' : '其他会话相关摘录'}:\n${relatedContext.trim()}`
+    : ''
 
   if (language === 'ko') {
     return [
@@ -177,6 +181,7 @@ export function buildAskUserPrompt(
       `질문:\n${question.trim()}`,
       '전사 내용:',
       transcriptBlock,
+      relatedBlock,
     ].filter(Boolean).join('\n\n')
   }
 
@@ -187,6 +192,7 @@ export function buildAskUserPrompt(
       `Question:\n${question.trim()}`,
       'Transcript:',
       transcriptBlock,
+      relatedBlock,
     ].filter(Boolean).join('\n\n')
   }
 
@@ -196,6 +202,7 @@ export function buildAskUserPrompt(
     `问题：\n${question.trim()}`,
     '转录内容：',
     transcriptBlock,
+    relatedBlock,
   ].filter(Boolean).join('\n\n')
 }
 
@@ -320,7 +327,7 @@ export function splitTranscriptForSummary(
 }
 
 
-function queryTerms(query: string): string[] {
+export function queryTerms(query: string): string[] {
   const lower = query.toLowerCase()
   const parts = lower.split(/[\s,，。.!?;:、"'“”‘’（）()]+/).filter(Boolean)
   const terms = new Set<string>()

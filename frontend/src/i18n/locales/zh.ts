@@ -439,6 +439,7 @@ export const zh = {
     askThisSession: 'Ask This Session',
     askPlaceholder: '输入你想基于当前会话提问的问题...',
     askShortcut: '按 Ctrl/Cmd + Enter 提交',
+    askSearchOtherSessions: '检索其他会话',
     askSend: '发送问题',
     askSending: 'AI 正在回答...',
     askConversation: '对话',

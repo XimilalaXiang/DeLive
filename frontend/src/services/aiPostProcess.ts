@@ -427,7 +427,7 @@ export async function askQuestionForSession(
   session: TranscriptSession,
   question: string,
   settings: AppSettings,
-  options?: { conversationId?: string },
+  options?: { conversationId?: string; relatedContext?: string },
 ): Promise<SessionQaResult> {
   const config = getAiConfig(settings)
   const baseUrl = config.baseUrl?.trim().replace(/\/+$/, '') || DEFAULT_AI_BASE_URL
@@ -473,7 +473,7 @@ export async function askQuestionForSession(
                 (turn.conversationId || 'default') === conversationId
               ))
               : session.askHistory,
-          }, normalizedQuestion, promptLanguage, config.preferCorrectedText),
+          }, normalizedQuestion, promptLanguage, config.preferCorrectedText, options?.relatedContext),
         },
       ],
     }),
@@ -501,7 +501,7 @@ export async function askQuestionForSessionStreaming(
   question: string,
   settings: AppSettings,
   callbacks: AskStreamCallbacks,
-  options?: { conversationId?: string; signal?: AbortSignal },
+  options?: { conversationId?: string; signal?: AbortSignal; relatedContext?: string },
 ): Promise<void> {
   const config = getAiConfig(settings)
   const baseUrl = config.baseUrl?.trim().replace(/\/+$/, '') || DEFAULT_AI_BASE_URL
@@ -540,7 +540,7 @@ export async function askQuestionForSessionStreaming(
                 (turn.conversationId || 'default') === conversationId
               ))
               : session.askHistory,
-          }, normalizedQuestion, promptLanguage, config.preferCorrectedText),
+          }, normalizedQuestion, promptLanguage, config.preferCorrectedText, options?.relatedContext),
         },
       ],
     }),

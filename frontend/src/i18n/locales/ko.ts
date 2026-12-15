@@ -440,6 +440,7 @@ export const ko: Translations = {
     askThisSession: '이 세션에 질문하기',
     askPlaceholder: '현재 세션에 대해 질문하세요...',
     askShortcut: 'Ctrl/Cmd + Enter로 전송',
+    askSearchOtherSessions: '다른 세션 검색',
     askSend: '질문 보내기',
     askSending: 'AI가 답변하는 중...',
     askConversation: '대화',
