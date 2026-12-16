@@ -37,7 +37,7 @@ curl http://localhost:23456/api/v1/health
 ```json
 {
   "status": "ok",
-  "version": "2.3.1",
+  "version": "2.4.0-beta.1",
   "apiEnabled": true,
   "liveClients": 0
 }
@@ -160,7 +160,7 @@ curl http://localhost:23456/api/v1/status
 
 ```json
 {
-  "version": "2.3.1",
+  "version": "2.4.0-beta.1",
   "isRecording": false,
   "currentSessionId": null,
   "recordingState": "idle",

@@ -98,7 +98,16 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`、`.zip`（Intel x64 / Apple Silicon arm64） |
 | Linux | `.AppImage`、`.deb` |
 
-> 🧪 60db、FunASR / SenseVoice、韓国語 UI、ローカルプロバイダーのファイル文字起こしは現在の安定版より新しい機能です。[プレリリース](https://github.com/XimilalaXiang/DeLive/releases) で試すか、ソースからビルドしてください。
+> 🧪 **2.4.0 ベータプレビュー** — [v2.4.0-beta.1 プレリリース](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.1) を試すか、ソースからビルドしてください。React 19 / Express 5 / TypeScript 7 などのメジャーアップグレードは含まれていません。
+
+## ✨ 2.4.0 Beta の新機能
+
+- **メインプロセスの資格情報 Vault** — クラウド Provider、AI、クラウドバックアップのキーはメインプロセスの safeStorage に保存し、レンダラーの設定とプロキシテストにはプレースホルダーまたは Provider マーカーだけを渡します。
+- **長時間セッションのパフォーマンス** — append-only token ホットパス、UI/字幕のバッチ更新、セッション詳細の遅延読み込み、Worker 検索、バックグラウンド自動保存。
+- **圧縮音声と再接続の耐性** — メインプロセスでの ffmpeg デコード、MediaRecorder/PCM 再接続バッファ、上流ハートビート、再試行バックオフ、リモートジョブの再開。
+- **AI レビュー機能の強化** — 長文の分割校正、map-reduce によるブリーフィングとマインドマップ、検索ベースの Q&A、用語集プロンプト、オプションのセッション横断 RAG。
+- **編集とエクスポート** — マイクミキシング、セッション音声再生、セグメント編集、リビジョン履歴、Copy Markdown、Obsidian Vault への保存、TXT/Markdown/JSON/SRT/VTT/DOCX/PDF エクスポート。
+- **信頼性とテストゲート** — server/MCP の監査指摘修正、ドキュメント/OpenAPI のドリフト検査、ローカル Provider を使ったライブ風 E2E、runtime バイナリ検証、リリース工程の強化。
 
 ## 🔌 対応 ASR プロバイダー
 

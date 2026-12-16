@@ -9,6 +9,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.4.0-beta.1] - 2026-12-16
+
+### 🧪 Beta preview / 测试预览版
+
+This is a **beta preview** release (`2.4.0-beta.1`). Stable users on `latest.yml` / non-prerelease channels will **not** receive this update automatically.
+
+此为 **测试预览版**（`2.4.0-beta.1`）。使用稳定版更新通道（`latest.yml` / 非预发布）的用户**不会**自动收到此更新。
+
+### Security / 安全
+- 🔐 **Main-process credential vault** — cloud provider, AI, cloud-backup, and legacy keys stay in main-process safeStorage; renderer settings carry only `{{SAFE_STORAGE}}` placeholders, and allowlisted HTTP headers / WS proxy markers / the Soniox first-frame relay inject the real secret
+- 🔐 **主进程凭据保险库** — 云端 Provider、AI、云备份和 legacy key 只保存在主进程 safeStorage；renderer 设置只保留 `{{SAFE_STORAGE}}` 占位符，通过白名单 HTTP Header、WS 代理标记和 Soniox 首帧 Relay 注入真实密钥
+- 🧱 **Credential read surface narrowed** — `safeStorageGet` refuses vault-managed provider, AI, cloud-backup, and legacy keys; Volc file requests resolve appKey/accessKey per header; proxy tests no longer put credentials in URLs
+- 🧱 **收紧凭据读取面** — `safeStorageGet` 拒绝返回 vault 管理的 Provider、AI、云备份和 legacy key；Volc 文件请求按 Header 解析 appKey/accessKey；代理测试不再把密钥放进 URL
+- 🛡️ **IPC, sandbox, fuses and CSP hardening** — trusted-sender wrapper + static check, renderer sandbox, permission restrictions, fuses in afterPack, and narrower CSP sources
+- 🛡️ **IPC、sandbox、fuses 与 CSP 加固** — 统一 trusted-sender 包装与静态检查、renderer sandbox、权限收敛、afterPack 应用 fuses、CSP 来源收紧
+- 🧾 **Dependency audit gate and patches** — server/MCP audit findings fixed; `audit:prod` now covers root, frontend, server, and mcp; Dependabot limited to monthly minor/patch groups
+- 🧾 **依赖审计门禁与补丁** — 修复 server/MCP 审计问题；`audit:prod` 覆盖 root、frontend、server、mcp；Dependabot 改为每月 minor/patch 分组
+
+### Performance / 性能
+- ⚡ **Long-session transcript hot path** — append-only final token buffer, per-frame token event merging, batched React updates, incremental caption IPC, and a worker-backed session search index
+- ⚡ **长会话转录热路径** — final token append-only 缓冲、按帧合并 token 事件、批量 React 更新、增量字幕 IPC、Worker 会话搜索索引
+- 🗂️ **Session summary/detail split** — startup reads lightweight summaries and lazily hydrates full transcripts from IndexedDB (schema v5)
+- 🗂️ **会话 summary/detail 拆分** — 启动读取轻量摘要，打开回顾/导出/API 详情时再从 IndexedDB 懒加载完整转录（schema v5）
+- 🎧 **Compressed audio and reconnect resilience** — bundled ffmpeg decodes large compressed files in the main process; WAV has a streaming decoder; MediaRecorder and PCM16 reconnect buffers retain audio across disconnects
+- 🎧 **压缩音频与重连韧性** — 主进程内置 ffmpeg 解码大压缩文件；WAV 支持流式解码；MediaRecorder 与 PCM16 重连缓冲保留断线期间音频
+- 🛰️ **Remote job recovery** — Soniox, Gladia, and AssemblyAI file jobs resume from persisted remote IDs; upstream WebSocket heartbeats and retry backoff improve reconnect behavior
+- 🛰️ **远程任务恢复** — Soniox、Gladia、AssemblyAI 文件任务可凭持久化远端 ID 续查；上游 WebSocket 心跳与退避重试改善重连
+- 💾 **Autosave and storage health** — 3s debounce + 10s max wait, storage quota diagnostics, write failure UI, and final transcript flush before completion
+- 💾 **自动保存与存储健康** — 3s 去抖 + 10s 最大等待、存储配额诊断、写入失败提示，以及完成前 flush 最后一段转录
+
+### AI / AI 能力
+- 🧠 **Long-transcript AI** — map-reduce briefing and mind maps, retrieval-based Q&A, chunked correction/detection with whitespace-preserving boundaries, glossary prompts, and optional cross-session RAG
+- 🧠 **长文本 AI** — map-reduce 简报与思维导图、检索式问答、保留空白边界的分块纠错/检测、术语表提示与可选跨会话 RAG
+- 💬 **AI review workflows** — multi-thread chat with citations, structured briefing, AI correction review mode, and provider health / first-run setup checklist
+- 💬 **AI 复盘工作流** — 带引用的多线程对话、结构化简报、AI 纠错审阅模式、Provider 健康面板与首次配置清单
+
+### Workflow / 工作流
+- 🎙️ **Audio and editing** — optional microphone mixing, session audio persistence/playback, segment editing, transcript revision history, and model/audio profile improvements
+- 🎙️ **音频与编辑** — 可选麦克风混音、会话音频持久化/回放、逐段编辑、转录版本历史，以及模型/音频配置改进
+- 📤 **Exports and integrations** — TXT, Markdown, JSON, SRT, VTT, DOCX, PDF, Copy Markdown, Obsidian vault export, completion webhook, and MCP `list_sessions` / `export_session`
+- 📤 **导出与集成** — TXT、Markdown、JSON、SRT、VTT、DOCX、PDF、Copy Markdown、Obsidian 库导出、完成 Webhook，以及 MCP `list_sessions` / `export_session`
+- ♿ **UI and i18n** — localized dialogs, accessible focus traps, aria labels/live regions, WCAG AA theme contrast, local-date handling, and Korean/Japanese/Traditional Chinese coverage improvements
+- ♿ **界面与 i18n** — 对话框本地化、可访问焦点陷阱、aria 标签/实时区域、WCAG AA 主题对比度、本地日期处理，以及韩语/日语/繁体中文覆盖改进
+
+### Engineering / 工程
+- 🧪 **Tests and E2E** — 491 Vitest tests across 86 files, coverage thresholds, provider registry contract tests, docs/OpenAPI drift checks, and Electron Playwright E2E covering decode, review, exports, and a fake local ASR provider live flow
+- 🧪 **测试与 E2E** — 86 个文件 491 个 Vitest 测试、覆盖率阈值、Provider registry 契约测试、文档/OpenAPI 漂移检查，以及覆盖解码、回顾、导出和假本地 ASR Provider 实时流程的 Electron Playwright E2E
+- 🧰 **Release and repository hygiene** — signing/notarization hooks, checksums, SLSA provenance, draft releases, release verification script, dead-code cleanup, large-file splits, community files, and asset governance
+- 🧰 **发布与仓库治理** — 签名/公证 hooks、校验和、SLSA provenance、draft release、发布验证脚本、死代码清理、大文件拆分、社区文件与资产治理
+
+---
+
 ## [2.3.1] - 2026-12-15
 
 ### Changed / 变更

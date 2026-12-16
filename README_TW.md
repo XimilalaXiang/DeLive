@@ -96,7 +96,16 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`、`.zip`（Intel x64 和 Apple Silicon arm64） |
 | Linux | `.AppImage`、`.deb` |
 
-> 🧪 60db、FunASR / SenseVoice、韓語介面以及本地 Provider 的檔案轉錄比目前穩定版更新，可在 [預發布版本](https://github.com/XimilalaXiang/DeLive/releases) 中體驗，或從原始碼建置。
+> 🧪 **2.4.0 測試預覽版** — 可下載 [v2.4.0-beta.1 預發布版](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.1)，或從原始碼建置。此版本暫不包含 React 19、Express 5、TypeScript 7 等大版本升級。
+
+## ✨ 2.4.0 Beta 新功能
+
+- **主程序憑證保險庫** — 雲端 Provider、AI 與雲端備份金鑰只保存在主程序 safeStorage；渲染程序設定與代理測試只傳佔位符或 Provider 標記。
+- **長會議效能** — append-only token 熱路徑、批次 UI/字幕更新、工作階段詳情延遲載入、Worker 搜尋與背景自動儲存。
+- **壓縮音訊與重連韌性** — 主程序 ffmpeg 解碼、MediaRecorder/PCM 重連緩衝、上游心跳、退避重試與遠端任務續查。
+- **AI 複盤升級** — 長文字分塊校正、map-reduce 簡報/思維導圖、檢索式問答、術語表提示與可選跨工作階段 RAG。
+- **編輯與匯出流程** — 麥克風混音、工作階段音訊回放、逐段編輯、版本歷史、Copy Markdown、Obsidian 庫匯出，以及 TXT/Markdown/JSON/SRT/VTT/DOCX/PDF 匯出。
+- **可信度與測試門檻** — server/MCP 漏洞修復、文件/OpenAPI 漂移檢查、假本地 Provider 錄音 E2E、runtime 二進位校驗與發布工程加固。
 
 ## 🔌 支援的 ASR Provider
 

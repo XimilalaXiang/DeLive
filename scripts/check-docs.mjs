@@ -24,7 +24,7 @@ const version = pkg.version
 const versionFiles = ['docs/.vitepress/config.mts', 'docs/index.md', 'docs/zh/index.md']
 for (const file of versionFiles) {
   const text = read(file)
-  for (const match of text.matchAll(/\bv(\d+\.\d+\.\d+)\b/g)) {
+  for (const match of text.matchAll(/\bv(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b/g)) {
     if (match[1] !== version) fail(`${file}: version v${match[1]} does not match package.json ${version}`)
   }
 }

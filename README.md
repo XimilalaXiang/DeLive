@@ -97,7 +97,16 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`, `.zip` (Intel x64 and Apple Silicon arm64) |
 | Linux | `.AppImage`, `.deb` |
 
-> 🧪 60db, FunASR / SenseVoice, the Korean UI, and file transcription for local providers are newer than the current stable release. Try them in the [prereleases](https://github.com/XimilalaXiang/DeLive/releases) or build from source.
+> 🧪 **2.4.0 Beta Preview** — try the [v2.4.0-beta.1 prerelease](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.1) or build from source. Major upgrades (React 19, Express 5, TypeScript 7) are intentionally not included.
+
+## ✨ What's New in 2.4.0 Beta
+
+- **Main-process credential vault** — cloud provider, AI, and cloud-backup keys stay in main-process safeStorage; renderer settings and proxy tests only pass placeholders or provider markers.
+- **Long-session performance** — append-only token hot path, batched transcript/caption updates, lazy session-detail hydration, worker-backed search, and background autosave.
+- **Compressed audio and reconnect resilience** — ffmpeg-backed main-process decoding, MediaRecorder/PCM reconnect buffers, upstream heartbeats, retry backoff, and remote job resume.
+- **AI review upgrades** — chunked long-transcript correction, map-reduce briefings and mind maps, retrieval-based Q&A, glossary prompts, and optional cross-session RAG.
+- **Editing and export workflow** — microphone mixing, session audio playback, segment editing, revision history, Copy Markdown, Obsidian vault export, and TXT/Markdown/JSON/SRT/VTT/DOCX/PDF exports.
+- **Trust and test gates** — server/MCP audit fixes, docs/OpenAPI drift checks, live fake-provider Electron E2E, runtime binary verification, and stricter release engineering.
 
 ## 🔌 Supported ASR Providers
 
