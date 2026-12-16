@@ -14,6 +14,7 @@ import { CaptionBridge } from '../services/captionBridge'
 import { ProviderSessionManager } from '../services/providerSession'
 import { createTranscriptEventBatcher, type TranscriptEventBatch } from '../utils/transcriptEventBatcher'
 import { buildPcmWavBlob } from '../utils/pcmWav'
+import { MediaRecorderReconnectBuffer } from '../utils/mediaRecorderReconnectBuffer'
 import { saveSessionAudio } from '../utils/sessionAudioStorage'
 import type { ASRVendor } from '../types/asr'
 import type { ProviderConfigData } from '../types'
@@ -34,6 +35,7 @@ export function useASR(options: UseASROptions = {}) {
   const lastRestartTimeRef = useRef(0)
   const audioInputModeRef = useRef<string | null>(null)
   const pendingAudioRef = useRef<Array<Blob | ArrayBuffer>>([])
+  const mediaRecorderBufferRef = useRef(new MediaRecorderReconnectBuffer())
   const playbackChunksRef = useRef<ArrayBuffer[]>([])
   const playbackBlobChunksRef = useRef<Blob[]>([])
   const playbackMimeRef = useRef('')
@@ -91,6 +93,7 @@ export function useASR(options: UseASROptions = {}) {
     captureRef.current.stop()
     await providerSessionRef.current.disconnect()
     pendingAudioRef.current = []
+    mediaRecorderBufferRef.current.reset()
     audioInputModeRef.current = null
     playbackChunksRef.current = []
     playbackBlobChunksRef.current = []
@@ -173,13 +176,21 @@ export function useASR(options: UseASROptions = {}) {
           const psm = providerSessionRef.current
           const setup = psm.resolveSetup(vendorId, useSettingsStore.getState().settings)
           const isPcm = setup.providerInfo.capabilities.audioInputMode === 'pcm16'
-          if (!isPcm) captureRef.current.pauseRecorder()
+          // Keep the current MediaRecorder/AudioProcessor running while the
+          // provider reconnects. MediaRecorder chunks are buffered and the
+          // original WebM header is replayed first so the new connection can
+          // decode the reconnect gap instead of losing it.
           await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
-          if (!isPcm) await captureRef.current.restartRecorder(setup.providerInfo.capabilities)
-          if (isPcm && pendingAudioRef.current.length > 0) {
-            const buffered = pendingAudioRef.current
-            pendingAudioRef.current = []
-            for (const chunk of buffered) psm.sendAudio(chunk)
+          if (isPcm) {
+            if (pendingAudioRef.current.length > 0) {
+              const buffered = pendingAudioRef.current
+              pendingAudioRef.current = []
+              for (const chunk of buffered) psm.sendAudio(chunk)
+            }
+          } else {
+            for (const chunk of mediaRecorderBufferRef.current.drainForReconnect()) {
+              psm.sendAudio(chunk)
+            }
           }
           reconnectAttemptRef.current = 0
           setConnectionHealth('healthy')
@@ -188,6 +199,7 @@ export function useASR(options: UseASROptions = {}) {
         } catch (error) {
           console.error('[useASR] 自动重连失败:', error)
           pendingAudioRef.current = []
+          mediaRecorderBufferRef.current.clearPending()
           options.onError?.('连接中断且自动重连失败，已停止录制并保存当前内容')
           void stopRecordingRef.current()
         } finally {
@@ -231,6 +243,7 @@ export function useASR(options: UseASROptions = {}) {
         await psm.connect(vendorId, setup.connectConfig, buildProviderCallbacks())
 
         await capture.restartRecorder(setup.providerInfo.capabilities)
+        mediaRecorderBufferRef.current.reset()
         capture.finishRestart()
 
         stream.getAudioTracks()[0].onended = () => {
@@ -242,6 +255,7 @@ export function useASR(options: UseASROptions = {}) {
         const stream = await capture.restartPipeline(
           setup.providerInfo.capabilities,
         )
+        mediaRecorderBufferRef.current.reset()
 
         if (!psm.currentProvider) {
           await psm.connect(vendorId, setup.connectConfig, buildProviderCallbacks())
@@ -314,6 +328,7 @@ export function useASR(options: UseASROptions = {}) {
 
       audioInputModeRef.current = setup.providerInfo.capabilities.audioInputMode
       pendingAudioRef.current = []
+      mediaRecorderBufferRef.current.reset()
       playbackChunksRef.current = []
       playbackBlobChunksRef.current = []
       playbackMimeRef.current = ''
@@ -325,16 +340,22 @@ export function useASR(options: UseASROptions = {}) {
         setup.providerInfo.capabilities,
         {
           onAudioData: (data) => {
-            if (audioInputModeRef.current === 'pcm16' && data instanceof ArrayBuffer) {
+            const mode = audioInputModeRef.current
+            if (mode === 'pcm16' && data instanceof ArrayBuffer) {
               playbackChunksRef.current.push(data)
-            } else if (audioInputModeRef.current !== 'pcm16' && data instanceof Blob) {
+              if (reconnectingRef.current) {
+                pendingAudioRef.current.push(data)
+                if (pendingAudioRef.current.length > 300) pendingAudioRef.current.shift()
+                return
+              }
+            } else if (mode !== 'pcm16' && data instanceof Blob) {
               playbackBlobChunksRef.current.push(data)
               if (!playbackMimeRef.current) playbackMimeRef.current = data.type || 'audio/webm'
-            }
-            if (reconnectingRef.current && audioInputModeRef.current === 'pcm16') {
-              pendingAudioRef.current.push(data)
-              if (pendingAudioRef.current.length > 300) pendingAudioRef.current.shift()
-              return
+              const isHeader = mediaRecorderBufferRef.current.observeHeader(data)
+              if (reconnectingRef.current) {
+                if (!isHeader) mediaRecorderBufferRef.current.bufferWhileReconnecting(data)
+                return
+              }
             }
             psm.sendAudio(data)
           },
@@ -416,6 +437,7 @@ export function useASR(options: UseASROptions = {}) {
       await psm.reconnect(vendorId, setup.connectConfig, buildProviderCallbacks())
 
       // reconnect 完成后再重启 MediaRecorder，生成新的 WebM 文件头
+      mediaRecorderBufferRef.current.reset()
       await captureRef.current.restartRecorder(setup.providerInfo.capabilities)
 
       setRecordingState('recording')
@@ -434,6 +456,7 @@ export function useASR(options: UseASROptions = {}) {
 
         captureRef.current.pauseRecorder()
         await psm.reconnect(vendorId, fallbackSetup.connectConfig, buildProviderCallbacks())
+        mediaRecorderBufferRef.current.reset()
         await captureRef.current.restartRecorder(fallbackSetup.providerInfo.capabilities)
 
         setRecordingState('recording')
@@ -479,6 +502,7 @@ export function useASR(options: UseASROptions = {}) {
 
       await psm.reconnect(newVendorId, newSetup.connectConfig, buildProviderCallbacks())
 
+      mediaRecorderBufferRef.current.reset()
       await captureRef.current.switchPipeline(newSetup.providerInfo.capabilities)
 
       useSettingsStore.getState().setCurrentVendor(newVendorId)
@@ -495,6 +519,7 @@ export function useASR(options: UseASROptions = {}) {
 
         captureRef.current.pauseRecorder()
         await psm.reconnect(oldVendorId, fallbackSetup.connectConfig, buildProviderCallbacks())
+        mediaRecorderBufferRef.current.reset()
         await captureRef.current.switchPipeline(fallbackSetup.providerInfo.capabilities)
 
         selectedVendorRef.current = oldVendorId
