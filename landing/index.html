@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DeLive — Desktop Transcription Workspace</title>
-  <meta name="description" content="Capture system audio. Transcribe with twelve ASR backends. Review with AI. All local-first." />
+  <meta name="description" content="Capture system audio. Transcribe with fourteen ASR backends. Review with AI. All local-first." />
   <meta property="og:title" content="DeLive — Desktop Transcription Workspace" />
   <meta property="og:description" content="Real-time desktop audio transcription with AI review." />
   <meta property="og:image" content="images/screenshot-live.png" />
@@ -269,7 +269,7 @@
       <div class="grid md:grid-cols-3 gap-8 md:gap-10 items-center">
         <div class="md:col-span-1">
           <div class="pow-badge mb-6 md:mb-8">
-            <span data-i18n="hero.badge">v2.2 — Record · Transcribe · AI Review</span>
+            <span data-i18n="hero.badge">v2.4.0 Beta — Record · Transcribe · AI Review</span>
           </div>
           <h1 class="font-sans text-5xl md:text-5xl lg:text-7xl leading-[1.05] tracking-wide mb-4 md:mb-6 uppercase">
             <span data-i18n="hero.title1">Hear Everything.</span><br />
@@ -277,7 +277,7 @@
           </h1>
           <div class="speech-bubble mb-8 md:mb-10 max-w-lg">
             <p class="font-bold text-sm md:text-base" data-i18n="hero.desc">
-              Capture system audio or upload files. Transcribe with twelve ASR backends. Review with AI — correction, summaries, chat, mind maps. All local-first.
+              Capture system audio or upload files. Transcribe with fourteen ASR backends. Review with AI — correction, summaries, chat, mind maps. All local-first.
             </p>
           </div>
           <div class="flex flex-col sm:flex-row gap-2 md:gap-2 text-sm md:text-sm lg:text-base">
@@ -308,7 +308,7 @@
       <div class="text-center mb-10 md:mb-16 reveal">
         <div class="pow-badge mb-4" data-i18n="features.label">Capabilities</div>
         <h2 class="font-sans text-3xl md:text-5xl tracking-wide uppercase" data-i18n="features.title" data-i18n-html>Everything you need!</h2>
-        <p class="font-bold text-sm md:text-base mt-3 max-w-xl mx-auto" data-i18n="features.desc">Twelve ASR engines, AI-powered review, floating captions — all running locally.</p>
+        <p class="font-bold text-sm md:text-base mt-3 max-w-xl mx-auto" data-i18n="features.desc">Fourteen ASR engines, AI-powered review, floating captions, audio editing — all running locally.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
@@ -319,8 +319,8 @@
               <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
             </div>
             <div>
-              <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.asr.title">Twelve ASR Backends!</h3>
-              <p class="font-bold text-sm" data-i18n="f.asr.desc">Soniox, Volcengine, ElevenLabs, Mistral AI, Gladia, Deepgram, AssemblyAI, Cloudflare, SiliconFlow, Groq, OpenAI-compatible, and whisper.cpp. Three modes.</p>
+              <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.asr.title">Fourteen ASR Backends!</h3>
+              <p class="font-bold text-sm" data-i18n="f.asr.desc">Soniox, Volcengine, ElevenLabs, Mistral AI, Gladia, Deepgram, AssemblyAI, 60db, Cloudflare, SiliconFlow, Groq, OpenAI-compatible, FunASR / SenseVoice, and whisper.cpp. Three modes.</p>
             </div>
           </div>
           <div class="flex flex-wrap gap-2 mt-4">
@@ -336,7 +336,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
           </div>
           <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.local.title">Local-First!</h3>
-          <p class="font-bold text-sm" data-i18n="f.local.desc">IndexedDB storage, Electron safeStorage encryption, context isolation. Your data stays.</p>
+          <p class="font-bold text-sm" data-i18n="f.local.desc">Main-process credential vault, IndexedDB storage, context isolation. Your data stays.</p>
         </div>
 
         <!-- AI Review -->
@@ -345,7 +345,7 @@
             <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9.5 2A6.5 6.5 0 003 8.5C3 12.58 5.77 14 7 15.5V17h4v-1.5c1.23-1.5 4-2.92 4-6.5A6.5 6.5 0 008.5 2"/><path d="M8 17v1a3 3 0 006 0v-1"/><path d="M14.5 2A6.5 6.5 0 0121 8.5c0 4.08-2.77 5.5-4 7V17h-4"/></svg>
           </div>
           <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.ai.title">AI Review Desk!</h3>
-          <p class="font-bold text-sm" data-i18n="f.ai.desc">Summary, action items, keywords, chapters. Multi-thread chat. Mind maps via Markmap.</p>
+          <p class="font-bold text-sm" data-i18n="f.ai.desc">Chunked correction, map-reduce briefings, retrieval Q&A, glossary, cross-session RAG, mind maps and multi-thread chat.</p>
         </div>
 
         <!-- Captions (large) -->
@@ -367,7 +367,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
           </div>
           <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.api.title">Open API & MCP!</h3>
-          <p class="font-bold text-sm" data-i18n="f.api.desc">REST API, WebSocket streaming, MCP server for Claude Desktop and Cursor.</p>
+          <p class="font-bold text-sm" data-i18n="f.api.desc">REST API (8 endpoints), WebSocket streaming, MCP session tools, and session-complete webhooks.</p>
         </div>
 
         <!-- File Transcription -->
@@ -376,7 +376,7 @@
             <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
           </div>
           <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.file.title">File Transcription!</h3>
-          <p class="font-bold text-sm" data-i18n="f.file.desc">Upload audio/video files. Ten cloud ASR engines. Speaker diarization and word-level timestamps.</p>
+          <p class="font-bold text-sm" data-i18n="f.file.desc">Upload audio/video files with all 14 providers. Large compressed files decode via ffmpeg; interrupted async jobs can resume.</p>
         </div>
 
         <!-- WebDAV Backup -->
@@ -386,6 +386,19 @@
           </div>
           <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.backup.title">Cloud Backup!</h3>
           <p class="font-bold text-sm" data-i18n="f.backup.desc">WebDAV + S3-compatible. Nutstore, Nextcloud, Alist, Amazon S3, MinIO. Auto-create directories.</p>
+        </div>
+
+        <!-- Record, Edit & Export -->
+        <div class="comic-card p-4 md:p-6 lg:col-span-3 reveal reveal-delay-3">
+          <div class="flex items-start gap-4">
+            <div class="icon-comic bg-pow">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <div>
+              <h3 class="font-sans text-xl md:text-2xl tracking-wide uppercase mb-2" data-i18n="f.workflow.title">Record, Edit &amp; Export!</h3>
+              <p class="font-bold text-sm" data-i18n="f.workflow.desc">System audio + microphone mixing, audio playback, segment editing, version history, RMS input meter, TXT/Markdown/JSON/SRT/VTT/DOCX/PDF, Copy Markdown, Obsidian vault export and webhooks.</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -427,7 +440,7 @@
         <div class="order-1 md:order-2">
           <div class="pow-badge bg-white text-ink mb-4" data-i18n="showcase.ai.badge">AI-Powered</div>
           <h3 class="font-sans text-2xl md:text-4xl tracking-wide uppercase mb-4" data-i18n="showcase.ai.title">AI Review Desk</h3>
-          <p class="font-bold text-sm md:text-base mb-6" data-i18n="showcase.ai.desc">AI summaries, action items, mind maps. Chat with transcripts.</p>
+          <p class="font-bold text-sm md:text-base mb-6" data-i18n="showcase.ai.desc">Map-reduce summaries, retrieval Q&A, mind maps, glossary and cross-session RAG.</p>
           <ul class="space-y-3 font-bold text-sm">
             <li class="flex items-center gap-3"><span class="check-comic"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span> <span data-i18n="showcase.ai.f1">One-click summary & keywords</span></li>
             <li class="flex items-center gap-3"><span class="check-comic"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span> <span data-i18n="showcase.ai.f2">Multi-thread chat</span></li>
@@ -439,9 +452,9 @@
       <!-- AI Correction -->
       <div class="grid md:grid-cols-2 gap-8 md:gap-12 items-center mb-16 md:mb-24 reveal">
         <div>
-          <div class="pow-badge bg-boom text-white mb-4" data-i18n="showcase.correction.badge">New in v2.1</div>
+          <div class="pow-badge bg-boom text-white mb-4" data-i18n="showcase.correction.badge">Long-session</div>
           <h3 class="font-sans text-2xl md:text-4xl tracking-wide uppercase mb-4" data-i18n="showcase.correction.title">AI Correction</h3>
-          <p class="font-bold text-sm md:text-base mb-6" data-i18n="showcase.correction.desc">Fix transcription errors with AI. Two modes: Quick Fix for instant correction, or Review & Fix to inspect issues first.</p>
+          <p class="font-bold text-sm md:text-base mb-6" data-i18n="showcase.correction.desc">Fix transcription errors with AI. Quick Fix or Review & Fix, now chunked for long transcripts.</p>
           <ul class="space-y-3 font-bold text-sm">
             <li class="flex items-center gap-3"><span class="check-comic"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span> <span data-i18n="showcase.correction.f1">Quick Fix & Review modes</span></li>
             <li class="flex items-center gap-3"><span class="check-comic"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span> <span data-i18n="showcase.correction.f2">Side-by-side diff view</span></li>
@@ -530,7 +543,7 @@
       <div class="text-center mb-10 md:mb-16 reveal">
         <div class="pow-badge mb-4" data-i18n="integrations.label">Ecosystem</div>
         <h2 class="font-sans text-3xl md:text-5xl tracking-wide uppercase" data-i18n="integrations.title">Works with your stack!</h2>
-        <p class="font-bold text-sm md:text-base mt-3 max-w-xl mx-auto" data-i18n="integrations.desc">Twelve ASR providers, any OpenAI-compatible AI model, and MCP integration.</p>
+        <p class="font-bold text-sm md:text-base mt-3 max-w-xl mx-auto" data-i18n="integrations.desc">Fourteen ASR providers, any OpenAI-compatible AI model, and MCP integration.</p>
       </div>
 
       <div class="marquee-wrap mb-10 md:mb-16 reveal">
@@ -558,6 +571,14 @@
           <a href="https://github.com/ggerganov/whisper.cpp" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="6" width="20" height="12" rx="3" stroke="#10B981" stroke-width="1.5"/><path d="M6 10v4M9 9v6M12 10v4M15 9v6M18 10v4" stroke="#10B981" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span class="font-sans text-lg tracking-wide">whisper.cpp</span>
+          </a>
+          <a href="https://60db.ai" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="6" fill="#111827"/><circle cx="8" cy="12" r="2" fill="#22D3EE"/><circle cx="12" cy="12" r="2" fill="#22D3EE"/><circle cx="16" cy="12" r="2" fill="#22D3EE"/></svg>
+            <span class="font-sans text-lg tracking-wide">60db</span>
+          </a>
+          <a href="https://github.com/modelscope/FunASR" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="6" fill="#EC4899"/><path d="M7 14.5c2.5-4 5.5-4 8-1.5M8 10.5c2.5-3.5 5.5-3.5 8 0" stroke="#FFF7ED" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+            <span class="font-sans text-lg tracking-wide">FunASR / SenseVoice</span>
           </a>
           <a href="https://mistral.ai" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="5" height="5" fill="#F7D046"/><rect x="9.5" y="2" width="5" height="5" fill="#F7D046"/><rect x="17" y="2" width="5" height="5" fill="#1a1a1a"/><rect x="2" y="9.5" width="5" height="5" fill="#F7D046"/><rect x="9.5" y="9.5" width="5" height="5" fill="#F7D046"/><rect x="17" y="9.5" width="5" height="5" fill="#F7D046"/><rect x="2" y="17" width="5" height="5" fill="#1a1a1a"/><rect x="9.5" y="17" width="5" height="5" fill="#F7D046"/><rect x="17" y="17" width="5" height="5" fill="#F7D046"/></svg>
@@ -608,6 +629,14 @@
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="6" width="20" height="12" rx="3" stroke="#10B981" stroke-width="1.5"/><path d="M6 10v4M9 9v6M12 10v4M15 9v6M18 10v4" stroke="#10B981" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span class="font-sans text-lg tracking-wide">whisper.cpp</span>
           </a>
+          <a href="https://60db.ai" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3" aria-hidden="true">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="6" fill="#111827"/><circle cx="8" cy="12" r="2" fill="#22D3EE"/><circle cx="12" cy="12" r="2" fill="#22D3EE"/><circle cx="16" cy="12" r="2" fill="#22D3EE"/></svg>
+            <span class="font-sans text-lg tracking-wide">60db</span>
+          </a>
+          <a href="https://github.com/modelscope/FunASR" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3" aria-hidden="true">
+            <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="6" fill="#EC4899"/><path d="M7 14.5c2.5-4 5.5-4 8-1.5M8 10.5c2.5-3.5 5.5-3.5 8 0" stroke="#FFF7ED" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+            <span class="font-sans text-lg tracking-wide">FunASR / SenseVoice</span>
+          </a>
           <a href="https://mistral.ai" target="_blank" class="provider-comic flex items-center gap-3 px-4 py-3" aria-hidden="true">
             <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="5" height="5" fill="#F7D046"/><rect x="9.5" y="2" width="5" height="5" fill="#F7D046"/><rect x="17" y="2" width="5" height="5" fill="#1a1a1a"/><rect x="2" y="9.5" width="5" height="5" fill="#F7D046"/><rect x="9.5" y="9.5" width="5" height="5" fill="#F7D046"/><rect x="17" y="9.5" width="5" height="5" fill="#F7D046"/><rect x="2" y="17" width="5" height="5" fill="#1a1a1a"/><rect x="9.5" y="17" width="5" height="5" fill="#F7D046"/><rect x="17" y="17" width="5" height="5" fill="#F7D046"/></svg>
             <span class="font-sans text-lg tracking-wide">Mistral AI</span>
@@ -645,7 +674,7 @@
           <p class="font-bold text-xs md:text-sm uppercase tracking-wide" data-i18n="stats.lang">Languages</p>
         </div>
         <div class="comic-card text-center py-8 md:py-10 px-6">
-          <div class="stat-number font-sans text-5xl md:text-6xl text-[#00d4aa] mb-2" data-count="314">0</div>
+          <div class="stat-number font-sans text-5xl md:text-6xl text-[#00d4aa] mb-2" data-count="495">0</div>
           <p class="font-bold text-xs md:text-sm uppercase tracking-wide" data-i18n="stats.tests">Tests Passing</p>
         </div>
       </div>
@@ -661,7 +690,7 @@
       <div class="reveal">
         <div class="pow-badge bg-zap text-ink mb-6" data-i18n="download.label">Get Started</div>
         <h2 class="font-sans text-3xl md:text-5xl tracking-wide uppercase mb-4" data-i18n="download.title">Download DeLive!</h2>
-        <p class="font-bold text-sm md:text-base mb-10 md:mb-14" data-i18n="download.desc">Free and open source. Windows, macOS, Linux.</p>
+        <p class="font-bold text-sm md:text-base mb-10 md:mb-14" data-i18n="download.desc">Free and open source. Windows, macOS, Linux. 2.4.0 Beta preview.</p>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 max-w-3xl mx-auto mb-10" id="download-cards">
           <div class="comic-card bg-cream text-ink flex flex-col items-center justify-center gap-3 py-6 sm:py-10 px-5">
@@ -669,7 +698,7 @@
               <svg class="w-6 h-6 sm:w-8 sm:h-8 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>
             </div>
             <span class="font-sans text-xl tracking-wide" data-i18n="download.win">Windows</span>
-            <a id="dl-win" href="https://github.com/XimilalaXiang/DeLive/releases/latest" class="comic-btn bg-bam text-white px-5 py-2 text-sm flex items-center gap-1.5">
+            <a id="dl-win" href="https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4" class="comic-btn bg-bam text-white px-5 py-2 text-sm flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>.exe</span>
             </a>
@@ -680,11 +709,11 @@
               <svg class="w-6 h-6 sm:w-8 sm:h-8 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
             </div>
             <span class="font-sans text-xl tracking-wide" data-i18n="download.mac">macOS</span>
-            <a id="dl-mac" href="https://github.com/XimilalaXiang/DeLive/releases/latest" class="comic-btn bg-ink text-white px-5 py-2 text-sm flex items-center gap-1.5">
+            <a id="dl-mac" href="https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4" class="comic-btn bg-ink text-white px-5 py-2 text-sm flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Apple Silicon</span>
             </a>
-            <a id="dl-mac-intel" href="https://github.com/XimilalaXiang/DeLive/releases/latest" class="font-bold text-[10px] text-ink/50 underline hover:text-pow transition-colors" data-i18n="download.mac.intel">Intel Mac →</a>
+            <a id="dl-mac-intel" href="https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4" class="font-bold text-[10px] text-ink/50 underline hover:text-pow transition-colors" data-i18n="download.mac.intel">Intel Mac →</a>
             <p class="font-bold text-[10px] text-ink/50" id="dl-mac-size"></p>
           </div>
           <div class="comic-card bg-cream text-ink flex flex-col items-center justify-center gap-3 py-6 sm:py-10 px-5">
@@ -692,11 +721,11 @@
               <svg class="w-6 h-6 sm:w-8 sm:h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M12.504 0c-.155 0-.311.015-.466.044C9.726.465 8.088 2.007 7.065 3.992c-.39.752-.563 1.424-.742 2.123-.12.468-.204.95-.286 1.434-.084.496-.153 1.054-.383 1.501-.046.089-.102.178-.158.267a.5.5 0 01-.103.148c-.049.051-.09.094-.143.155-.054.062-.124.12-.15.19-.027.074-.015.154-.015.234.002.082-.001.166-.018.247-.037.178-.061.352-.062.536-.002.197.021.39.059.582.039.195.098.39.175.568.123.291.262.581.467.819.234.271.523.464.842.559.32.095.644.115.971.069.319-.045.618-.16.894-.324.282-.169.534-.381.789-.602.095-.081.186-.157.272-.222.002.021.004.044.006.066.168 1.879 1.098 3.587 2.462 4.791.552.489 1.168.914 1.811 1.254.317.168.641.315.971.445.283.11.573.207.867.286a7.29 7.29 0 001.08.216c.397.05.8.063 1.2.04.4-.024.795-.087 1.18-.192a6.042 6.042 0 001.558-.703c.512-.316.994-.697 1.413-1.147.42-.452.787-.968 1.078-1.533.154-.3.288-.61.397-.931.064-.186.118-.374.165-.564.041-.17.089-.337.106-.512.017-.172.008-.345-.019-.513a2.285 2.285 0 00-.116-.46c-.046-.121-.093-.245-.126-.373a.6.6 0 01-.017-.201c.004-.057.011-.117.005-.175A.594.594 0 0020.19 11a1.03 1.03 0 00-.175-.267c-.083-.098-.177-.18-.269-.275a1.613 1.613 0 01-.3-.418c-.153-.31-.24-.645-.317-.99-.061-.278-.117-.558-.187-.833-.136-.539-.313-1.053-.56-1.544C17.368 4.686 15.73 3.143 13.66 2.569 13.277 2.46 12.888 2.384 12.504 0z"/></svg>
             </div>
             <span class="font-sans text-xl tracking-wide" data-i18n="download.linux">Linux</span>
-            <a id="dl-linux" href="https://github.com/XimilalaXiang/DeLive/releases/latest" class="comic-btn bg-zap text-ink px-5 py-2 text-sm flex items-center gap-1.5">
+            <a id="dl-linux" href="https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4" class="comic-btn bg-zap text-ink px-5 py-2 text-sm flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>.AppImage</span>
             </a>
-            <a id="dl-linux-deb" href="https://github.com/XimilalaXiang/DeLive/releases/latest" class="font-bold text-[10px] text-ink/50 underline hover:text-pow transition-colors">.deb (Debian/Ubuntu) →</a>
+            <a id="dl-linux-deb" href="https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4" class="font-bold text-[10px] text-ink/50 underline hover:text-pow transition-colors">.deb (Debian/Ubuntu) →</a>
             <p class="font-bold text-[10px] text-ink/50" id="dl-linux-size"></p>
           </div>
         </div>
@@ -789,29 +818,30 @@
     const i18n = {
       en: {
         'nav.features':'Features','nav.showcase':'Showcase','nav.integrations':'Integrations','nav.download':'Download','nav.guide':'Guide','nav.download-btn':'Download',
-        'hero.badge':'v2.2 — Record · Transcribe · AI Review','hero.title1':'Hear Everything.','hero.title2':'Review Smarter.',
-        'hero.desc':'Capture system audio or upload files. Transcribe with twelve ASR backends. Review with AI — correction, summaries, chat, mind maps. All local-first.',
+        'hero.badge':'v2.4.0 Beta — Record · Transcribe · AI Review','hero.title1':'Hear Everything.','hero.title2':'Review Smarter.',
+        'hero.desc':'Capture system audio or upload files. Transcribe with fourteen ASR backends. Review with AI — correction, summaries, chat, mind maps. All local-first.',
         'hero.cta-download':'Download Free!','hero.cta-github':'GitHub','hero.cta-guide':'Guide',
         'features.label':'Capabilities','features.title':'Everything you need!',
-        'features.desc':'Twelve ASR engines, AI-powered review, floating captions — all running locally.',
-        'f.asr.title':'Twelve ASR Backends!','f.asr.desc':'Soniox, Volcengine, ElevenLabs, Mistral AI, Gladia, Deepgram, AssemblyAI, Cloudflare, SiliconFlow, Groq, OpenAI-compatible, and whisper.cpp. Three modes.',
-        'f.local.title':'Local-First!','f.local.desc':'IndexedDB storage, Electron safeStorage encryption, context isolation. Your data stays.',
-        'f.ai.title':'AI Review Desk!','f.ai.desc':'Summary, action items, keywords, chapters. Multi-thread chat. Mind maps via Markmap.',
+        'features.desc':'Fourteen ASR engines, AI-powered review, floating captions, audio editing — all running locally.',
+        'f.asr.title':'Fourteen ASR Backends!','f.asr.desc':'Soniox, Volcengine, ElevenLabs, Mistral AI, Gladia, Deepgram, AssemblyAI, 60db, Cloudflare, SiliconFlow, Groq, OpenAI-compatible, FunASR / SenseVoice, and whisper.cpp. Three modes.',
+        'f.local.title':'Local-First!','f.local.desc':'Main-process credential vault, IndexedDB storage, context isolation. Your data stays.',
+        'f.ai.title':'AI Review Desk!','f.ai.desc':'Chunked correction, map-reduce briefings, retrieval Q&A, glossary, cross-session RAG, mind maps and multi-thread chat.',
         'f.caption.title':'Floating Captions!','f.caption.desc':'Always-on-top draggable subtitle window. Source, translated, bilingual modes. Fully customizable font, color, shadow and background.',
-        'f.api.title':'Open API & MCP!','f.api.desc':'REST API, WebSocket streaming, MCP server for Claude Desktop and Cursor.',
+        'f.api.title':'Open API & MCP!','f.api.desc':'REST API (8 endpoints), WebSocket streaming, MCP session tools, and session-complete webhooks.',
         'f.themes.title':'Eight Themes!','f.themes.desc':'Violet, Cyan, Rose, Green, Amber, Pink, Slate, and Orange — light and dark modes. Command Palette.',
-        'f.file.title':'File Transcription!','f.file.desc':'Upload audio/video files. Ten cloud ASR engines. Speaker diarization and word-level timestamps.',
+        'f.file.title':'File Transcription!','f.file.desc':'Upload audio/video files with all 14 providers. Large compressed files decode via ffmpeg; interrupted async jobs can resume.',
         'f.backup.title':'Cloud Backup!','f.backup.desc':'WebDAV + S3-compatible. Nutstore, Nextcloud, Alist, Amazon S3, MinIO. Auto-create directories.',
+        'f.workflow.title':'Record, Edit & Export!','f.workflow.desc':'System audio + microphone mixing, audio playback, segment editing, version history, RMS input meter, TXT/Markdown/JSON/SRT/VTT/DOCX/PDF, Copy Markdown, Obsidian vault export and webhooks.',
         'showcase.label':'See it in action','showcase.title':'Built for how you work!',
         'showcase.desc':'From live transcription to AI-powered insights.',
         'showcase.live.badge':'Real-time','showcase.live.title':'Live Transcription',
         'showcase.live.desc':'Capture any system audio — meetings, lectures, podcasts. 60+ languages with speaker detection.',
         'showcase.live.f1':'System audio — no mic needed','showcase.live.f2':'Word-level timestamps','showcase.live.f3':'Speaker diarization & translation',
         'showcase.ai.badge':'AI-Powered','showcase.ai.title':'AI Review Desk',
-        'showcase.ai.desc':'AI summaries, action items, mind maps. Chat with transcripts.',
+        'showcase.ai.desc':'Map-reduce summaries, retrieval Q&A, mind maps, glossary and cross-session RAG.',
         'showcase.ai.f1':'One-click summary & keywords','showcase.ai.f2':'Multi-thread chat','showcase.ai.f3':'Mind maps via Markmap',
-        'showcase.correction.badge':'New in v2.1','showcase.correction.title':'AI Correction',
-        'showcase.correction.desc':'Fix transcription errors with AI. Two modes: Quick Fix for instant correction, or Review & Fix to inspect issues first.',
+        'showcase.correction.badge':'Long-session','showcase.correction.title':'AI Correction',
+        'showcase.correction.desc':'Fix transcription errors with AI. Quick Fix or Review & Fix, now chunked for long transcripts.',
         'showcase.correction.f1':'Quick Fix & Review modes','showcase.correction.f2':'Side-by-side diff view','showcase.correction.f3':'Smart text-source selection',
         'showcase.chat.badge':'Conversational','showcase.chat.title':'Chat with Transcript',
         'showcase.chat.desc':'Ask questions, get clarifications, extract info — through a natural chat interface with Markdown rendering.',
@@ -826,9 +856,9 @@
         'showcase.mcp.desc':'External AI tools access DeLive transcription data via the Model Context Protocol. Works with Claude Desktop and Cursor.',
         'showcase.mcp.f1':'Claude Desktop & Cursor','showcase.mcp.f2':'REST API + WebSocket','showcase.mcp.f3':'8 API endpoints',
         'integrations.label':'Ecosystem','integrations.title':'Works with your stack!',
-        'integrations.desc':'Twelve ASR providers, any OpenAI-compatible AI model, and MCP integration.',
+        'integrations.desc':'Fourteen ASR providers, any OpenAI-compatible AI model, and MCP integration.',
         'stats.api':'API Endpoints','stats.lang':'Languages','stats.tests':'Tests Passing',
-        'download.label':'Get Started','download.title':'Download DeLive!','download.desc':'Free and open source. Windows, macOS, Linux.',
+        'download.label':'Get Started','download.title':'Download DeLive!','download.desc':'Free and open source. Windows, macOS, Linux. 2.4.0 Beta preview.',
         'download.win':'Windows','download.mac':'macOS','download.mac.intel':'Intel Mac →',
         'download.linux':'Linux',
         'download.license':'Apache-2.0 License.','download.all-releases':'All releases →',
@@ -843,29 +873,30 @@
       },
       zh: {
         'nav.features':'功能','nav.showcase':'展示','nav.integrations':'生态','nav.download':'下载','nav.guide':'指南','nav.download-btn':'下载',
-        'hero.badge':'v2.2 — 录音 · 转写 · AI 复盘','hero.title1':'听见一切','hero.title2':'智能回顾',
-        'hero.desc':'捕获系统音频或上传文件，十二大 ASR 引擎实时/离线转录，AI 纠错、总结、对话、思维导图。数据完全本地存储。',
+        'hero.badge':'v2.4.0 Beta — 录音 · 转写 · AI 复盘','hero.title1':'听见一切','hero.title2':'智能回顾',
+        'hero.desc':'捕获系统音频或上传文件，十四大 ASR 引擎实时/离线转录，AI 纠错、总结、对话、思维导图。数据完全本地存储。',
         'hero.cta-download':'免费下载！','hero.cta-github':'GitHub','hero.cta-guide':'指南',
         'features.label':'核心能力','features.title':'你需要的一切！',
-        'features.desc':'十二大 ASR 引擎、AI 驱动的回顾工具、浮动字幕 — 全部本地运行。',
-        'f.asr.title':'十二大 ASR 引擎！','f.asr.desc':'Soniox、火山引擎、ElevenLabs、Mistral AI、Gladia、Deepgram、AssemblyAI、Cloudflare、硅基流动、Groq、OpenAI 兼容、whisper.cpp。三种模式。',
-        'f.local.title':'本地优先！','f.local.desc':'IndexedDB 存储，Electron safeStorage 加密。数据永不离开设备。',
-        'f.ai.title':'AI 回顾工作台！','f.ai.desc':'总结、待办、关键词、章节。多线程对话。Markmap 思维导图。',
+        'features.desc':'十四大 ASR 引擎、AI 驱动的回顾工具、浮动字幕与音频编辑 — 全部本地运行。',
+        'f.asr.title':'十四大 ASR 引擎！','f.asr.desc':'Soniox、火山引擎、ElevenLabs、Mistral AI、Gladia、Deepgram、AssemblyAI、60db、Cloudflare、硅基流动、Groq、OpenAI 兼容、FunASR / SenseVoice、whisper.cpp。三种模式。',
+        'f.local.title':'本地优先！','f.local.desc':'主进程凭据保险库、IndexedDB 存储、上下文隔离。数据留在本机。',
+        'f.ai.title':'AI 回顾工作台！','f.ai.desc':'分块纠错、map-reduce 简报、检索问答、术语表、跨会话 RAG、思维导图和多线程对话。',
         'f.caption.title':'浮动字幕！','f.caption.desc':'始终置顶、可拖拽。原文、翻译、双语模式。完全自定义字体、颜色、阴影和背景。',
-        'f.api.title':'Open API & MCP！','f.api.desc':'REST API、WebSocket 推流、MCP Server。',
+        'f.api.title':'Open API & MCP！','f.api.desc':'REST API（8 个端点）、WebSocket 推流、MCP 会话工具、完成 Webhook。',
         'f.themes.title':'八种主题！','f.themes.desc':'紫罗兰、青蓝、玫瑰、绿色、琥珀、樱粉、石板灰、橙韵 — 亮色和暗色模式。命令面板。',
-        'f.file.title':'文件转录！','f.file.desc':'上传音频/视频文件，十种云端 ASR 引擎离线转录。支持说话人分离和词级时间戳。',
+        'f.file.title':'文件转录！','f.file.desc':'全部 14 种 Provider 支持上传音频/视频文件。大压缩文件由 ffmpeg 解码，中断的异步任务可续查。',
         'f.backup.title':'云端备份！','f.backup.desc':'WebDAV + S3 兼容。坚果云、Nextcloud、Alist、Amazon S3、MinIO。自动创建目录。',
+        'f.workflow.title':'录音、编辑与导出！','f.workflow.desc':'系统音频 + 麦克风混音、音频回放、逐段编辑、版本历史、RMS 音量条、TXT/Markdown/JSON/SRT/VTT/DOCX/PDF、Copy Markdown、Obsidian 库导出与 Webhook。',
         'showcase.label':'功能展示','showcase.title':'为你的工作方式而生！',
         'showcase.desc':'从实时转录到 AI 智能洞察。',
         'showcase.live.badge':'实时','showcase.live.title':'实时转录',
         'showcase.live.desc':'捕获系统音频 — 会议、讲座、播客。60+ 种语言，自动说话人检测。',
         'showcase.live.f1':'系统音频 — 无需麦克风','showcase.live.f2':'词级时间戳','showcase.live.f3':'说话人分离 & 翻译',
         'showcase.ai.badge':'AI 驱动','showcase.ai.title':'AI 回顾工作台',
-        'showcase.ai.desc':'AI 摘要、待办、思维导图。与转录稿对话。',
+        'showcase.ai.desc':'map-reduce 摘要、检索问答、思维导图、术语表和跨会话 RAG。',
         'showcase.ai.f1':'一键总结 & 关键词','showcase.ai.f2':'多线程对话','showcase.ai.f3':'Markmap 思维导图',
-        'showcase.correction.badge':'v2.1 新增','showcase.correction.title':'AI 纠错',
-        'showcase.correction.desc':'AI 修复转录错误。双模式：直接纠错快速修复，或先检测后纠错逐一审查。',
+        'showcase.correction.badge':'长文本','showcase.correction.title':'AI 纠错',
+        'showcase.correction.desc':'AI 修复转录错误。直接纠错或先检测后纠错，长文本自动分块处理。',
         'showcase.correction.f1':'直接纠错 & 先检测后纠错','showcase.correction.f2':'并排对比视图','showcase.correction.f3':'智能文本源选择',
         'showcase.chat.badge':'对话式','showcase.chat.title':'与转录稿对话',
         'showcase.chat.desc':'询问问题、获取澄清、提取信息 — 自然对话界面，完整 Markdown 渲染。',
@@ -880,9 +911,9 @@
         'showcase.mcp.desc':'外部 AI 工具通过 MCP 协议访问 DeLive 转录数据。支持 Claude Desktop 和 Cursor。',
         'showcase.mcp.f1':'Claude Desktop & Cursor','showcase.mcp.f2':'REST API + WebSocket','showcase.mcp.f3':'8 个 API 端点',
         'integrations.label':'生态系统','integrations.title':'与你的技术栈集成！',
-        'integrations.desc':'十二大 ASR 引擎、任何 OpenAI 兼容 AI 模型、MCP 集成。',
+        'integrations.desc':'十四大 ASR 引擎、任何 OpenAI 兼容 AI 模型、MCP 集成。',
         'stats.api':'API 端点','stats.lang':'语言支持','stats.tests':'测试通过',
-        'download.label':'开始使用','download.title':'下载 DeLive！','download.desc':'免费开源。Windows、macOS、Linux。',
+        'download.label':'开始使用','download.title':'下载 DeLive！','download.desc':'免费开源。Windows、macOS、Linux。2.4.0 Beta 测试预览版。',
         'download.win':'Windows','download.mac':'macOS','download.mac.intel':'Intel Mac →',
         'download.linux':'Linux',
         'download.license':'Apache-2.0 许可证。','download.all-releases':'所有版本 →',
@@ -943,7 +974,7 @@
     /* Dynamic download links via GitHub API */
     (function() {
       var REPO = 'XimilalaXiang/DeLive';
-      var FALLBACK = 'https://github.com/' + REPO + '/releases/latest';
+      var FALLBACK = 'https://github.com/' + REPO + '/releases/tag/v2.4.0-beta.4';
       function fmtSize(bytes) {
         if (bytes > 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
         return (bytes / 1024).toFixed(0) + ' KB';
@@ -954,10 +985,18 @@
         }
         return null;
       }
-      fetch('https://api.github.com/repos/' + REPO + '/releases/latest')
+      fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=10')
         .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (!data.assets) return;
+        .then(function(releases) {
+          if (!Array.isArray(releases)) return;
+          var data = null;
+          for (var i = 0; i < releases.length; i++) {
+            if (!releases[i].draft && releases[i].assets && releases[i].assets.length) {
+              data = releases[i];
+              break;
+            }
+          }
+          if (!data) return;
           var a = data.assets;
           var win = findAsset(a, /x64\.exe$/);
           var macArm = findAsset(a, /mac-arm64\.dmg$/);

@@ -40,7 +40,7 @@ export default withMermaid(
               text: 'v2.4.0-beta.4',
               items: [
                 { text: 'Changelog', link: 'https://github.com/XimilalaXiang/DeLive/blob/main/CHANGELOG.md' },
-                { text: 'Download', link: 'https://github.com/XimilalaXiang/DeLive/releases/latest' },
+                { text: 'Download', link: 'https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4' },
               ],
             },
           ],
@@ -124,7 +124,7 @@ export default withMermaid(
               text: 'v2.4.0-beta.4',
               items: [
                 { text: '更新日志', link: 'https://github.com/XimilalaXiang/DeLive/blob/main/CHANGELOG.md' },
-                { text: '下载', link: 'https://github.com/XimilalaXiang/DeLive/releases/latest' },
+                { text: '下载', link: 'https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.4' },
               ],
             },
           ],
