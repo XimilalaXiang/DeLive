@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   ApiRecordingStatus,
   ApiTagData,
@@ -22,6 +22,8 @@ const electronAPI: ElectronAPI = {
   setAutoLaunch: (enable: boolean) => ipcRenderer.invoke('set-auto-launch', enable) as Promise<boolean>,
   pickFilePath: (options) => ipcRenderer.invoke('pick-file-path', options) as Promise<string | null>,
   pathExists: (targetPath: string) => ipcRenderer.invoke('path-exists', targetPath) as Promise<boolean>,
+  getPathForFile: (file) => webUtils.getPathForFile(file),
+  decodeAudioToWav: (filePath, sampleRate) => ipcRenderer.invoke('decode-audio-to-wav', filePath, sampleRate),
 
   localRuntimeGetStatus: (runtimeId: string, options) =>
     ipcRenderer.invoke('local-runtime-get-status', runtimeId, options),

@@ -275,6 +275,8 @@ export interface ElectronAPI {
   setAutoLaunch: (enable: boolean) => Promise<boolean>
   pickFilePath: (options?: FilePickerOptions) => Promise<string | null>
   pathExists: (targetPath: string) => Promise<boolean>
+  getPathForFile: (file: File) => string
+  decodeAudioToWav: (filePath: string, sampleRate?: number) => Promise<{ ok: boolean; wav?: ArrayBuffer; durationMs?: number; error?: string }>
   localRuntimeGetStatus: (runtimeId: string, options?: LocalRuntimeLaunchOptions) => Promise<LocalRuntimeSnapshot>
   localRuntimeOpenModelsPath: (runtimeId: string) => Promise<PathOperationResult>
   localRuntimeListModels: (runtimeId: string) => Promise<string[]>

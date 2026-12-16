@@ -7,6 +7,7 @@ import { createCaptionWindowController } from './captionWindow'
 import { createDesktopSourceController, registerDesktopSourceIpc } from './desktopSource'
 import { createLocalRuntimeController } from './localRuntime'
 import { registerLocalRuntimeIpc } from './localRuntimeIpc'
+import { registerAudioDecodeIpc } from './audioDecodeIpc'
 import { createMainWindow } from './mainWindow'
 import { registerAppShortcuts } from './shortcuts'
 import { createAppTray, findIconPath, rebuildTrayMenu } from './tray'
@@ -274,6 +275,8 @@ registerLocalRuntimeIpc({
   ipcMain,
   controller: localRuntimeController,
 })
+
+registerAudioDecodeIpc(ipcMain)
 
 registerDesktopSourceIpc({
   ipcMain,

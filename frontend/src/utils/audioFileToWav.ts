@@ -28,7 +28,35 @@ export function mixToMonoPcm16(channels: Float32Array[]): ArrayBuffer {
  * WAV at the given sample rate. whisper-server only reads WAV unless it was
  * started with --convert (which needs ffmpeg), so files are normalized here.
  */
+async function decodeWithMainProcess(
+  file: Blob,
+  sampleRate: number,
+): Promise<{ wav: Blob; durationMs: number } | null> {
+  if (!(file instanceof File)) return null
+  const api = window.electronAPI
+  if (!api?.getPathForFile || !api?.decodeAudioToWav) return null
+  try {
+    const filePath = api.getPathForFile(file)
+    if (!filePath) return null
+    const result = await api.decodeAudioToWav(filePath, sampleRate)
+    if (!result.ok || !result.wav || result.durationMs === undefined) {
+      if (result.error) console.warn('[AudioDecode] Main-process decode failed:', result.error)
+      return null
+    }
+    return {
+      wav: new Blob([result.wav], { type: 'audio/wav' }),
+      durationMs: result.durationMs,
+    }
+  } catch (error) {
+    console.warn('[AudioDecode] Main-process decode unavailable, falling back:', error)
+    return null
+  }
+}
+
 export async function decodeFileToMonoWav(file: Blob, sampleRate = 16000): Promise<{ wav: Blob; durationMs: number }> {
+  const fromMain = await decodeWithMainProcess(file, sampleRate)
+  if (fromMain) return fromMain
+
   if (file.size >= STREAMING_WAV_THRESHOLD_BYTES) {
     const streamed = await decodeWavToPcm16(file, sampleRate)
     if (streamed) return streamed
