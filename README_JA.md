@@ -223,7 +223,7 @@ graph TB
     style REG fill:#f59e0b,color:#000
     style PROXY fill:#10b981,color:#fff
     style RTM fill:#0f766e,color:#fff
-    style SEC fill:#ef4764,color:#fff
+    style SEC fill:#ef4784,color:#fff
     style SAFE fill:#a855f7,color:#fff
     style IDB fill:#3b82f6,color:#fff
 ```
@@ -256,7 +256,7 @@ DeLive/
 | フロントエンド | React 18.3 + TypeScript 5.6 + Vite 6 |
 | スタイリング | Tailwind CSS 3.4 |
 | 状態管理 | Zustand 4.5 |
-| テスト | Vitest 4（476 テスト / 80 ファイル） |
+| テスト | Vitest 4（478 テスト / 81 ファイル） |
 | 永続化 | IndexedDB、localStorage、Electron safeStorage |
 | パッケージング | electron-builder + GitHub Actions |
 

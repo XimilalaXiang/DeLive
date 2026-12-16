@@ -30,6 +30,68 @@ function buildTranscriptBlock(session: TranscriptSession): string {
 
 type PromptLang = NonNullable<AiPostProcessConfig['promptLanguage']>
 
+const CORRECTION_CHUNK_CHARS = 12_000
+
+export interface CorrectionChunk {
+  /** Text sent to the model, without boundary whitespace. */
+  text: string
+  /** Original whitespace before this chunk. */
+  leading: string
+  /** Original whitespace after this chunk. */
+  trailing: string
+}
+
+/**
+ * Split a long transcript on sentence/paragraph boundaries for correction.
+ * Whitespace is kept outside the model-facing chunks so it can be restored
+ * exactly when chunk results are concatenated.
+ */
+export function splitCorrectionChunks(
+  text: string,
+  maxChars = CORRECTION_CHUNK_CHARS,
+): CorrectionChunk[] {
+  if (text.length <= maxChars) {
+    return [{ text, leading: '', trailing: '' }]
+  }
+
+  const chunks: CorrectionChunk[] = []
+  let pendingLeading = ''
+  let start = 0
+  while (start < text.length) {
+    let end = Math.min(start + maxChars, text.length)
+    if (end < text.length) {
+      const window = text.slice(start, end)
+      const candidates = [
+        window.lastIndexOf('\n'),
+        window.lastIndexOf('。'),
+        window.lastIndexOf('！'),
+        window.lastIndexOf('？'),
+        window.lastIndexOf('. '),
+        window.lastIndexOf('! '),
+        window.lastIndexOf('? '),
+      ]
+      const breakAt = Math.max(...candidates)
+      if (breakAt > maxChars * 0.5) end = start + breakAt + 1
+    }
+    const raw = text.slice(start, end)
+    start = end
+    const leading = raw.match(/^\s*/)?.[0] ?? ''
+    const trailing = raw.match(/\s*$/)?.[0] ?? ''
+    const content = raw.slice(leading.length, raw.length - trailing.length)
+    if (!content) {
+      pendingLeading += raw
+      continue
+    }
+    chunks.push({ text: content, leading: pendingLeading + leading, trailing })
+    pendingLeading = ''
+  }
+  if (pendingLeading) {
+    if (chunks.length > 0) chunks[chunks.length - 1].trailing += pendingLeading
+    else chunks.push({ text: '', leading: pendingLeading, trailing: '' })
+  }
+  return chunks.length > 0 ? chunks : [{ text, leading: '', trailing: '' }]
+}
+
 // --------------- Prompt builders ---------------
 
 function buildDetectSystemPrompt(lang: PromptLang, glossary?: string): string {
@@ -322,19 +384,50 @@ export interface DetectResult {
   model: string
 }
 
-export async function detectCorrectionIssues(
+function buildMessages(system: string, user: string): Array<{ role: string; content: string }> {
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: user },
+  ]
+}
+
+function streamCorrectionChunk(
+  baseUrl: string,
+  apiKey: string | undefined,
+  model: string,
+  messages: Array<{ role: string; content: string }>,
+  callbacks: StreamCallbacks,
+  signal?: AbortSignal,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let output = ''
+    void streamChatCompletion(
+      baseUrl,
+      apiKey,
+      model,
+      messages,
+      {
+        onChunk: (delta) => {
+          output += delta
+          callbacks.onChunk(delta)
+        },
+        onDone: (fullText) => resolve(fullText || output),
+        onError: (error) => reject(error),
+      },
+      signal,
+    ).catch(reject)
+  })
+}
+
+async function detectIssuesForText(
   session: TranscriptSession,
-  settings: AppSettings,
-): Promise<DetectResult> {
-  const config = getAiConfig(settings)
-  const baseUrl = config.baseUrl?.trim().replace(/\/+$/, '') || DEFAULT_AI_BASE_URL
-  const model = resolveModelForFeature(config, 'correction')
-  const lang = config.promptLanguage || DEFAULT_PROMPT_LANGUAGE
-
-  if (!config.enabled) throwUserError('aiPostProcessDisabled')
-  if (!model) throwUserError('aiCorrectionModelNotConfigured')
-  if (!session.transcript.trim()) throwUserError('noTranscriptForCorrection')
-
+  transcript: string,
+  config: AiPostProcessConfig,
+  baseUrl: string,
+  model: string,
+  lang: PromptLang,
+): Promise<CorrectionIssue[]> {
+  const chunkSession = { ...session, transcript }
   const res = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -344,10 +437,10 @@ export async function detectCorrectionIssues(
     body: JSON.stringify({
       model,
       temperature: 0.1,
-      messages: [
-        { role: 'system', content: buildDetectSystemPrompt(lang, config.glossary) },
-        { role: 'user', content: buildDetectUserPrompt(session, lang) },
-      ],
+      messages: buildMessages(
+        buildDetectSystemPrompt(lang, config.glossary),
+        buildDetectUserPrompt(chunkSession, lang),
+      ),
     }),
     signal: AbortSignal.timeout(120_000),
   })
@@ -378,7 +471,7 @@ export async function detectCorrectionIssues(
   if (!Array.isArray(parsed)) throwUserError('aiResponseNotArray')
 
   const validCategories = new Set(['homophone', 'proper-noun', 'grammar', 'punctuation', 'other'])
-  const issues: CorrectionIssue[] = parsed
+  return parsed
     .filter((item) => item.originalText?.trim() && item.suggestedText?.trim())
     .map((item, idx) => ({
       id: item.id || String(idx + 1),
@@ -389,7 +482,33 @@ export async function detectCorrectionIssues(
       segmentIndex: item.segmentIndex,
       accepted: undefined,
     }))
+}
 
+export async function detectCorrectionIssues(
+  session: TranscriptSession,
+  settings: AppSettings,
+): Promise<DetectResult> {
+  const config = getAiConfig(settings)
+  const baseUrl = config.baseUrl?.trim().replace(/\/+$/, '') || DEFAULT_AI_BASE_URL
+  const model = resolveModelForFeature(config, 'correction')
+  const lang = config.promptLanguage || DEFAULT_PROMPT_LANGUAGE
+
+  if (!config.enabled) throwUserError('aiPostProcessDisabled')
+  if (!model) throwUserError('aiCorrectionModelNotConfigured')
+  if (!session.transcript.trim()) throwUserError('noTranscriptForCorrection')
+
+  const chunks = splitCorrectionChunks(session.transcript)
+  const seen = new Set<string>()
+  const issues: CorrectionIssue[] = []
+  for (const chunk of chunks) {
+    const found = await detectIssuesForText(session, chunk.text, config, baseUrl, model, lang)
+    for (const issue of found) {
+      const key = `${issue.originalText}\u0000${issue.suggestedText}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      issues.push({ ...issue, id: String(issues.length + 1) })
+    }
+  }
   return { issues, model }
 }
 
@@ -411,17 +530,30 @@ export async function correctTranscriptQuick(
   if (!model) throwUserError('aiCorrectionModelNotConfigured')
   if (!session.transcript.trim()) throwUserError('noTranscriptForCorrection')
 
-  await streamChatCompletion(
-    baseUrl,
-    config.apiKey,
-    model,
-    [
-      { role: 'system', content: buildQuickCorrectionSystemPrompt(lang, config.glossary) },
-      { role: 'user', content: buildQuickCorrectionUserPrompt(session, lang) },
-    ],
-    callbacks,
-    callbacks.signal,
-  )
+  const chunks = splitCorrectionChunks(session.transcript)
+  let combined = ''
+  try {
+    for (const chunk of chunks) {
+      const chunkSession = { ...session, transcript: chunk.text }
+      callbacks.onChunk(chunk.leading)
+      const output = await streamCorrectionChunk(
+        baseUrl,
+        config.apiKey,
+        model,
+        buildMessages(
+          buildQuickCorrectionSystemPrompt(lang, config.glossary),
+          buildQuickCorrectionUserPrompt(chunkSession, lang),
+        ),
+        callbacks,
+        callbacks.signal,
+      )
+      callbacks.onChunk(chunk.trailing)
+      combined += chunk.leading + (output.trim() || chunk.text) + chunk.trailing
+    }
+    callbacks.onDone(combined)
+  } catch (error) {
+    callbacks.onError(error instanceof Error ? error : new Error(String(error)))
+  }
 }
 
 export async function correctTranscriptWithReview(
@@ -439,15 +571,56 @@ export async function correctTranscriptWithReview(
   if (!model) throwUserError('aiCorrectionModelNotConfigured')
   if (acceptedIssues.length === 0) throwUserError('noAcceptedIssues')
 
-  await streamChatCompletion(
-    baseUrl,
-    config.apiKey,
-    model,
-    [
-      { role: 'system', content: buildReviewCorrectionSystemPrompt(lang, config.glossary) },
-      { role: 'user', content: buildReviewCorrectionUserPrompt(session, acceptedIssues, lang) },
-    ],
-    callbacks,
-    callbacks.signal,
-  )
+  const chunks = splitCorrectionChunks(session.transcript)
+  const usedIssueIndexes = new Set<number>()
+  let combined = ''
+  try {
+    for (const chunk of chunks) {
+      callbacks.onChunk(chunk.leading)
+      const chunkIssueIndexes = acceptedIssues
+        .map((issue, index) => ({ issue, index }))
+        .filter(({ issue, index }) => (
+          !usedIssueIndexes.has(index) && chunk.text.includes(issue.originalText)
+        ))
+        .map(({ index }) => index)
+      for (const index of chunkIssueIndexes) usedIssueIndexes.add(index)
+
+      if (chunkIssueIndexes.length === 0) {
+        callbacks.onChunk(chunk.text)
+        callbacks.onChunk(chunk.trailing)
+        combined += chunk.leading + chunk.text + chunk.trailing
+        continue
+      }
+
+      const chunkSession = { ...session, transcript: chunk.text }
+      const chunkIssues = chunkIssueIndexes.map((index) => acceptedIssues[index])
+      const output = await streamCorrectionChunk(
+        baseUrl,
+        config.apiKey,
+        model,
+        buildMessages(
+          buildReviewCorrectionSystemPrompt(lang, config.glossary),
+          buildReviewCorrectionUserPrompt(chunkSession, chunkIssues, lang),
+        ),
+        callbacks,
+        callbacks.signal,
+      )
+      callbacks.onChunk(chunk.trailing)
+      combined += chunk.leading + (output.trim() || chunk.text) + chunk.trailing
+    }
+
+    // A correction whose source text was split across a chunk boundary may not
+    // have matched any one chunk; apply those deterministically at the end.
+    for (const [index, issue] of acceptedIssues.entries()) {
+      if (usedIssueIndexes.has(index)) continue
+      const target = issue.originalText
+      const at = combined.indexOf(target)
+      if (at >= 0) {
+        combined = `${combined.slice(0, at)}${issue.suggestedText}${combined.slice(at + target.length)}`
+      }
+    }
+    callbacks.onDone(combined)
+  } catch (error) {
+    callbacks.onError(error instanceof Error ? error : new Error(String(error)))
+  }
 }
