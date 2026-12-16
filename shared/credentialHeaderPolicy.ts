@@ -33,6 +33,14 @@ const PROVIDER_HOST_SECRET_KEYS: Record<string, string> = {
  * value. This keeps a renderer XSS from redirecting the placeholder to an
  * attacker-controlled origin.
  */
+export function isVaultManagedSafeStorageKey(key: string): boolean {
+  if (key === AI_SECRET_STORAGE_KEY) return true
+  for (const vendorId of VAULT_PROVIDER_IDS) {
+    if (key === `provider_secret_${vendorId}` || key.startsWith(`provider_secret_${vendorId}_`)) return true
+  }
+  return false
+}
+
 export function resolveCredentialSecretKey(urlString: string, aiBaseUrl: string): string | null {
   const base = aiBaseUrl.trim()
   try {

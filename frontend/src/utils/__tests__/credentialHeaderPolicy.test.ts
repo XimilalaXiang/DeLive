@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   AI_SECRET_STORAGE_KEY,
+  isVaultManagedSafeStorageKey,
   resolveCredentialSecretKey,
 } from '../../../../shared/credentialHeaderPolicy'
 
@@ -17,6 +18,14 @@ describe('credential header policy', () => {
     expect(resolveCredentialSecretKey('https://api.groq.com/openai/v1/audio/transcriptions', baseUrl)).toBe('provider_secret_groq')
     expect(resolveCredentialSecretKey('https://api.cloudflare.com/client/v4/accounts/abc', baseUrl)).toBe('provider_secret_cloudflare_apiToken')
     expect(resolveCredentialSecretKey('https://api.soniox.com/v1/files', baseUrl)).toBe('provider_secret_soniox')
+  })
+
+  it('hides vault-managed secrets from renderer safeStorageGet', () => {
+    expect(isVaultManagedSafeStorageKey('provider_secret_soniox')).toBe(true)
+    expect(isVaultManagedSafeStorageKey('provider_secret_ai_postprocess')).toBe(true)
+    expect(isVaultManagedSafeStorageKey('provider_secret_cloudflare_apiToken')).toBe(true)
+    expect(isVaultManagedSafeStorageKey('provider_secret_volc_appKey')).toBe(false)
+    expect(isVaultManagedSafeStorageKey('provider_secret_open_api_token')).toBe(false)
   })
 
   it('rejects other origins and paths outside the configured base path', () => {

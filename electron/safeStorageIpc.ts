@@ -1,6 +1,7 @@
 import type { IpcMain } from 'electron'
 import { assertTrustedSender } from './ipcSecurity'
 import { isAllowedSafeStorageKey } from '../shared/safeStorageKeys'
+import { isVaultManagedSafeStorageKey } from '../shared/credentialHeaderPolicy'
 import {
   deleteSafeStorageValue,
   getSafeStorageBackend,
@@ -18,7 +19,7 @@ export function registerSafeStorageIpc(ipcMain: IpcMain): void {
 
   ipcMain.handle('safe-storage-get', (event, key: string) => {
     assertTrustedSender(event, 'safe-storage-get')
-    if (!isAllowedSafeStorageKey(key)) return null
+    if (!isAllowedSafeStorageKey(key) || isVaultManagedSafeStorageKey(key)) return null
     return readSafeStorageValue(key)
   })
 
