@@ -92,10 +92,19 @@ jobs:
         working-directory: ./server
       
       - name: Build and Package
-        run: npm run build && npx electron-builder --${{ matrix.platform }} --publish never
+        shell: bash
+        run: |
+          # Empty signing env vars would make electron-builder treat the
+          # repository directory as a certificate path. Unset them so an
+          # unsigned build cleanly falls back to the afterPack ad-hoc signer.
+          if [ -z "${CSC_LINK:-}" ]; then unset CSC_LINK; fi
+          if [ -z "${CSC_KEY_PASSWORD:-}" ]; then unset CSC_KEY_PASSWORD; fi
+          npm run build
+          npx electron-builder --${{ matrix.platform }} --publish never
         env:
           CSC_LINK: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_LINK || (matrix.platform == 'win' && secrets.WIN_CSC_LINK || '') }}
           CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.MAC_CSC_KEY_PASSWORD || (matrix.platform == 'win' && secrets.WIN_CSC_KEY_PASSWORD || '') }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
