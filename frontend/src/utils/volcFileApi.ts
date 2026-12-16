@@ -4,7 +4,7 @@ import { fetchWithTimeout } from './fetchWithTimeout'
  *
  * 同步模式：一次请求即返回识别结果
  * 音频限制：≤ 2h / ≤ 100MB，支持 WAV/MP3/OGG
- * 认证方式：Header 传 AppKey + AccessKey（旧版控制台）
+ * 认证方式：Header 传 AppKey + AccessKey（由主进程凭据代理替换占位符）
  */
 
 const VOLC_RECOGNIZE_URL = 'https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash'
@@ -81,7 +81,9 @@ export async function transcribeFile(
   }
 
   const body = {
-    user: { uid: appKey },
+    // Authentication is carried by the X-Api-App-Key/X-Api-Access-Key
+    // headers. The renderer only has vault placeholders for those headers.
+    user: { uid: 'delive-desktop' },
     audio: { data: base64Data },
     request: {
       model_name: 'bigmodel',

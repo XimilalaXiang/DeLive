@@ -13,6 +13,7 @@ export const VAULT_PROVIDER_IDS = new Set([
   'groq',
   'sixtydb',
   'soniox',
+  'volc',
 ])
 
 const PROVIDER_HOST_SECRET_KEYS: Record<string, string> = {
@@ -28,6 +29,13 @@ const PROVIDER_HOST_SECRET_KEYS: Record<string, string> = {
   'api.soniox.com': 'provider_secret_soniox',
 }
 
+const PROVIDER_HOST_HEADER_SECRET_KEYS: Record<string, Record<string, string>> = {
+  'openspeech.bytedance.com': {
+    'x-api-app-key': 'provider_secret_volc_appKey',
+    'x-api-access-key': 'provider_secret_volc_accessKey',
+  },
+}
+
 /**
  * Only the configured AI endpoint may receive the vault placeholder's real
  * value. This keeps a renderer XSS from redirecting the placeholder to an
@@ -41,11 +49,21 @@ export function isVaultManagedSafeStorageKey(key: string): boolean {
   return false
 }
 
-export function resolveCredentialSecretKey(urlString: string, aiBaseUrl: string): string | null {
+export function resolveCredentialSecretKey(
+  urlString: string,
+  aiBaseUrl: string,
+  headerName?: string,
+): string | null {
   const base = aiBaseUrl.trim()
   try {
     const requestUrl = new URL(urlString)
-    const providerSecretKey = PROVIDER_HOST_SECRET_KEYS[requestUrl.hostname.toLowerCase()]
+    const hostname = requestUrl.hostname.toLowerCase()
+    const headerRules = PROVIDER_HOST_HEADER_SECRET_KEYS[hostname]
+    if (headerRules) {
+      if (!headerName) return null
+      return headerRules[headerName.toLowerCase()] ?? null
+    }
+    const providerSecretKey = PROVIDER_HOST_SECRET_KEYS[hostname]
     if (providerSecretKey) return providerSecretKey
     if (!base) return null
     const baseUrl = new URL(base)

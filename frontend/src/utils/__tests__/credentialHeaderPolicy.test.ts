@@ -24,8 +24,14 @@ describe('credential header policy', () => {
     expect(isVaultManagedSafeStorageKey('provider_secret_soniox')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_ai_postprocess')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_cloudflare_apiToken')).toBe(true)
-    expect(isVaultManagedSafeStorageKey('provider_secret_volc_appKey')).toBe(false)
+    expect(isVaultManagedSafeStorageKey('provider_secret_volc_appKey')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_open_api_token')).toBe(false)
+  })
+
+  it('selects per-header secrets for Volc file requests', () => {
+    expect(resolveCredentialSecretKey('https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash', '', 'X-Api-App-Key')).toBe('provider_secret_volc_appKey')
+    expect(resolveCredentialSecretKey('https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash', '', 'X-Api-Access-Key')).toBe('provider_secret_volc_accessKey')
+    expect(resolveCredentialSecretKey('https://openspeech.bytedance.com/api/v3/auc/bigmodel/recognize/flash', '', 'X-Api-Request-Id')).toBeNull()
   })
 
   it('rejects other origins and paths outside the configured base path', () => {

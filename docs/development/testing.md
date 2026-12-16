@@ -39,7 +39,7 @@ xvfb-run -a npm run test:e2e
 
 ## Test Coverage
 
-Current suite: **488 tests across 85 files**.
+Current suite: **489 tests across 85 files**.
 
 ### What's Tested
 
