@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.4.0-beta.2] - 2026-12-16
+
+### 🧪 Beta preview / 测试预览版
+
+This is a follow-up **beta preview** release (`2.4.0-beta.2`) focused on the review export menu layout. Stable users on `latest.yml` / non-prerelease channels will **not** receive this update automatically.
+
+此为后续 **测试预览版**（`2.4.0-beta.2`），集中修复回顾页导出菜单布局。使用稳定版更新通道（`latest.yml` / 非预发布）的用户**不会**自动收到此更新。
+
+### Fixed / 修复
+- 📐 **Export menu layout** — the review header export button and every dropdown action stay on one line in narrow panes; the menu is wider for the Obsidian vault action
+- 📐 **导出菜单布局** — 窄面板下回顾页标题栏导出按钮与所有下拉项保持单行显示；菜单加宽以容纳 Obsidian 库操作
+- 🧾 **Release notes generator** — Linux AppImage (`x86_64`) and deb (`amd64`) artifacts are now linked in generated release notes
+- 🧾 **发布说明生成器** — 生成的发布说明现在会链接 Linux AppImage（`x86_64`）与 deb（`amd64`）产物
+
+---
+
 ## [2.4.0-beta.1] - 2026-12-16
 
 ### 🧪 Beta preview / 测试预览版

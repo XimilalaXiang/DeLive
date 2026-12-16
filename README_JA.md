@@ -98,7 +98,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`、`.zip`（Intel x64 / Apple Silicon arm64） |
 | Linux | `.AppImage`、`.deb` |
 
-> 🧪 **2.4.0 ベータプレビュー** — [v2.4.0-beta.1 プレリリース](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.1) を試すか、ソースからビルドしてください。React 19 / Express 5 / TypeScript 7 などのメジャーアップグレードは含まれていません。
+> 🧪 **2.4.0 ベータプレビュー** — [v2.4.0-beta.2 プレリリース](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.2) を試すか、ソースからビルドしてください。React 19 / Express 5 / TypeScript 7 などのメジャーアップグレードは含まれていません。
 
 ## ✨ 2.4.0 Beta の新機能
 

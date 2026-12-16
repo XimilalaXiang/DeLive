@@ -96,7 +96,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`、`.zip`（Intel x64 和 Apple Silicon arm64） |
 | Linux | `.AppImage`、`.deb` |
 
-> 🧪 **2.4.0 測試預覽版** — 可下載 [v2.4.0-beta.1 預發布版](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.1)，或從原始碼建置。此版本暫不包含 React 19、Express 5、TypeScript 7 等大版本升級。
+> 🧪 **2.4.0 測試預覽版** — 可下載 [v2.4.0-beta.2 預發布版](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.2)，或從原始碼建置。此版本暫不包含 React 19、Express 5、TypeScript 7 等大版本升級。
 
 ## ✨ 2.4.0 Beta 新功能
 

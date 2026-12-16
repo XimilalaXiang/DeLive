@@ -97,7 +97,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`, `.zip` (Intel x64 and Apple Silicon arm64) |
 | Linux | `.AppImage`, `.deb` |
 
-> 🧪 **2.4.0 Beta Preview** — try the [v2.4.0-beta.1 prerelease](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.1) or build from source. Major upgrades (React 19, Express 5, TypeScript 7) are intentionally not included.
+> 🧪 **2.4.0 Beta Preview** — try the [v2.4.0-beta.2 prerelease](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.2) or build from source. Major upgrades (React 19, Express 5, TypeScript 7) are intentionally not included.
 
 ## ✨ What's New in 2.4.0 Beta
 
