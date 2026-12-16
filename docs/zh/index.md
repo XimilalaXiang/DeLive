@@ -9,7 +9,7 @@ hero:
     alt: DeLive
   actions:
     - theme: brand
-      text: 下载 v2.4.0-beta.3
+      text: 下载 v2.4.0-beta.4
       link: https://github.com/XimilalaXiang/DeLive/releases/latest
     - theme: alt
       text: 快速开始 →
@@ -301,8 +301,8 @@ features:
     </div>
     <div class="new-feature">
       <div class="icon">🧪</div>
-      <h3>493 个测试通过</h3>
-      <p>测试套件扩展到 87 个文件、493 个测试，覆盖新 Provider、文件转录路由和代理握手。</p>
+      <h3>495 个测试通过</h3>
+      <p>测试套件扩展到 88 个文件、495 个测试，覆盖新 Provider、文件转录路由和代理握手。</p>
     </div>
   </div>
 </div>

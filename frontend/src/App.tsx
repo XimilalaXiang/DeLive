@@ -378,8 +378,9 @@ function App() {
                 <WaveformVisualizer
                   getStream={getMediaStream}
                   isActive={recordingState === 'recording'}
-                  barCount={48}
-                  height={40}
+                  barCount={128}
+                  height={48}
+                  ariaLabel={t.recording.capturingAudio}
                   className="rounded-lg"
                 />
               </div>

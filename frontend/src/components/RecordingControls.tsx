@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Mic, Square, Loader2, Settings2, RefreshCw } from 'lucide-react'
 import { useUIStore } from '../stores/uiStore'
 import { useSettingsStore } from '../stores/settingsStore'
@@ -20,6 +20,15 @@ const TRANSLATION_OPTIONS = [
   { value: 'vi', label: 'Tiếng Việt' },
 ]
 
+function formatDuration(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  const mm = String(minutes).padStart(2, '0')
+  const ss = String(seconds).padStart(2, '0')
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`
+}
+
 interface RecordingControlsProps {
   onError: (message: string) => void
   startRecording: () => void
@@ -33,6 +42,8 @@ export function RecordingControls({ onError, startRecording, stopRecording, swit
   const { settings, availableProviders, updateSettings } = useSettingsStore()
   const { recordingState, currentTranscript, connectionHealth } = useSessionStore()
   const [showQuickSettings, setShowQuickSettings] = useState(false)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const recordingStartedAtRef = useRef<number | null>(null)
 
   const currentVendor = settings.currentVendor || 'soniox'
   const currentProvider = availableProviders.find(p => p.id === currentVendor)
@@ -46,6 +57,24 @@ export function RecordingControls({ onError, startRecording, stopRecording, swit
   const isStopping = recordingState === 'stopping'
   const isSwitching = recordingState === 'switching'
   const isLoading = isStarting || isStopping || isSwitching
+  const isElapsedVisible = isRecording || isSwitching || isStopping
+
+  useEffect(() => {
+    if (recordingState === 'idle') {
+      recordingStartedAtRef.current = null
+      setElapsedSeconds(0)
+      return
+    }
+    if (recordingState === 'starting') return
+    if (recordingStartedAtRef.current === null) recordingStartedAtRef.current = Date.now()
+    const update = () => {
+      if (recordingStartedAtRef.current === null) return
+      setElapsedSeconds(Math.floor((Date.now() - recordingStartedAtRef.current) / 1000))
+    }
+    update()
+    const timer = window.setInterval(update, 1000)
+    return () => window.clearInterval(timer)
+  }, [recordingState])
 
   const supportsTranslation = currentProvider?.capabilities.supportsTranslation ?? false
   const supportsDiarization = currentProvider?.capabilities.supportsSpeakerDiarization ?? false
@@ -187,6 +216,11 @@ export function RecordingControls({ onError, startRecording, stopRecording, swit
             <div className="flex items-center gap-2 text-warning">
               <RefreshCw className="h-4 w-4 animate-spin" />
               <span className="font-medium">{t.recording.reconnecting}</span>
+              {isElapsedVisible && (
+                <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
+                  {formatDuration(elapsedSeconds)}
+                </span>
+              )}
             </div>
           )}
           {isRecording && connectionHealth !== 'reconnecting' && (
@@ -195,6 +229,11 @@ export function RecordingControls({ onError, startRecording, stopRecording, swit
               <span className="font-medium">{t.recording.capturingAudio}</span>
               {!currentTranscript && (
                 <span className="text-xs text-muted-foreground">{t.recording.waitingForAudio}</span>
+              )}
+              {isElapsedVisible && (
+                <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
+                  {formatDuration(elapsedSeconds)}
+                </span>
               )}
             </div>
           )}

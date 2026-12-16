@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.4.0-beta.4] - 2026-12-16
+
+### 🧪 Beta preview / 测试预览版
+
+This is a follow-up **beta preview** release (`2.4.0-beta.4`) improving the live recording feedback. Stable users on `latest.yml` / non-prerelease channels will **not** receive this update automatically.
+
+此为后续 **测试预览版**（`2.4.0-beta.4`），改进实时录制反馈。使用稳定版更新通道（`latest.yml` / 非预发布）的用户**不会**自动收到此更新。
+
+### Changed / 优化
+- 🎚️ **Live input meter redesign** — the frequency spectrum that collapsed into a fixed left-heavy slope is replaced by a scrolling RMS amplitude history with attack/release smoothing, centered bars, theme-aware color, responsive bar density, a silent baseline, and an accessible label
+- 🎚️ **实时输入条重做** — 原本因低频聚集而塌成固定斜坡的频谱条改为滚动 RMS 音量历史，加入起音/释放平滑、居中柱形、主题色、响应式柱密度、静音基线以及无障碍标签
+- ⏱️ **Recording timer** — the live status row now shows elapsed recording time, including while reconnecting
+- ⏱️ **录制计时** — 实时状态行现在显示录制已用时间，重连期间也会保留显示
+- 🧪 **Tests** — add RMS meter tests
+- 🧪 **测试** — 增加 RMS 音量条计算测试
+
+---
+
 ## [2.4.0-beta.3] - 2026-12-16
 
 ### 🧪 Beta preview / 测试预览版
