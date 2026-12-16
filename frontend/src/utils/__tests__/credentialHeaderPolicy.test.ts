@@ -22,6 +22,7 @@ describe('credential header policy', () => {
 
   it('hides vault-managed secrets from renderer safeStorageGet', () => {
     expect(isVaultManagedSafeStorageKey('provider_secret_soniox')).toBe(true)
+    expect(isVaultManagedSafeStorageKey('provider_secret_legacy_apiKey')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_ai_postprocess')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_cloudflare_apiToken')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_volc_appKey')).toBe(true)

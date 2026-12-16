@@ -42,7 +42,7 @@ const PROVIDER_HOST_HEADER_SECRET_KEYS: Record<string, Record<string, string>> =
  * attacker-controlled origin.
  */
 export function isVaultManagedSafeStorageKey(key: string): boolean {
-  if (key === AI_SECRET_STORAGE_KEY) return true
+  if (key === AI_SECRET_STORAGE_KEY || key === 'provider_secret_legacy_apiKey') return true
   if (key === 'provider_secret_cloud_backup_s3' || key === 'provider_secret_cloud_backup_webdav') return true
   for (const vendorId of VAULT_PROVIDER_IDS) {
     if (key === `provider_secret_${vendorId}` || key.startsWith(`provider_secret_${vendorId}_`)) return true
