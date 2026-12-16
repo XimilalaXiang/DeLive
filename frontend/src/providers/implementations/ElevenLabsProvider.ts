@@ -18,7 +18,6 @@ import {
   resolveElevenLabsRealtimeModel,
 } from '../../types/asr/vendors/elevenlabs'
 
-import { getProxyWsUrl } from '../../utils/proxyUrl'
 
 export class ElevenLabsProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'elevenlabs' as ASRVendor
@@ -95,119 +94,20 @@ export class ElevenLabsProvider extends ProxyWebSocketProvider {
 
   async connect(config: ProviderConfig): Promise<void> {
     const apiKey = config.apiKey as string
-
     if (!apiKey) {
       this.emitError(this.createError('MISSING_API_KEY', '请提供 ElevenLabs API Key'))
       return
     }
 
-    this._config = config
-    this.setState('connecting')
-
-    const proxyBaseUrl = await getProxyWsUrl('/ws/elevenlabs')
-
-    return new Promise((resolve, reject) => {
-      try {
-        const params = new URLSearchParams({
-          apiKey,
-          model: resolveElevenLabsRealtimeModel(config.model),
-          language: (config.language as string) || '',
-        })
-
-        console.log('[ElevenLabsProvider] 连接到代理服务器...')
-
-        this.ws = this.createProxySocket(proxyBaseUrl, params, { apiKey })
-
-        this.ws.onopen = () => {
-          console.log('[ElevenLabsProvider] 代理连接已建立，等待 ElevenLabs 就绪...')
-        }
-
-        this.ws.onmessage = (event) => {
-          try {
-            const msg = JSON.parse(event.data)
-
-            switch (msg.type) {
-              case 'ready':
-                console.log('[ElevenLabsProvider] ElevenLabs 已就绪')
-                this.wsReady = true
-                this.setState('connected')
-                resolve()
-                break
-
-              case 'partial':
-                if (msg.text) {
-                  console.log('[ElevenLabsProvider] 中间结果:', msg.text.substring(0, 50))
-                  this.emitPartial(msg.text)
-                }
-                break
-
-              case 'final':
-                console.log('[ElevenLabsProvider] 最终结果:', msg.text)
-                this.emitFinal(msg.text || '')
-                this.emitFinished()
-                break
-
-              case 'error':
-                console.error('[ElevenLabsProvider] 服务器错误:', msg.message)
-                this.emitError(this.createError('SERVER_ERROR', msg.message || '服务器错误'))
-                break
-            }
-          } catch (e) {
-            console.error('[ElevenLabsProvider] 解析消息失败:', e)
-          }
-        }
-
-        this.ws.onerror = (error) => {
-          console.error('[ElevenLabsProvider] WebSocket 错误:', error)
-          this.emitError(this.createError('WEBSOCKET_ERROR', 'WebSocket 连接错误，请确保应用代理已启动'))
-          reject(new Error('WebSocket 连接错误'))
-        }
-
-        this.ws.onclose = (event) => {
-          console.log('[ElevenLabsProvider] WebSocket 关闭:', event.code, event.reason)
-          this.wsReady = false
-          this.setState('idle')
-        }
-      } catch (error) {
-        console.error('[ElevenLabsProvider] 连接失败:', error)
-        this.emitError(this.createError('CONNECTION_ERROR', '连接失败'))
-        reject(error)
-      }
+    await this.connectProxy({
+      config,
+      path: '/ws/elevenlabs',
+      params: new URLSearchParams({
+        apiKey,
+        model: resolveElevenLabsRealtimeModel(config.model),
+        language: (config.language as string) || '',
+      }),
+      secrets: { apiKey },
     })
-  }
-
-  async disconnect(): Promise<void> {
-    console.log('[ElevenLabsProvider] 断开连接...')
-
-    if (this.ws && this.wsReady) {
-      this.ws.send(JSON.stringify({ type: 'audio_end' }))
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 500))
-
-    if (this.ws) {
-      this.ws.close(1000, 'disconnect')
-      this.ws = null
-    }
-
-    this.wsReady = false
-    this.setState('idle')
-  }
-
-  sendAudio(data: Blob | ArrayBuffer): void {
-    if (!this.ws || !this.wsReady) {
-      console.warn('[ElevenLabsProvider] WebSocket 未就绪，无法发送音频')
-      return
-    }
-
-    this.setState('recording')
-
-    if (data instanceof Blob) {
-      data.arrayBuffer().then(buffer => {
-        this.ws?.send(buffer)
-      })
-    } else {
-      this.ws.send(data)
-    }
   }
 }

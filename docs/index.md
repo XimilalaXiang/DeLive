@@ -301,8 +301,8 @@ features:
     </div>
     <div class="new-feature">
       <div class="icon">🧪</div>
-      <h3>482 Tests Passing</h3>
-      <p>Test suite expanded to 482 tests across 83 files, covering the new providers, file transcription routing, and proxy handshakes.</p>
+      <h3>483 Tests Passing</h3>
+      <p>Test suite expanded to 483 tests across 84 files, covering the new providers, file transcription routing, and proxy handshakes.</p>
     </div>
   </div>
 </div>

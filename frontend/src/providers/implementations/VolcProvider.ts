@@ -13,7 +13,6 @@ import type {
   ASRVendor,
 } from '../../types/asr'
 
-import { getProxyWsUrl } from '../../utils/proxyUrl'
 
 export class VolcProvider extends ProxyWebSocketProvider {
   readonly id: ASRVendor = 'volc' as ASRVendor
@@ -90,124 +89,23 @@ export class VolcProvider extends ProxyWebSocketProvider {
   async connect(config: ProviderConfig): Promise<void> {
     const appKey = config.appKey as string
     const accessKey = config.accessKey as string
-
     if (!appKey || !accessKey) {
       this.emitError(this.createError('MISSING_CREDENTIALS', '请提供 App Key 和 Access Key'))
       return
     }
 
-    this._config = config
-    this.setState('connecting')
-
-    const proxyBaseUrl = await getProxyWsUrl('/ws/volc')
-
-    return new Promise((resolve, reject) => {
-      try {
-        const params = new URLSearchParams({
-          appKey,
-          accessKey,
-          language: (config.language as string) || '',
-          modelV2: 'true',
-          bidiStreaming: 'true',
-          enableDdc: 'true',
-        })
-
-        console.log('[VolcProvider] 连接到代理服务器...')
-        
-        this.ws = this.createProxySocket(proxyBaseUrl, params, { appKey, accessKey })
-
-        this.ws.onopen = () => {
-          console.log('[VolcProvider] 代理连接已建立，等待火山引擎就绪...')
-        }
-
-        this.ws.onmessage = (event) => {
-          try {
-            const msg = JSON.parse(event.data)
-            
-            switch (msg.type) {
-              case 'ready':
-                console.log('[VolcProvider] 火山引擎已就绪')
-                this.wsReady = true
-                this.setState('connected')
-                resolve()
-                break
-                
-              case 'partial':
-                if (msg.text) {
-                  console.log('[VolcProvider] 中间结果:', msg.text.substring(0, 50))
-                  this.emitPartial(msg.text)
-                }
-                break
-                
-              case 'final':
-                console.log('[VolcProvider] 最终结果:', msg.text)
-                this.emitFinal(msg.text || '')
-                this.emitFinished()
-                break
-                
-              case 'error':
-                console.error('[VolcProvider] 服务器错误:', msg.code, msg.message)
-                this.emitError(this.createError('SERVER_ERROR', msg.message || '服务器错误'))
-                break
-            }
-          } catch (e) {
-            console.error('[VolcProvider] 解析消息失败:', e)
-          }
-        }
-
-        this.ws.onerror = (error) => {
-          console.error('[VolcProvider] WebSocket 错误:', error)
-          this.emitError(this.createError('WEBSOCKET_ERROR', 'WebSocket 连接错误，请确保服务器已启动'))
-          reject(new Error('WebSocket 连接错误'))
-        }
-
-        this.ws.onclose = (event) => {
-          console.log('[VolcProvider] WebSocket 关闭:', event.code, event.reason)
-          this.wsReady = false
-          this.setState('idle')
-        }
-      } catch (error) {
-        console.error('[VolcProvider] 连接失败:', error)
-        this.emitError(this.createError('CONNECTION_ERROR', '连接失败'))
-        reject(error)
-      }
+    await this.connectProxy({
+      config,
+      path: '/ws/volc',
+      params: new URLSearchParams({
+        appKey,
+        accessKey,
+        language: (config.language as string) || '',
+        modelV2: 'true',
+        bidiStreaming: 'true',
+        enableDdc: 'true',
+      }),
+      secrets: { appKey, accessKey },
     })
-  }
-
-  async disconnect(): Promise<void> {
-    console.log('[VolcProvider] 断开连接...')
-    
-    if (this.ws && this.wsReady) {
-      // 发送音频结束标记
-      this.ws.send(JSON.stringify({ type: 'audio_end' }))
-    }
-
-    // 等待一小段时间让最终结果返回
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    if (this.ws) {
-      this.ws.close(1000, 'disconnect')
-      this.ws = null
-    }
-
-    this.wsReady = false
-    this.setState('idle')
-  }
-
-  sendAudio(data: Blob | ArrayBuffer): void {
-    if (!this.ws || !this.wsReady) {
-      console.warn('[VolcProvider] WebSocket 未就绪，无法发送音频')
-      return
-    }
-
-    this.setState('recording')
-
-    if (data instanceof Blob) {
-      data.arrayBuffer().then(buffer => {
-        this.ws?.send(buffer)
-      })
-    } else {
-      this.ws.send(data)
-    }
   }
 }
