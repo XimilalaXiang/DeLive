@@ -8,20 +8,20 @@
     "build": "tsc"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "https-proxy-agent": "^9.0.0",
-    "pako": "^2.1.0",
-    "ws": "^8.19.0"
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "https-proxy-agent": "^9.1.0",
+    "pako": "^3.0.3",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
-    "@types/node": "^22.10.5",
-    "@types/pako": "^2.0.4",
-    "@types/ws": "^8.18.1",
-    "tsx": "^4.19.2",
-    "typescript": "^5.6.2"
+    "@types/node": "^26.6.12",
+    "@types/pako": "^3.0.0",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
   }
 }
