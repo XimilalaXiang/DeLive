@@ -77,7 +77,73 @@ try {
     throw new Error(`getPathForFile did not resolve a file path: ${resolvedPath}`)
   }
 
-  console.log(`E2E smoke OK: ${title} (audio decode ${decoded.size} bytes)`)
+
+  // Seed a completed session into IndexedDB, then verify the Review workspace
+  // loads it through the summary store and hydrates the full detail lazily.
+  await page.waitForFunction(async () => {
+    const dbs = await indexedDB.databases()
+    return dbs.some((db) => db.name === 'delive-app' && db.version === 5)
+  }, undefined, { timeout: 30_000 })
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('delive-app', 5)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const now = Date.now()
+    const date = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const dateValue = new Date(now)
+    const session = {
+      id: 'e2e-session-1',
+      title: 'E2E Seeded Session',
+      date: date(dateValue),
+      time: `${String(dateValue.getHours()).padStart(2, '0')}:${String(dateValue.getMinutes()).padStart(2, '0')}`,
+      createdAt: now,
+      updatedAt: now,
+      status: 'completed',
+      transcript: 'Seeded transcript.',
+      tokens: [{ text: 'Seeded transcript.', isFinal: true }],
+      segments: [{ text: 'Seeded transcript.', startMs: 0, endMs: 1000, isFinal: true }],
+      speakers: [],
+      tagIds: [],
+      schemaVersion: 4,
+    }
+    const { tokens, segments, askHistory, correction, revisions, ...summary } = session
+    void tokens
+    void segments
+    void askHistory
+    void correction
+    void revisions
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['sessions', 'sessionSummaries'], 'readwrite')
+      tx.objectStore('sessions').put(session)
+      tx.objectStore('sessionSummaries').put(summary)
+      tx.oncomplete = () => resolve(undefined)
+      tx.onerror = () => reject(tx.error)
+    })
+    db.close()
+  })
+  await page.reload()
+  await page.waitForSelector('#app-main', { state: 'attached', timeout: 60_000 })
+  await page.locator('nav[aria-label="Main navigation"] button').nth(2).click()
+  await page.getByText('E2E Seeded Session').first().waitFor({ timeout: 30_000 })
+  await page.getByText('E2E Seeded Session').first().click()
+  await page.waitForSelector('#session-review-title', { timeout: 30_000 })
+  await page.getByText('Seeded transcript.').first().waitFor({ timeout: 30_000 })
+  const reviewTitle = await page.locator('#session-review-title').innerText()
+  if (!reviewTitle.includes('E2E Seeded Session')) {
+    throw new Error(`Review workspace did not open the seeded session: ${reviewTitle}`)
+  }
+
+  // Export menu and Markdown copy are part of the review workflow.
+  await page.locator('button').filter({ hasText: /Export|导出|내보내기/ }).last().click()
+  await page.getByRole('button', { name: 'Copy Markdown' }).click()
+  const clipboardText = await app.evaluate(({ clipboard }) => clipboard.readText())
+  if (!clipboardText.includes('E2E Seeded Session') || !clipboardText.includes('Seeded transcript.')) {
+    throw new Error('Copy Markdown did not write the session to the clipboard')
+  }
+
+  console.log(`E2E smoke OK: ${title} (audio decode ${decoded.size} bytes, review + markdown export OK)`)
 } finally {
   if (app) await app.close().catch(() => {})
   fs.rmSync(userDataDir, { recursive: true, force: true })

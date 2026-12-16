@@ -155,21 +155,18 @@ if (!gotTheLock) {
   })
 
   app.whenReady().then(async () => {
-    const isAllowedMediaWebContents = (webContents: Electron.WebContents | null | undefined): boolean => (
+    const isAllowedMainWindowWebContents = (webContents: Electron.WebContents | null | undefined): boolean => (
       Boolean(webContents)
       && Boolean(mainWindow)
       && !mainWindow!.isDestroyed()
       && webContents!.id === mainWindow!.webContents.id
     )
+    const allowedPermissions = new Set(['media', 'display-capture', 'clipboard-sanitized-write'])
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-      callback(
-        isAllowedMediaWebContents(webContents)
-        && (permission === 'media' || permission === 'display-capture'),
-      )
+      callback(isAllowedMainWindowWebContents(webContents) && allowedPermissions.has(permission))
     })
     session.defaultSession.setPermissionCheckHandler((webContents, permission) => (
-      isAllowedMediaWebContents(webContents)
-      && (permission === 'media' || permission === 'display-capture')
+      isAllowedMainWindowWebContents(webContents) && allowedPermissions.has(permission)
     ))
 
     if (!process.env.HTTPS_PROXY && !process.env.HTTP_PROXY) {
