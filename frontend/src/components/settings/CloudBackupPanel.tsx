@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import {
   Cloud,
   Check,
@@ -18,6 +18,7 @@ import type {
   WebDAVBackupConfig,
 } from '../../types'
 import type { CloudBackupIpcConfig, CloudBackupIpcFileInfo } from '../../../../shared/electronApi'
+import { MASKED_SECRET_VALUE, SAFE_STORAGE_PLACEHOLDER } from '../../utils/settingsSecretFields'
 import {
   validateBackupData,
   upgradeBackupData,
@@ -104,6 +105,22 @@ export function CloudBackupPanel({
   const provider = cloudBackupConfig.provider || 's3'
   const s3 = cloudBackupConfig.s3 || {} as Partial<S3BackupConfig>
   const webdav = cloudBackupConfig.webdav || {} as Partial<WebDAVBackupConfig>
+  const hasStoredS3Secret = s3.secretAccessKey === SAFE_STORAGE_PLACEHOLDER
+  const hasStoredWebdavPassword = webdav.password === SAFE_STORAGE_PLACEHOLDER
+  const [s3SecretInput, setS3SecretInput] = useState(() => (
+    s3.secretAccessKey === SAFE_STORAGE_PLACEHOLDER ? '' : s3.secretAccessKey || ''
+  ))
+  const [webdavPasswordInput, setWebdavPasswordInput] = useState(() => (
+    webdav.password === SAFE_STORAGE_PLACEHOLDER ? '' : webdav.password || ''
+  ))
+
+  useEffect(() => {
+    setS3SecretInput(s3.secretAccessKey === SAFE_STORAGE_PLACEHOLDER ? '' : s3.secretAccessKey || '')
+  }, [s3.secretAccessKey])
+
+  useEffect(() => {
+    setWebdavPasswordInput(webdav.password === SAFE_STORAGE_PLACEHOLDER ? '' : webdav.password || '')
+  }, [webdav.password])
 
   const updateS3 = useCallback((updates: Partial<S3BackupConfig>) => {
     return updateCloudBackupConfig({
@@ -294,9 +311,12 @@ export function CloudBackupPanel({
                 />
                 <input
                   type="password"
-                  value={s3.secretAccessKey || ''}
-                  onChange={(e) => void updateS3({ secretAccessKey: e.target.value })}
-                  placeholder={ts.cloudBackupSecretAccessKey}
+                  value={s3SecretInput}
+                  onChange={(e) => {
+                    setS3SecretInput(e.target.value)
+                    void updateS3({ secretAccessKey: e.target.value })
+                  }}
+                  placeholder={hasStoredS3Secret ? MASKED_SECRET_VALUE : ts.cloudBackupSecretAccessKey}
                   className="px-3 py-2 text-xs rounded-md bg-background border border-input"
                 />
               </div>
@@ -339,8 +359,12 @@ export function CloudBackupPanel({
                   <label className="block text-xs font-medium mb-1">{ts.cloudBackupWebdavPassword}</label>
                   <input
                     type="password"
-                    value={webdav.password || ''}
-                    onChange={(e) => void updateWebdav({ password: e.target.value })}
+                    value={webdavPasswordInput}
+                    onChange={(e) => {
+                      setWebdavPasswordInput(e.target.value)
+                      void updateWebdav({ password: e.target.value })
+                    }}
+                    placeholder={hasStoredWebdavPassword ? MASKED_SECRET_VALUE : undefined}
                     className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm"
                   />
                 </div>

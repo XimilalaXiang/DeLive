@@ -14,6 +14,7 @@ import { LocalModelSetupGuide } from '../LocalModelSetupGuide'
 import { ProviderSelector } from '../ProviderSelector'
 import { Switch } from '../ui'
 import type { Translations } from '../../i18n'
+import { MASKED_SECRET_VALUE } from '../../utils/settingsSecretFields'
 import type { ASRProviderInfo, ProviderConfigData } from '../../types'
 import type { ProviderConfigField } from '../../types/asr'
 import { translateConfigField } from '../../utils/providerI18n'
@@ -163,6 +164,9 @@ export function ServiceSettingsPanel({
             type={inputType}
             value={value}
             onChange={(e) => updateFormField(field.key, e.target.value)}
+            onFocus={(e) => {
+              if (value === MASKED_SECRET_VALUE) e.currentTarget.select()
+            }}
             placeholder={placeholder}
             className={`${commonInputClassName} ${isPasswordField ? 'pr-10' : ''}`}
           />

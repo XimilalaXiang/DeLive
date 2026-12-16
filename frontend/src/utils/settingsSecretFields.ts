@@ -1,6 +1,16 @@
 import type { AppSettings } from '../types'
 
 export const SAFE_STORAGE_PLACEHOLDER = '{{SAFE_STORAGE}}'
+export const MASKED_SECRET_VALUE = '••••••••'
+
+export function maskSecretForDisplay(value: unknown): string {
+  if (value === SAFE_STORAGE_PLACEHOLDER) return MASKED_SECRET_VALUE
+  return typeof value === 'string' ? value : ''
+}
+
+export function restoreSecretFromDisplay(value: string): string {
+  return value === MASKED_SECRET_VALUE ? SAFE_STORAGE_PLACEHOLDER : value
+}
 export const OPEN_API_TOKEN_STORAGE_KEY = 'provider_secret_open_api_token'
 
 const PROVIDER_SECRET_FIELDS = ['apiKey', 'appKey', 'accessKey', 'apiToken'] as const

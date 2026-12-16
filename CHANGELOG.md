@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.4.0-beta.3] - 2026-12-16
+
+### 🧪 Beta preview / 测试预览版
+
+This is a follow-up **beta preview** release (`2.4.0-beta.3`) fixing credential field rendering in settings. Stable users on `latest.yml` / non-prerelease channels will **not** receive this update automatically.
+
+此为后续 **测试预览版**（`2.4.0-beta.3`），修复设置页凭据字段显示。使用稳定版更新通道（`latest.yml` / 非预发布）的用户**不会**自动收到此更新。
+
+### Fixed / 修复
+- 🔐 **Credential fields no longer expose `{{SAFE_STORAGE}}`** — provider, AI, and cloud-backup settings show a masked value instead of the raw vault placeholder, while preserving the stored vault reference when the field is left unchanged
+- 🔐 **凭据字段不再显示 `{{SAFE_STORAGE}}`** — Provider、AI 与云备份设置改为显示掩码值，未修改字段时保存仍保留 vault 占位符引用
+- 🧪 **Tests** — add provider form masking tests
+- 🧪 **测试** — 增加 Provider 表单掩码测试
+
+---
+
 ## [2.4.0-beta.2] - 2026-12-16
 
 ### 🧪 Beta preview / 测试预览版

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "DeLive Local API",
-    "version": "2.4.0-beta.2",
+    "version": "2.4.0-beta.3",
     "description": "Local REST API for DeLive sessions, transcripts, summaries, tags and topics."
   },
   "servers": [
@@ -38,7 +38,7 @@
                     },
                     "version": {
                       "type": "string",
-                      "example": "2.4.0-beta.2"
+                      "example": "2.4.0-beta.3"
                     },
                     "apiEnabled": {
                       "type": "boolean"

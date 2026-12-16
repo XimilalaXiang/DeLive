@@ -15,6 +15,7 @@ import { Switch } from '../ui'
 import type { Translations } from '../../i18n'
 import type { AiFeatureKey, AiPostProcessConfig } from '../../types'
 import { fetchAvailableModels } from '../../services/aiPostProcess'
+import { MASKED_SECRET_VALUE, SAFE_STORAGE_PLACEHOLDER } from '../../utils/settingsSecretFields'
 
 interface AiPostProcessPanelProps {
   t: Translations
@@ -47,6 +48,14 @@ export function AiPostProcessPanel({
   const cfg = aiPostProcessConfig
   const pick: Pick = (zh, en, ko) => (language === 'ko' ? ko : language === 'zh' ? zh : en)
   const [showApiKey, setShowApiKey] = useState(false)
+  const hasStoredApiKey = cfg.apiKey === SAFE_STORAGE_PLACEHOLDER
+  const [apiKeyInput, setApiKeyInput] = useState(() => (
+    cfg.apiKey === SAFE_STORAGE_PLACEHOLDER ? '' : cfg.apiKey || ''
+  ))
+
+  useEffect(() => {
+    setApiKeyInput(cfg.apiKey === SAFE_STORAGE_PLACEHOLDER ? '' : cfg.apiKey || '')
+  }, [cfg.apiKey])
   const [fetchStatus, setFetchStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [fetchError, setFetchError] = useState('')
   const [modelSearch, setModelSearch] = useState('')
@@ -162,9 +171,12 @@ export function AiPostProcessPanel({
           <div className="relative">
             <input
               type={showApiKey ? 'text' : 'password'}
-              value={cfg.apiKey || ''}
-              onChange={(e) => updateAiPostProcessConfig({ apiKey: e.target.value })}
-              placeholder={t.settings.aiApiKeyPlaceholder}
+              value={apiKeyInput}
+              onChange={(e) => {
+                setApiKeyInput(e.target.value)
+                updateAiPostProcessConfig({ apiKey: e.target.value })
+              }}
+              placeholder={hasStoredApiKey ? MASKED_SECRET_VALUE : t.settings.aiApiKeyPlaceholder}
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 pr-10 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />
             <button

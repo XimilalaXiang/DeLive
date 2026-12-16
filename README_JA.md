@@ -98,7 +98,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`、`.zip`（Intel x64 / Apple Silicon arm64） |
 | Linux | `.AppImage`、`.deb` |
 
-> 🧪 **2.4.0 ベータプレビュー** — [v2.4.0-beta.2 プレリリース](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.2) を試すか、ソースからビルドしてください。React 19 / Express 5 / TypeScript 7 などのメジャーアップグレードは含まれていません。
+> 🧪 **2.4.0 ベータプレビュー** — [v2.4.0-beta.3 プレリリース](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.3) を試すか、ソースからビルドしてください。React 19 / Express 5 / TypeScript 7 などのメジャーアップグレードは含まれていません。
 
 ## ✨ 2.4.0 Beta の新機能
 
@@ -265,7 +265,7 @@ DeLive/
 | フロントエンド | React 18.3 + TypeScript 5.6 + Vite 6 |
 | スタイリング | Tailwind CSS 3.4 |
 | 状態管理 | Zustand 4.5 |
-| テスト | Vitest 4（491 テスト / 86 ファイル） |
+| テスト | Vitest 4（493 テスト / 87 ファイル） |
 | 永続化 | IndexedDB、localStorage、Electron safeStorage |
 | パッケージング | electron-builder + GitHub Actions |
 

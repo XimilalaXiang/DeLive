@@ -96,7 +96,7 @@ https://github.com/user-attachments/assets/d363c237-e112-4f47-b72e-252aef45e6b4
 | macOS | `.dmg`、`.zip`（Intel x64 和 Apple Silicon arm64） |
 | Linux | `.AppImage`、`.deb` |
 
-> 🧪 **2.4.0 测试预览版** — 可下载 [v2.4.0-beta.2 预发布版](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.2)，或从源码构建。此版本暂不包含 React 19、Express 5、TypeScript 7 等大版本升级。
+> 🧪 **2.4.0 测试预览版** — 可下载 [v2.4.0-beta.3 预发布版](https://github.com/XimilalaXiang/DeLive/releases/tag/v2.4.0-beta.3)，或从源码构建。此版本暂不包含 React 19、Express 5、TypeScript 7 等大版本升级。
 
 ## ✨ 2.4.0 Beta 新特性
 
@@ -307,7 +307,7 @@ DeLive/
 | 前端 | React 18.3 + TypeScript 5.6 + Vite 6 |
 | 样式 | Tailwind CSS 3.4 |
 | 状态管理 | Zustand 4.5 |
-| 测试 | Vitest 4（491 测试 / 86 文件） |
+| 测试 | Vitest 4（493 测试 / 87 文件） |
 | 持久化 | IndexedDB、localStorage、Electron safeStorage |
 | 打包 | electron-builder + GitHub Actions |
 

@@ -9,7 +9,7 @@ hero:
     alt: DeLive
   actions:
     - theme: brand
-      text: Download v2.4.0-beta.2
+      text: Download v2.4.0-beta.3
       link: https://github.com/XimilalaXiang/DeLive/releases/latest
     - theme: alt
       text: Get Started →
@@ -301,8 +301,8 @@ features:
     </div>
     <div class="new-feature">
       <div class="icon">🧪</div>
-      <h3>491 Tests Passing</h3>
-      <p>Test suite expanded to 491 tests across 86 files, covering the new providers, file transcription routing, and proxy handshakes.</p>
+      <h3>493 Tests Passing</h3>
+      <p>Test suite expanded to 493 tests across 87 files, covering the new providers, file transcription routing, and proxy handshakes.</p>
     </div>
   </div>
 </div>

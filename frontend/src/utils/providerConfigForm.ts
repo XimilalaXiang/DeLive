@@ -1,6 +1,7 @@
 import type { AppSettings, ProviderConfigData } from '../types'
 import type { ASRProviderInfo, ProviderConfigField } from '../types/asr'
 import { buildProviderConnectConfig } from './providerConfig'
+import { MASKED_SECRET_VALUE, maskSecretForDisplay, restoreSecretFromDisplay } from './settingsSecretFields'
 
 export type ProviderFormValue = string | boolean
 export type ProviderFormState = Record<string, ProviderFormValue>
@@ -30,7 +31,7 @@ function serializeFieldValue(field: ProviderConfigField, value: unknown): Provid
     return ''
   }
 
-  return String(value)
+  return maskSecretForDisplay(String(value))
 }
 
 function parseCommaSeparatedValues(value: string): string[] {
@@ -119,7 +120,9 @@ export function buildProviderConfigFromFormState(
       }
       default: {
         const textValue = String(rawValue ?? '').trim()
-        if (textValue.length > 0) {
+        if (textValue === MASKED_SECRET_VALUE) {
+          config[field.key] = restoreSecretFromDisplay(textValue)
+        } else if (textValue.length > 0) {
           config[field.key] = textValue
         } else if (typeof field.defaultValue === 'string') {
           config[field.key] = field.defaultValue
