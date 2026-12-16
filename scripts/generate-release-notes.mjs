@@ -128,13 +128,13 @@ function collectDownloadRows(rootDir, releaseVersion) {
     {
       dir: 'release-linux',
       platform: '🐧 Linux',
-      pattern: new RegExp(`^DeLive-${escapedVersion}-linux-x64\\.AppImage$`),
+      pattern: new RegExp(`^DeLive-${escapedVersion}-linux-(?:x64|x86_64)\\.AppImage$`),
       description: 'Linux AppImage',
     },
     {
       dir: 'release-linux',
       platform: '🐧 Linux',
-      pattern: new RegExp(`^DeLive-${escapedVersion}-linux-x64\\.deb$`),
+      pattern: new RegExp(`^DeLive-${escapedVersion}-linux-(?:x64|amd64)\\.deb$`),
       description: 'Debian/Ubuntu 安装包',
     },
   ]
