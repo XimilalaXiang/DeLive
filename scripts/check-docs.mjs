@@ -96,6 +96,37 @@ for (const file of markdownFiles) {
   }
 }
 
+
+// 5. OpenAPI artifact version and documented REST endpoints.
+const openApiPath = 'docs/public/openapi.json'
+if (!fs.existsSync(path.join(root, openApiPath))) {
+  fail(`${openApiPath}: missing generated OpenAPI spec`)
+} else {
+  const openApi = JSON.parse(read(openApiPath))
+  if (openApi.info?.version !== version) {
+    fail(`${openApiPath}: info.version ${openApi.info?.version} does not match package.json ${version}`)
+  }
+  const documented = new Set()
+  for (const file of ['docs/api/rest.md', 'docs/zh/api/rest.md']) {
+    for (const match of read(file).matchAll(/^###\s+(GET|POST|PUT|DELETE|PATCH)\s+(\S+)/gm)) {
+      documented.add(`${match[1].toLowerCase()} ${match[2].replace(/:id/g, '{id}')}`)
+    }
+  }
+  for (const route of documented) {
+    const [method, endpoint] = route.split(' ')
+    if (!openApi.paths?.[endpoint]?.[method]) {
+      fail(`${openApiPath}: documented endpoint ${method.toUpperCase()} ${endpoint} is missing from routes`)
+    }
+  }
+  for (const [endpoint, operations] of Object.entries(openApi.paths ?? {})) {
+    for (const method of Object.keys(operations)) {
+      if (!documented.has(`${method} ${endpoint}`)) {
+        fail(`${openApiPath}: route ${method.toUpperCase()} ${endpoint} is not documented in docs/api/rest.md`)
+      }
+    }
+  }
+}
+
 if (failures.length > 0) {
   console.error('Docs check failed:')
   for (const failure of failures) console.error(`- ${failure}`)

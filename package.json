@@ -36,7 +36,8 @@
     "verify:release": "node scripts/verify-release.mjs",
     "audit:assets": "node scripts/find-unused-assets.mjs",
     "test:e2e": "node scripts/e2e-smoke.mjs",
-    "docs:check": "node scripts/check-docs.mjs"
+    "docs:check": "node scripts/check-docs.mjs && node scripts/generate-openapi.mjs --check",
+    "docs:openapi": "node scripts/generate-openapi.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",

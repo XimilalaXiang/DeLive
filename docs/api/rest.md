@@ -6,6 +6,8 @@ DeLive exposes a local REST API on port **23456** when the Open API is enabled i
 If port 23456 is taken, DeLive tries 23457–23460 and then any free port. The Open API panel in Settings shows the port actually in use.
 :::
 
+OpenAPI 3.0 description: [openapi.json](/openapi.json).
+
 ## Base URL
 
 ```

@@ -6,6 +6,8 @@
 如果 23456 被占用，DeLive 会依次尝试 23457–23460，再改用任意空闲端口。设置中的 Open API 面板会显示实际使用的端口。
 :::
 
+OpenAPI 3.0 描述：[openapi.json](/openapi.json)。
+
 ## Base URL
 
 ```
