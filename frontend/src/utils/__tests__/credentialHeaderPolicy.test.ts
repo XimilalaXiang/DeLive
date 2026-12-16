@@ -26,6 +26,8 @@ describe('credential header policy', () => {
     expect(isVaultManagedSafeStorageKey('provider_secret_cloudflare_apiToken')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_volc_appKey')).toBe(true)
     expect(isVaultManagedSafeStorageKey('provider_secret_open_api_token')).toBe(false)
+    expect(isVaultManagedSafeStorageKey('provider_secret_cloud_backup_s3')).toBe(true)
+    expect(isVaultManagedSafeStorageKey('provider_secret_cloud_backup_webdav')).toBe(true)
   })
 
   it('selects per-header secrets for Volc file requests', () => {

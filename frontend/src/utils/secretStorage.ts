@@ -159,26 +159,6 @@ export async function resolveApiKeysFromSafeStorage(
     }
   }
 
-  if (resolved.cloudBackup?.s3?.secretAccessKey === SAFE_STORAGE_PLACEHOLDER) {
-    const value = await window.electronAPI.safeStorageGet(safeStorageKeyFor('cloud_backup_s3'))
-    if (value) {
-      resolved.cloudBackup = {
-        ...resolved.cloudBackup,
-        s3: { ...resolved.cloudBackup.s3, secretAccessKey: value },
-      }
-    }
-  }
-
-  if (resolved.cloudBackup?.webdav?.password === SAFE_STORAGE_PLACEHOLDER) {
-    const value = await window.electronAPI.safeStorageGet(safeStorageKeyFor('cloud_backup_webdav'))
-    if (value) {
-      resolved.cloudBackup = {
-        ...resolved.cloudBackup,
-        webdav: { ...resolved.cloudBackup.webdav, password: value },
-      }
-    }
-  }
-
   if (resolved.openApi?.token === SAFE_STORAGE_PLACEHOLDER) {
     const value = await window.electronAPI.safeStorageGet(OPEN_API_TOKEN_STORAGE_KEY)
     if (value) {
