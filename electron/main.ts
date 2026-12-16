@@ -20,6 +20,7 @@ import { registerApiIpc } from './apiIpc'
 import { attachApiServer } from './apiServer'
 import { registerCloudBackupIpc } from './cloudBackup/cloudBackupIpc'
 import { refreshElectronLang, getElectronStrings } from './i18n'
+import { registerCredentialHeaderProxy } from './credentialHeaderProxy'
 
 installLogInterceptor()
 
@@ -168,6 +169,8 @@ if (!gotTheLock) {
     session.defaultSession.setPermissionCheckHandler((webContents, permission) => (
       isAllowedMainWindowWebContents(webContents) && allowedPermissions.has(permission)
     ))
+
+    registerCredentialHeaderProxy(session.defaultSession)
 
     if (!process.env.HTTPS_PROXY && !process.env.HTTP_PROXY) {
       try {

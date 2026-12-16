@@ -1,5 +1,6 @@
 import type { AppSettings } from '../types'
 import { getSettings, saveSettings } from './settingsStorage'
+import { VAULT_PROVIDER_IDS } from '../../../shared/credentialHeaderPolicy'
 import {
   OPEN_API_TOKEN_STORAGE_KEY,
   SAFE_STORAGE_PLACEHOLDER,
@@ -144,22 +145,13 @@ export async function resolveApiKeysFromSafeStorage(
   if (resolved.providerConfigs) {
     resolved.providerConfigs = { ...resolved.providerConfigs }
     for (const [vendorId, config] of Object.entries(resolved.providerConfigs)) {
+      if (VAULT_PROVIDER_IDS.has(vendorId)) continue
       for (const field of ['apiKey', 'appKey', 'accessKey', 'apiToken'] as const) {
         if ((config as Record<string, unknown>)[field] !== SAFE_STORAGE_PLACEHOLDER) continue
         const value = await window.electronAPI.safeStorageGet(providerSecretStorageKey(vendorId, field))
         if (value) {
           resolved.providerConfigs[vendorId] = { ...config, [field]: value }
         }
-      }
-    }
-  }
-
-  if (resolved.aiPostProcess?.apiKey === SAFE_STORAGE_PLACEHOLDER) {
-    const value = await window.electronAPI.safeStorageGet(safeStorageKeyFor('ai_postprocess'))
-    if (value) {
-      resolved.aiPostProcess = {
-        ...resolved.aiPostProcess,
-        apiKey: value,
       }
     }
   }

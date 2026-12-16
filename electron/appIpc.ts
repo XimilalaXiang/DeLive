@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, type BrowserWindow as BrowserWindowType, ty
 import fs from 'fs'
 import path from 'path'
 import { assertTrustedSender, isPathAllowed } from './ipcSecurity'
+import { setAiCredentialBaseUrl } from './credentialHeaderProxy'
 
 interface RegisterAppIpcOptions {
   ipcMain: IpcMain
@@ -150,6 +151,12 @@ export function registerAppIpc(options: RegisterAppIpcOptions): void {
       }
     },
   )
+
+  options.ipcMain.handle('ai-credential-proxy-configure', (event, baseUrl: string) => {
+    assertTrustedSender(event, 'ai-credential-proxy-configure')
+    setAiCredentialBaseUrl(typeof baseUrl === 'string' ? baseUrl : '')
+    return true
+  })
 
   options.ipcMain.handle('minimize-to-tray', (event) => {
     assertTrustedSender(event, 'minimize-to-tray')

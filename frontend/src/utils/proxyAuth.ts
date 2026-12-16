@@ -1,4 +1,4 @@
-import { isSafeStorageActive } from './settingsSecretFields'
+import { isSafeStorageActive, SAFE_STORAGE_PLACEHOLDER } from './settingsSecretFields'
 
 export const PROXY_SUBPROTOCOL = 'delive-v1'
 export const PROXY_AUTH_PROTOCOL_PREFIX = 'delive-auth.'
@@ -52,7 +52,9 @@ export function connectProxyWebSocket(
   for (const key of ['apiKey', 'appKey', 'accessKey']) query.delete(key)
   const url = query.toString() ? `${proxyBaseUrl}?${query.toString()}` : proxyBaseUrl
   const vendor = resolveProxyVendor(proxyBaseUrl)
-  const useVault = !options?.inlineSecrets && isSafeStorageActive() && vendor !== null
+  const secretValues = Object.values(secrets).filter((value): value is string => typeof value === 'string' && value.length > 0)
+  const secretsAreVaulted = secretValues.length > 0 && secretValues.every((value) => value === SAFE_STORAGE_PLACEHOLDER)
+  const useVault = !options?.inlineSecrets && isSafeStorageActive() && vendor !== null && secretsAreVaulted
   const authProtocol = useVault
     ? `${PROXY_PROVIDER_PROTOCOL_PREFIX}${vendor}`
     : encodeProxyAuthProtocol(secrets)

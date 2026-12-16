@@ -33,6 +33,11 @@ function syncOpenApiConfig(settings: AppSettings): void {
   })
 }
 
+function syncAiCredentialProxy(settings: AppSettings): void {
+  if (!window.electronAPI?.configureAiCredentialProxy) return
+  void window.electronAPI.configureAiCredentialProxy(settings.aiPostProcess?.baseUrl || '')
+}
+
 const defaultCaptionStyle: CaptionStyle = {
   fontSize: 24,
   fontFamily: '-apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Hiragino Sans GB", "WenQuanYi Micro Hei", sans-serif',
@@ -121,6 +126,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ settings: merged })
 
     syncOpenApiConfig(merged)
+    syncAiCredentialProxy(merged)
 
     void (async () => {
       await migrateApiKeysToSafeStorage()
@@ -129,12 +135,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       // The persisted snapshot may contain a safeStorage placeholder; sync the
       // resolved token so the local API server accepts the real bearer token.
       syncOpenApiConfig(resolved)
+      syncAiCredentialProxy(resolved)
     })()
   },
   updateSettings: (newSettings) => {
     const settings = { ...get().settings, ...newSettings }
     saveSettings(settings)
     set({ settings })
+    syncAiCredentialProxy(settings)
   },
   updateAiPostProcessConfig: async (config) => {
     const { settings } = get()
@@ -146,6 +154,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
 
     set({ settings: inMemorySettings })
+    syncAiCredentialProxy(inMemorySettings)
 
     const encryptedApiKey = typeof nextConfig.apiKey === 'string'
       ? await encryptApiKeyForStorage('ai_postprocess', nextConfig.apiKey)

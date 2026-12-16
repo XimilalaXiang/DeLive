@@ -35,7 +35,7 @@ describe('proxy auth protocol', () => {
     expect((instances[0].protocols as string[])[1].startsWith(PROXY_AUTH_PROTOCOL_PREFIX)).toBe(true)
   })
 
-  it('uses the provider vault marker without sending the secret when safeStorage is active', () => {
+  it('uses the provider vault marker only when secrets are vault placeholders', () => {
     const instances: Array<{ url: string; protocols?: string | string[] }> = []
     class FakeWebSocket {
       constructor(url: string, protocols?: string | string[]) {
@@ -48,8 +48,8 @@ describe('proxy auth protocol', () => {
     try {
       connectProxyWebSocket(
         'ws://localhost:23456/ws/deepgram',
-        new URLSearchParams({ apiKey: 'sk-secret', model: 'nova-3' }),
-        { apiKey: 'sk-secret' },
+        new URLSearchParams({ apiKey: '{{SAFE_STORAGE}}', model: 'nova-3' }),
+        { apiKey: '{{SAFE_STORAGE}}' },
       )
     } finally {
       setSafeStorageActive(false)
@@ -63,5 +63,28 @@ describe('proxy auth protocol', () => {
       PROXY_PROVIDER_PROTOCOL_PREFIX + 'deepgram',
     ])
     expect(JSON.stringify(instances[0])).not.toContain('sk-secret')
+  })
+
+  it('sends openai credentials inline when the config was entered this session', () => {
+    const instances: Array<{ url: string; protocols?: string | string[] }> = []
+    class FakeWebSocket {
+      constructor(url: string, protocols?: string | string[]) {
+        instances.push({ url, protocols })
+      }
+    }
+    const original = globalThis.WebSocket
+    ;(globalThis as unknown as { WebSocket: typeof WebSocket }).WebSocket = FakeWebSocket as unknown as typeof WebSocket
+    setSafeStorageActive(true)
+    try {
+      connectProxyWebSocket(
+        'ws://localhost:23456/ws/deepgram',
+        new URLSearchParams({ apiKey: 'sk-new', model: 'nova-3' }),
+        { apiKey: 'sk-new' },
+      )
+    } finally {
+      setSafeStorageActive(false)
+      ;(globalThis as unknown as { WebSocket: typeof WebSocket }).WebSocket = original
+    }
+    expect(instances[0].protocols?.[1].startsWith('delive-auth.')).toBe(true)
   })
 })

@@ -12,6 +12,7 @@ import { attachElevenLabsProxyServer } from '../shared/elevenlabsProxyCore'
 import { attachGladiaProxyServer } from '../shared/gladiaProxyCore'
 import { attachSixtydbProxyServer } from '../shared/sixtydbProxyCore'
 import { readSafeStorageValue } from './safeStorageStore'
+import { SAFE_STORAGE_PLACEHOLDER } from '../shared/credentialHeaderPolicy'
 
 const DEFAULT_PORT = 23456
 const FALLBACK_PORTS = [23456, 23457, 23458, 23459, 23460]
@@ -70,9 +71,17 @@ function applyProxyAuthFromSubprotocol(request: IncomingMessage): void {
   try {
     const payload = authProtocol.slice(PROXY_AUTH_PROTOCOL_PREFIX.length)
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>
+    const vendor = PROXY_PROVIDER_PATH_VENDORS[url.pathname]
     for (const key of PROXY_SECRET_QUERY_KEYS) {
       const value = parsed[key]
-      if (typeof value === 'string' && value.length > 0) url.searchParams.set(key, value)
+      if (typeof value !== 'string' || value.length === 0) continue
+      if (value === SAFE_STORAGE_PLACEHOLDER && vendor) {
+        const secretKey = key === 'apiKey' ? `provider_secret_${vendor}` : `provider_secret_${vendor}_${key}`
+        const secret = readSafeStorageValue(secretKey)
+        if (secret) url.searchParams.set(key, secret)
+        continue
+      }
+      url.searchParams.set(key, value)
     }
     request.url = `${url.pathname}${url.search}`
   } catch {

@@ -33,6 +33,7 @@ function makeSilentWav(durationSeconds = 1, sampleRate = 16000) {
 
 
 const fakeProviderRequests = []
+const fakeProviderAuthHeaders = []
 const fakeProviderServer = http.createServer((req, res) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
@@ -46,6 +47,7 @@ const fakeProviderServer = http.createServer((req, res) => {
     return
   }
   fakeProviderRequests.push(`${req.method} ${req.url}`)
+  if (req.headers.authorization) fakeProviderAuthHeaders.push(req.headers.authorization)
   if (req.method === 'POST' && req.url?.includes('/audio/transcriptions')) {
     req.resume()
     req.on('end', () => {
@@ -73,7 +75,7 @@ const fakeProviderBaseUrl = `http://127.0.0.1:${fakeProviderPort}/v1`
 let app
 try {
   app = await electron.launch({
-    args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '.'],
+    args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--password-store=basic', '.'],
     cwd: process.cwd(),
     env,
     timeout: 60_000,
@@ -163,7 +165,8 @@ try {
     })
     db.close()
   })
-  await page.evaluate((baseUrl) => {
+  const aiKeyStored = await page.evaluate(async (baseUrl) => {
+    const stored = await window.electronAPI.safeStorageSet('provider_secret_ai_postprocess', 'sk-ai-e2e')
     localStorage.setItem('desktoplive_settings', JSON.stringify({
       currentVendor: 'local_openai',
       providerConfigs: {
@@ -174,10 +177,17 @@ try {
         },
       },
       languageHints: ['en'],
-      aiPostProcess: { enabled: false },
+      aiPostProcess: {
+        enabled: true,
+        baseUrl,
+        model: 'gpt-test',
+        apiKey: stored ? '{{SAFE_STORAGE}}' : 'sk-ai-e2e',
+        promptLanguage: 'en',
+      },
       openApi: { enabled: false },
       cloudBackup: { enabled: false, provider: 'none', autoBackupOnComplete: false },
     }))
+    return stored
   }, fakeProviderBaseUrl)
   await page.addInitScript(() => {
     if (!navigator.mediaDevices) return
@@ -201,6 +211,20 @@ try {
   })
   await page.reload()
   await page.waitForSelector('#app-main', { state: 'attached', timeout: 60_000 })
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  if (aiKeyStored) {
+    const aiProxyFetchOk = await page.evaluate(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/models`, {
+        headers: { Authorization: 'Bearer {{SAFE_STORAGE}}' },
+      })
+      return response.ok
+    }, fakeProviderBaseUrl)
+    if (!aiProxyFetchOk || !fakeProviderAuthHeaders.includes('Bearer sk-ai-e2e')) {
+      throw new Error(`AI credential header proxy did not inject the key: ${JSON.stringify(fakeProviderAuthHeaders)}`)
+    }
+  } else {
+    console.warn('E2E: safeStorage unavailable; skipping AI header injection assertion')
+  }
   await page.locator('nav[aria-label="Main navigation"] button').nth(2).click()
   await page.getByText('E2E Seeded Session').first().waitFor({ timeout: 30_000 })
   await page.getByText('E2E Seeded Session').first().click()

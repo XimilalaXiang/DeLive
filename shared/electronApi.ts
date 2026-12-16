@@ -267,6 +267,7 @@ export interface ElectronAPI {
   getAppVersion: () => Promise<string>
   exportSessionPdf: (html: string, defaultName: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
   exportSessionMarkdownToVault: (markdown: string, baseName: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+  configureAiCredentialProxy: (baseUrl: string) => Promise<boolean>
   minimizeToTray: () => Promise<void>
   windowMinimize: (source?: string) => Promise<void>
   windowMaximize: () => Promise<void>
