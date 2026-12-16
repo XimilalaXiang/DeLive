@@ -236,7 +236,17 @@ try {
   }
 
   // Export menu and Markdown copy are part of the review workflow.
-  await page.locator('button').filter({ hasText: /Export|导出|내보내기/ }).last().click()
+  const exportButton = page.locator('button').filter({ hasText: /Export|导出|내보내기/ }).last()
+  const exportBox = await exportButton.boundingBox()
+  if (!exportBox || exportBox.height > 48) {
+    throw new Error(`Export button wrapped onto multiple lines: ${JSON.stringify(exportBox)}`)
+  }
+  await exportButton.click()
+  const obsidianButton = page.locator('button').filter({ hasText: /Obsidian/ }).first()
+  const obsidianBox = await obsidianButton.boundingBox()
+  if (!obsidianBox || obsidianBox.height > 48) {
+    throw new Error(`Obsidian export action wrapped onto multiple lines: ${JSON.stringify(obsidianBox)}`)
+  }
   await page.getByRole('button', { name: 'Copy Markdown' }).click()
   let clipboardText = ''
   for (let attempt = 0; attempt < 30; attempt += 1) {
