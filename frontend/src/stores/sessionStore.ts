@@ -6,37 +6,22 @@ import type {
   TranscriptCorrection,
   TranscriptMindMap,
   TranscriptPostProcess,
-  TranscriptRevision,
   TranscriptSegment,
   TranscriptSession,
   TranscriptSpeaker,
 } from '../types'
 import type { TranscriptToken } from '../types/asr'
-import {
-  askQuestionForSession,
-  askQuestionForSessionStreaming,
-  generateSessionBriefing,
-  generateSessionMindMap as generateMindMapForSession,
-  resolveModelForFeature,
-} from '../services/aiPostProcess'
-import {
-  correctTranscriptQuick,
-  correctTranscriptWithReview,
-  detectCorrectionIssues,
-} from '../services/aiCorrection'
 import { sessionRepository } from '../utils/sessionRepository'
 import { formatTime } from '../utils/storage'
 import {
   buildRuntimeStateFromSession,
   createDraftSession,
-  mergeSessionPostProcess,
 } from '../utils/sessionLifecycle'
 import {
   applySessionDeletion,
   applySessionMetadataUpdate,
 } from '../utils/sessionMetadata'
 import { resolveProviderMode } from '../utils/providerMetadata'
-import { buildCrossSessionContext } from '../utils/sessionRag'
 import { dispatchSessionWebhook } from '../utils/sessionWebhook'
 import { deleteSessionAudio } from '../utils/sessionAudioStorage'
 import {
@@ -52,12 +37,12 @@ import {
   type TranscriptEvent,
 } from '../utils/transcriptState'
 import { useSettingsStore } from './settingsStore'
+import { createSessionActionHelpers } from './sessionActionHelpers'
+import { createSessionAiActions } from './sessionAiActions'
+import { createSessionCorrectionActions } from './sessionCorrectionActions'
 import { buildBackupData } from '../utils/backupStorage'
 import { buildCloudBackupIpcConfig } from '../utils/cloudBackupConfig'
 import { useUIStore } from './uiStore'
-import { generateId } from '../utils/storageUtils'
-import { getTranslations } from '../i18n'
-import { throwUserError, userErrorMessage } from '../utils/userErrors'
 
 export const SESSION_AUTOSAVE_DELAY_MS = 3000
 // Upper bound between autosaves. The debounce alone never fires while
@@ -244,69 +229,8 @@ export const useSessionStore = create<SessionState>((set, get) => {
     }, Math.max(0, Math.min(SESSION_AUTOSAVE_DELAY_MS, deadline - now)))
   }
 
-  const replaceSessionPostProcess = (
-    sessionId: string,
-    nextPostProcess: TranscriptPostProcess,
-  ) => {
-    const { currentSessionId, currentPostProcess, recoverySession } = get()
-    const nextState = applySessionMetadataUpdate(
-      get().sessions,
-      sessionId,
-      { postProcess: nextPostProcess },
-      {
-        currentSessionId,
-        recoverySession,
-        currentSpeakers: get().currentSpeakers,
-        currentPostProcess,
-      },
-    )
-    const sessions = sessionRepository.updateMetadata(sessionId, { postProcess: nextPostProcess })
-    set({
-      sessions,
-      currentPostProcess: nextState.currentPostProcess,
-      recoverySession: nextState.recoverySession,
-    })
-  }
-
-  const createSessionRevision = (
-    session: TranscriptSession,
-    label: string,
-  ): TranscriptRevision => ({
-    id: generateId(),
-    createdAt: Date.now(),
-    label,
-    transcript: session.transcript,
-    translatedTranscript: session.translatedTranscript,
-    segments: session.segments?.map((segment) => ({ ...segment })),
-  })
-
-  const replaceSessionAskHistory = (
-    sessionId: string,
-    askHistory: TranscriptAskTurn[],
-  ) => {
-    const { recoverySession } = get()
-    const sessions = sessionRepository.updateMetadata(sessionId, { askHistory })
-    set({
-      sessions,
-      recoverySession: recoverySession?.id === sessionId
-        ? { ...recoverySession, askHistory }
-        : recoverySession,
-    })
-  }
-
-  const replaceSessionMindMap = (
-    sessionId: string,
-    mindMap: TranscriptMindMap,
-  ) => {
-    const { recoverySession } = get()
-    const sessions = sessionRepository.updateMetadata(sessionId, { mindMap })
-    set({
-      sessions,
-      recoverySession: recoverySession?.id === sessionId
-        ? { ...recoverySession, mindMap }
-        : recoverySession,
-    })
-  }
+  const actionHelpers = createSessionActionHelpers(get, set)
+  const { createSessionRevision } = actionHelpers
 
   return {
     recordingState: 'idle',
@@ -531,258 +455,8 @@ export const useSessionStore = create<SessionState>((set, get) => {
         currentPostProcess: nextState.currentPostProcess,
       })
     },
-    updateSessionPostProcess: (sessionId, patch) => {
-      const { currentSessionId, currentPostProcess, recoverySession } = get()
-      const currentSession = get().sessions.find((session) => session.id === sessionId)
-      const nextPostProcess = mergeSessionPostProcess(currentSession?.postProcess, patch)
+    ...createSessionAiActions(get, actionHelpers),
 
-      const nextState = applySessionMetadataUpdate(
-        get().sessions,
-        sessionId,
-        { postProcess: nextPostProcess },
-        {
-          currentSessionId,
-          recoverySession,
-          currentSpeakers: get().currentSpeakers,
-          currentPostProcess,
-        },
-      )
-      const sessions = sessionRepository.updateMetadata(sessionId, { postProcess: nextPostProcess })
-      set({
-        sessions,
-        currentPostProcess: nextState.currentPostProcess,
-        recoverySession: nextState.recoverySession,
-      })
-    },
-    updateSessionMindMap: (sessionId, patch) => {
-      const session = get().sessions.find((item) => item.id === sessionId)
-      if (!session) return
-
-      const nextMindMap: TranscriptMindMap = {
-        markdown: '',
-        ...(session.mindMap || {}),
-        ...patch,
-        updatedAt: patch.updatedAt ?? Date.now(),
-      }
-      replaceSessionMindMap(sessionId, nextMindMap)
-    },
-    generateSessionMindMap: async (sessionId) => {
-      const session = get().sessions.find((item) => item.id === sessionId)
-      if (!session) {
-        throwUserError('sessionNotFoundForMindMap')
-      }
-
-      const requestedAt = Date.now()
-      get().updateSessionMindMap(sessionId, {
-        status: 'pending',
-        error: undefined,
-        requestedAt,
-      })
-
-      try {
-        const { mindMap } = await generateMindMapForSession(
-          session,
-          useSettingsStore.getState().settings,
-        )
-        const nextMindMap: TranscriptMindMap = {
-          ...(session.mindMap || {}),
-          ...mindMap,
-          requestedAt,
-          status: 'success',
-          error: undefined,
-          updatedAt: Date.now(),
-        }
-        replaceSessionMindMap(sessionId, nextMindMap)
-        return nextMindMap
-      } catch (error) {
-        const message = error instanceof Error ? error.message : '思维导图生成失败'
-        get().updateSessionMindMap(sessionId, {
-          status: 'error',
-          error: message,
-          requestedAt,
-          updatedAt: Date.now(),
-        })
-        throw error
-      }
-    },
-    askSessionQuestion: async (sessionId, question, options) => {
-      const normalizedQuestion = question.trim()
-      if (!normalizedQuestion) {
-        throwUserError('enterQuestion')
-      }
-
-      const session = get().sessions.find((item) => item.id === sessionId)
-      if (!session) {
-        throwUserError('sessionNotFoundForAsk')
-      }
-
-      const relatedContext = options?.includeOtherSessions
-        ? buildCrossSessionContext(get().sessions, sessionId, normalizedQuestion)
-        : undefined
-      const conversationId = options?.conversationId?.trim() || 'default'
-      const pendingTurn: TranscriptAskTurn = {
-        id: generateId(),
-        conversationId,
-        question: normalizedQuestion,
-        createdAt: Date.now(),
-        status: 'pending',
-      }
-
-      replaceSessionAskHistory(sessionId, [...(session.askHistory || []), pendingTurn])
-
-      try {
-        const result = await askQuestionForSession(
-          {
-            ...session,
-            askHistory: [...(session.askHistory || []), pendingTurn],
-          },
-          normalizedQuestion,
-          useSettingsStore.getState().settings,
-          { conversationId, relatedContext },
-        )
-
-        const latestSession = get().sessions.find((item) => item.id === sessionId)
-        const nextTurn: TranscriptAskTurn = {
-          ...pendingTurn,
-          answer: result.answer,
-          citations: result.citations,
-          answeredAt: Date.now(),
-          model: result.model,
-          status: 'success',
-          error: undefined,
-        }
-        const nextHistory = (latestSession?.askHistory || [pendingTurn]).map((turn) => (
-          turn.id === pendingTurn.id ? nextTurn : turn
-        ))
-        replaceSessionAskHistory(sessionId, nextHistory)
-        return nextTurn
-      } catch (error) {
-        const latestSession = get().sessions.find((item) => item.id === sessionId)
-        const message = error instanceof Error ? error.message : '会话问答失败'
-        const nextTurn: TranscriptAskTurn = {
-          ...pendingTurn,
-          answeredAt: Date.now(),
-          status: 'error',
-          error: message,
-        }
-        const nextHistory = (latestSession?.askHistory || [pendingTurn]).map((turn) => (
-          turn.id === pendingTurn.id ? nextTurn : turn
-        ))
-        replaceSessionAskHistory(sessionId, nextHistory)
-        throw error
-      }
-    },
-    askSessionQuestionStreaming: async (sessionId, question, options) => {
-      const normalizedQuestion = question.trim()
-      if (!normalizedQuestion) throwUserError('enterQuestion')
-
-      const session = get().sessions.find((item) => item.id === sessionId)
-      if (!session) throwUserError('sessionNotFoundForAsk')
-
-      const relatedContext = options?.includeOtherSessions
-        ? buildCrossSessionContext(get().sessions, sessionId, normalizedQuestion)
-        : undefined
-      const conversationId = options?.conversationId?.trim() || 'default'
-      const pendingTurn: TranscriptAskTurn = {
-        id: generateId(),
-        conversationId,
-        question: normalizedQuestion,
-        createdAt: Date.now(),
-        status: 'pending',
-      }
-
-      replaceSessionAskHistory(sessionId, [...(session.askHistory || []), pendingTurn])
-
-      const updateTurnAnswer = (partialAnswer: string) => {
-        const latestSession = get().sessions.find((item) => item.id === sessionId)
-        const nextHistory = (latestSession?.askHistory || [pendingTurn]).map((turn) =>
-          turn.id === pendingTurn.id ? { ...turn, answer: partialAnswer } : turn,
-        )
-        replaceSessionAskHistory(sessionId, nextHistory)
-      }
-
-      await askQuestionForSessionStreaming(
-        { ...session, askHistory: [...(session.askHistory || []), pendingTurn] },
-        normalizedQuestion,
-        useSettingsStore.getState().settings,
-        {
-          onChunk: (partialAnswer) => updateTurnAnswer(partialAnswer),
-          onDone: (_fullAnswer, result) => {
-            const latestSession = get().sessions.find((item) => item.id === sessionId)
-            const nextTurn: TranscriptAskTurn = {
-              ...pendingTurn,
-              answer: result.answer,
-              citations: result.citations,
-              answeredAt: Date.now(),
-              model: result.model,
-              status: 'success',
-            }
-            const nextHistory = (latestSession?.askHistory || [pendingTurn]).map((turn) =>
-              turn.id === pendingTurn.id ? nextTurn : turn,
-            )
-            replaceSessionAskHistory(sessionId, nextHistory)
-          },
-          onError: (error) => {
-            const latestSession = get().sessions.find((item) => item.id === sessionId)
-            const nextTurn: TranscriptAskTurn = {
-              ...pendingTurn,
-              answeredAt: Date.now(),
-              status: 'error',
-              error: error.message,
-            }
-            const nextHistory = (latestSession?.askHistory || [pendingTurn]).map((turn) =>
-              turn.id === pendingTurn.id ? nextTurn : turn,
-            )
-            replaceSessionAskHistory(sessionId, nextHistory)
-          },
-        },
-        { conversationId, signal: options?.signal, relatedContext },
-      )
-    },
-    generateSessionPostProcess: async (sessionId, options) => {
-      const session = get().sessions.find((item) => item.id === sessionId)
-      if (!session) {
-        throwUserError('sessionNotFoundForAnalysis')
-      }
-
-      const requestedAt = Date.now()
-      get().updateSessionPostProcess(sessionId, {
-        status: 'pending',
-        error: undefined,
-        requestedAt,
-      })
-
-      try {
-        const { postProcess } = await generateSessionBriefing(
-          session,
-          useSettingsStore.getState().settings,
-        )
-        const nextPostProcess = options?.overwrite === false
-          ? mergeSessionPostProcess(session.postProcess, {
-            ...postProcess,
-            status: 'success',
-            error: undefined,
-            requestedAt,
-          })
-          : {
-            ...postProcess,
-            status: 'success' as const,
-            error: undefined,
-            requestedAt,
-          }
-
-        replaceSessionPostProcess(sessionId, nextPostProcess)
-        return nextPostProcess
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'AI 后处理失败'
-        get().updateSessionPostProcess(sessionId, {
-          status: 'error',
-          error: message,
-          requestedAt,
-        })
-        throw error
-      }
-    },
     deleteSession: (id) => {
       const { sessions: currentSessions, recoverySession } = get()
       const nextState = applySessionDeletion(currentSessions, id, recoverySession)
@@ -794,14 +468,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
       void deleteSessionAudio(id).catch((error) => {
         console.warn('[SessionStore] Failed to delete session audio:', error)
       })
-    },
-    deleteSessionConversation: (sessionId, conversationId) => {
-      const session = get().sessions.find((s) => s.id === sessionId)
-      if (!session) return
-      const nextHistory = (session.askHistory || []).filter(
-        (turn) => (turn.conversationId || 'default') !== conversationId,
-      )
-      replaceSessionAskHistory(sessionId, nextHistory)
     },
     updateSessionTags: (sessionId, tagIds) => {
       const { sessions, recoverySession, currentSessionId, currentSpeakers, currentPostProcess } = get()
@@ -847,190 +513,6 @@ export const useSessionStore = create<SessionState>((set, get) => {
       return persisted
     },
 
-    correctionStreamingText: {},
-    clearCorrectionStreamingText: (sessionId) => {
-      const { correctionStreamingText } = get()
-      if (sessionId in correctionStreamingText) {
-        const next = { ...correctionStreamingText }
-        delete next[sessionId]
-        set({ correctionStreamingText: next })
-      }
-    },
-
-    updateSessionCorrection: (sessionId, patch) => {
-      const session = get().sessions.find((s) => s.id === sessionId)
-      if (!session) return
-      const nextCorrection: TranscriptCorrection = {
-        status: 'idle',
-        mode: 'quick',
-        ...(session.correction || {}),
-        ...patch,
-      }
-      const { recoverySession } = get()
-      const sessions = sessionRepository.updateMetadata(sessionId, { correction: nextCorrection })
-      set({
-        sessions,
-        recoverySession: recoverySession?.id === sessionId
-          ? { ...recoverySession, correction: nextCorrection }
-          : recoverySession,
-      })
-    },
-
-    detectSessionCorrectionIssues: async (sessionId) => {
-      const session = get().sessions.find((s) => s.id === sessionId)
-      if (!session) throwUserError('sessionNotFoundForCorrection')
-
-      get().updateSessionCorrection(sessionId, {
-        status: 'detecting',
-        error: undefined,
-        requestedAt: Date.now(),
-        mode: 'review',
-      })
-
-      try {
-        const { issues, model } = await detectCorrectionIssues(
-          session,
-          useSettingsStore.getState().settings,
-        )
-        get().updateSessionCorrection(sessionId, {
-          status: 'reviewing',
-          issues,
-          model,
-        })
-        return issues
-      } catch (error) {
-        const lang = useUIStore.getState().language
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : getTranslations(lang).localModel.detectFailed
-        get().updateSessionCorrection(sessionId, {
-          status: 'error',
-          error: message,
-        })
-        throw error
-      }
-    },
-
-    startSessionQuickCorrection: async (sessionId, onChunk) => {
-      const session = get().sessions.find((s) => s.id === sessionId)
-      if (!session) throwUserError('sessionNotFoundForCorrection')
-
-      const model = resolveModelForFeature(
-        { ...useSettingsStore.getState().settings.aiPostProcess } as import('../types').AiPostProcessConfig,
-        'correction',
-      )
-
-      set({ correctionStreamingText: { ...get().correctionStreamingText, [sessionId]: '' } })
-      get().updateSessionCorrection(sessionId, {
-        status: 'correcting',
-        error: undefined,
-        requestedAt: Date.now(),
-        mode: 'quick',
-        model,
-      })
-
-      return new Promise<string>((resolve, reject) => {
-        correctTranscriptQuick(
-          session,
-          useSettingsStore.getState().settings,
-          {
-            onChunk: (chunk) => {
-              const prev = get().correctionStreamingText[sessionId] || ''
-              set({ correctionStreamingText: { ...get().correctionStreamingText, [sessionId]: prev + chunk } })
-              onChunk?.(chunk)
-            },
-            onDone: (fullText) => {
-              get().clearCorrectionStreamingText(sessionId)
-              get().updateSessionCorrection(sessionId, {
-                status: 'done',
-                correctedText: fullText,
-                completedAt: Date.now(),
-              })
-              resolve(fullText)
-            },
-            onError: (err) => {
-              get().clearCorrectionStreamingText(sessionId)
-              get().updateSessionCorrection(sessionId, {
-                status: 'error',
-                error: err.message,
-              })
-              reject(err)
-            },
-          },
-        ).catch((err) => {
-          get().clearCorrectionStreamingText(sessionId)
-          const lang = useUIStore.getState().language
-          get().updateSessionCorrection(sessionId, {
-            status: 'error',
-            error: err instanceof Error ? err.message : userErrorMessage('correctionFailed', lang),
-          })
-          reject(err)
-        })
-      })
-    },
-
-    startSessionReviewCorrection: async (sessionId, acceptedIssues, onChunk) => {
-      const session = get().sessions.find((s) => s.id === sessionId)
-      if (!session) throwUserError('sessionNotFoundForCorrection')
-
-      const model = resolveModelForFeature(
-        { ...useSettingsStore.getState().settings.aiPostProcess } as import('../types').AiPostProcessConfig,
-        'correction',
-      )
-
-      set({ correctionStreamingText: { ...get().correctionStreamingText, [sessionId]: '' } })
-      get().updateSessionCorrection(sessionId, {
-        status: 'correcting',
-        error: undefined,
-        requestedAt: Date.now(),
-        mode: 'review',
-        model,
-        issues: session.correction?.issues?.map((issue) => ({
-          ...issue,
-          accepted: acceptedIssues.some((a) => a.id === issue.id),
-        })),
-      })
-
-      return new Promise<string>((resolve, reject) => {
-        correctTranscriptWithReview(
-          session,
-          acceptedIssues,
-          useSettingsStore.getState().settings,
-          {
-            onChunk: (chunk) => {
-              const prev = get().correctionStreamingText[sessionId] || ''
-              set({ correctionStreamingText: { ...get().correctionStreamingText, [sessionId]: prev + chunk } })
-              onChunk?.(chunk)
-            },
-            onDone: (fullText) => {
-              get().clearCorrectionStreamingText(sessionId)
-              get().updateSessionCorrection(sessionId, {
-                status: 'done',
-                correctedText: fullText,
-                completedAt: Date.now(),
-              })
-              resolve(fullText)
-            },
-            onError: (err) => {
-              get().clearCorrectionStreamingText(sessionId)
-              get().updateSessionCorrection(sessionId, {
-                status: 'error',
-                error: err.message,
-              })
-              reject(err)
-            },
-          },
-        ).catch((err) => {
-          get().clearCorrectionStreamingText(sessionId)
-          const lang = useUIStore.getState().language
-          get().updateSessionCorrection(sessionId, {
-            status: 'error',
-            error: err instanceof Error ? err.message : userErrorMessage('correctionFailed', lang),
-          })
-          reject(err)
-        })
-      })
-    },
+    ...createSessionCorrectionActions(get, set),
   }
 })
