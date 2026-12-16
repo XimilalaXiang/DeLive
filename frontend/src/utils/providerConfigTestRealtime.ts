@@ -1,6 +1,7 @@
 import type { ASRVendor } from '../types/asr'
 import type { ProviderConfigTester } from './providerConfigTestShared'
 import { getProxyWsUrl } from './proxyUrl'
+import { connectProxyWebSocket } from './proxyAuth'
 import { MISTRAL_REALTIME_MODEL } from '../types/asr/vendors/mistral'
 import { DEEPGRAM_DEFAULT_MODEL } from '../types/asr/vendors/deepgram'
 import { ASSEMBLYAI_DEFAULT_MODEL } from '../types/asr/vendors/assemblyai'
@@ -88,7 +89,6 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
         bidiStreaming: 'true',
         enableDdc: 'true',
       })
-      const proxyUrl = `${volcBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
       let lastProxyErrorMessage = ''
 
@@ -98,7 +98,7 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(volcBaseUrl, params, { appKey, accessKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动 (npm run dev:server)'))
@@ -162,7 +162,6 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
         model: MISTRAL_REALTIME_MODEL,
         language: '',
       })
-      const proxyUrl = `${mistralBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
 
       const timeout = setTimeout(() => {
@@ -171,7 +170,7 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(mistralBaseUrl, params, { apiKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动'))
@@ -234,7 +233,6 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
         model: DEEPGRAM_DEFAULT_MODEL,
         language: '',
       })
-      const proxyUrl = `${deepgramBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
 
       const timeout = setTimeout(() => {
@@ -243,7 +241,7 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(deepgramBaseUrl, params, { apiKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动'))
@@ -305,7 +303,6 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
         apiKey,
         model: ASSEMBLYAI_DEFAULT_MODEL,
       })
-      const proxyUrl = `${assemblyaiBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
 
       const timeout = setTimeout(() => {
@@ -314,7 +311,7 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(assemblyaiBaseUrl, params, { apiKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动'))
@@ -377,7 +374,6 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
         model: resolveElevenLabsRealtimeModel(config.model),
         language: '',
       })
-      const proxyUrl = `${elevenlabsBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
 
       const timeout = setTimeout(() => {
@@ -386,7 +382,7 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(elevenlabsBaseUrl, params, { apiKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动'))
@@ -449,7 +445,6 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
         model: GLADIA_DEFAULT_MODEL,
         language: '',
       })
-      const proxyUrl = `${gladiaBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
 
       const timeout = setTimeout(() => {
@@ -458,7 +453,7 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(gladiaBaseUrl, params, { apiKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动'))

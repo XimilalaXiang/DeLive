@@ -2,6 +2,7 @@ import type { ASRVendor } from '../types/asr'
 import type { ProviderConfigTester } from './providerConfigTestShared'
 import { createSilentWavBlob } from './providerConfigTestShared'
 import { getProxyWsUrl } from './proxyUrl'
+import { connectProxyWebSocket } from './proxyAuth'
 import { GROQ_DEFAULT_BASE_URL, GROQ_DEFAULT_MODEL } from '../types/asr/vendors/groq'
 import { SILICONFLOW_DEFAULT_MODEL } from '../types/asr/vendors/siliconflow'
 import { CLOUDFLARE_DEFAULT_MODEL } from '../types/asr/vendors/cloudflare'
@@ -158,7 +159,6 @@ export const batchProviderConfigTesters: Partial<Record<ASRVendor, ProviderConfi
           params.set('languageHints', hintsStr)
         }
       }
-      const proxyUrl = `${sixtydbBaseUrl}?${params.toString()}`
       let ws: WebSocket | null = null
 
       const timeout = setTimeout(() => {
@@ -167,7 +167,7 @@ export const batchProviderConfigTesters: Partial<Record<ASRVendor, ProviderConfi
       }, 15000)
 
       try {
-        ws = new WebSocket(proxyUrl)
+        ws = connectProxyWebSocket(sixtydbBaseUrl, params, { apiKey }, { inlineSecrets: true })
       } catch {
         clearTimeout(timeout)
         reject(new Error('无法连接到代理服务器，请确保服务器已启动'))

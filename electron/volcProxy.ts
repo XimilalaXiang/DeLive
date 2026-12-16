@@ -11,6 +11,7 @@ import { attachAssemblyAIProxyServer } from '../shared/assemblyaiProxyCore'
 import { attachElevenLabsProxyServer } from '../shared/elevenlabsProxyCore'
 import { attachGladiaProxyServer } from '../shared/gladiaProxyCore'
 import { attachSixtydbProxyServer } from '../shared/sixtydbProxyCore'
+import { readSafeStorageValue } from './safeStorageStore'
 
 const DEFAULT_PORT = 23456
 const FALLBACK_PORTS = [23456, 23457, 23458, 23459, 23460]
@@ -25,7 +26,20 @@ type UpgradeHandler = (request: IncomingMessage, socket: Duplex, head: Buffer) =
 
 
 const PROXY_AUTH_PROTOCOL_PREFIX = 'delive-auth.'
+const PROXY_PROVIDER_PROTOCOL_PREFIX = 'delive-provider.'
 const PROXY_SECRET_QUERY_KEYS = ['apiKey', 'appKey', 'accessKey'] as const
+const PROXY_PROVIDER_PATH_VENDORS: Record<string, string> = {
+  '/ws/volc': 'volc',
+  '/ws/mistral': 'mistral',
+  '/ws/deepgram': 'deepgram',
+  '/ws/assemblyai': 'assemblyai',
+  '/ws/elevenlabs': 'elevenlabs',
+  '/ws/gladia': 'gladia',
+  '/ws/sixtydb': 'sixtydb',
+}
+const PROXY_PROVIDER_SECRET_FIELDS: Record<string, readonly string[]> = {
+  volc: ['appKey', 'accessKey'],
+}
 
 /**
  * Sensitive provider credentials travel in a WebSocket subprotocol instead of
@@ -36,12 +50,26 @@ function applyProxyAuthFromSubprotocol(request: IncomingMessage): void {
   const header = request.headers['sec-websocket-protocol']
   if (!header) return
   const protocols = String(header).split(',').map((value) => value.trim())
+  const url = new URL(request.url || '', 'http://localhost')
+  const providerProtocol = protocols.find((value) => value.startsWith(PROXY_PROVIDER_PROTOCOL_PREFIX))
+  const providerVendor = providerProtocol?.slice(PROXY_PROVIDER_PROTOCOL_PREFIX.length)
+  if (providerVendor && PROXY_PROVIDER_PATH_VENDORS[url.pathname] === providerVendor) {
+    const fields = PROXY_PROVIDER_SECRET_FIELDS[providerVendor] ?? ['apiKey']
+    for (const field of fields) {
+      const secretKey = field === 'apiKey'
+        ? `provider_secret_${providerVendor}`
+        : `provider_secret_${providerVendor}_${field}`
+      const secret = readSafeStorageValue(secretKey)
+      if (secret) url.searchParams.set(field, secret)
+    }
+    request.url = `${url.pathname}${url.search}`
+  }
+
   const authProtocol = protocols.find((value) => value.startsWith(PROXY_AUTH_PROTOCOL_PREFIX))
   if (!authProtocol) return
   try {
     const payload = authProtocol.slice(PROXY_AUTH_PROTOCOL_PREFIX.length)
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>
-    const url = new URL(request.url || '', 'http://localhost')
     for (const key of PROXY_SECRET_QUERY_KEYS) {
       const value = parsed[key]
       if (typeof value === 'string' && value.length > 0) url.searchParams.set(key, value)
