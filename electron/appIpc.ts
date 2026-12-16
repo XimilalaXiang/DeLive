@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, type BrowserWindow as BrowserWindowType, type IpcMain } from 'electron'
 import fs from 'fs'
+import path from 'path'
 import { assertTrustedSender, isPathAllowed } from './ipcSecurity'
 
 interface RegisterAppIpcOptions {
@@ -110,6 +111,45 @@ export function registerAppIpc(options: RegisterAppIpcOptions): void {
       if (!printWindow.isDestroyed()) printWindow.destroy()
     }
   })
+
+
+  options.ipcMain.handle(
+    'export-session-markdown-vault',
+    async (event, markdown: string, baseName: string) => {
+      assertTrustedSender(event, 'export-session-markdown-vault')
+      if (typeof markdown !== 'string' || typeof baseName !== 'string') {
+        return { ok: false, error: 'Invalid Markdown export request' }
+      }
+      const mainWindow = options.getMainWindow()
+      const dialogOptions = {
+        title: 'Select Obsidian vault folder',
+        properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'>,
+      }
+      const result = mainWindow
+        ? await dialog.showOpenDialog(mainWindow, dialogOptions)
+        : await dialog.showOpenDialog(dialogOptions)
+      if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true }
+
+      const safeBase = baseName
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
+        .replace(/\.+$/g, '')
+        .trim()
+        .slice(0, 120) || 'DeLive Session'
+      let targetPath = path.join(result.filePaths[0], `${safeBase}.md`)
+      let suffix = 2
+      while (fs.existsSync(targetPath)) {
+        targetPath = path.join(result.filePaths[0], `${safeBase}-${suffix}.md`)
+        suffix += 1
+      }
+      try {
+        await fs.promises.writeFile(targetPath, markdown, 'utf8')
+        return { ok: true, path: targetPath }
+      } catch (error) {
+        console.error('[AppIpc] Markdown vault export failed:', error)
+        return { ok: false, error: error instanceof Error ? error.message : String(error) }
+      }
+    },
+  )
 
   options.ipcMain.handle('minimize-to-tray', (event) => {
     assertTrustedSender(event, 'minimize-to-tray')

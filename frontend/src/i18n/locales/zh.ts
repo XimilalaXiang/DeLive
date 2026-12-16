@@ -423,6 +423,9 @@ export const zh = {
 
   // 预览弹窗
   preview: {
+    saveToObsidianVault: '保存到 Obsidian 库',
+    savedToVault: '已保存到 Obsidian 库',
+    vaultSaveFailed: '保存到 Obsidian 库失败',
     versionHistory: '版本历史',
     restoreVersion: '恢复此版本',
     editSegment: '编辑片段',

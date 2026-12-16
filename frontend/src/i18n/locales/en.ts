@@ -424,6 +424,9 @@ export const en: Translations = {
 
   // Preview modal
   preview: {
+    saveToObsidianVault: 'Save to Obsidian vault',
+    savedToVault: 'Saved to vault',
+    vaultSaveFailed: 'Vault save failed',
     versionHistory: 'Version History',
     restoreVersion: 'Restore this version',
     editSegment: 'Edit segment',

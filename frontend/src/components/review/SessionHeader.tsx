@@ -36,6 +36,7 @@ export function SessionHeader({
     (s) => s.sessions.find((sess) => sess.id === session.id),
   ) ?? session
   const [showExportMenu, setShowExportMenu] = useState(false)
+  const [vaultNotice, setVaultNotice] = useState<string | null>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
   const translatedText = liveSession.translatedTranscript?.text?.trim() || ''
   const hasContent = Boolean(liveSession.transcript || translatedText)
@@ -72,6 +73,27 @@ export function SessionHeader({
       console.error('[SessionHeader] Copy Markdown failed:', error)
     }
     setShowExportMenu(false)
+  }
+
+  const handleExportMarkdownToVault = async () => {
+    setShowExportMenu(false)
+    try {
+      const result = await window.electronAPI?.exportSessionMarkdownToVault(
+        buildSessionMarkdown(liveSession),
+        liveSession.title || 'DeLive Session',
+      )
+      if (!result) return
+      if (result.ok) {
+        setVaultNotice(t.preview.savedToVault)
+        window.setTimeout(() => setVaultNotice(null), 4000)
+      } else if (!result.canceled) {
+        console.error('[SessionHeader] Vault save failed:', result.error)
+        setVaultNotice(t.preview.vaultSaveFailed)
+      }
+    } catch (error) {
+      console.error('[SessionHeader] Vault save failed:', error)
+      setVaultNotice(t.preview.vaultSaveFailed)
+    }
   }
 
   const handleExportPdf = async () => {
@@ -165,6 +187,11 @@ export function SessionHeader({
             <span className="text-xs text-muted-foreground">
               {liveSession.transcript?.length || 0} {t.common.characters}
             </span>
+            {vaultNotice && (
+              <span className="text-xs text-muted-foreground" role="status">
+                {vaultNotice}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -213,6 +240,15 @@ export function SessionHeader({
                     <FileText className="w-4 h-4" />
                     Copy Markdown
                   </button>
+                  {window.electronAPI?.exportSessionMarkdownToVault && (
+                    <button
+                      onClick={() => void handleExportMarkdownToVault()}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                    >
+                      <FileText className="w-4 h-4" />
+                      {t.preview.saveToObsidianVault}
+                    </button>
+                  )}
                   <button
                     onClick={() => void handleExportDocx()}
                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"

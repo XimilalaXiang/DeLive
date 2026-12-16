@@ -424,6 +424,9 @@ export const ko: Translations = {
 
   // Preview modal
   preview: {
+    saveToObsidianVault: 'Obsidian 보관함에 저장',
+    savedToVault: '보관함에 저장됨',
+    vaultSaveFailed: '보관함 저장 실패',
     versionHistory: '버전 기록',
     restoreVersion: '이 버전 복원',
     editSegment: '세그먼트 편집',

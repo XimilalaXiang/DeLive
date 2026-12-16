@@ -143,7 +143,30 @@ try {
     throw new Error('Copy Markdown did not write the session to the clipboard')
   }
 
-  console.log(`E2E smoke OK: ${title} (audio decode ${decoded.size} bytes, review + markdown export OK)`)
+  // Save the same session Markdown into a local Obsidian-style vault folder.
+  const vaultDir = path.join(userDataDir, 'vault')
+  fs.mkdirSync(vaultDir, { recursive: true })
+  await app.evaluate(({ dialog }, dir) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+  }, vaultDir)
+  await page.locator('button').filter({ hasText: /Export|导出|내보내기/ }).last().click()
+  await page.locator('button').filter({ hasText: /Obsidian/ }).click()
+  let vaultFile = null
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const markdownFiles = fs.readdirSync(vaultDir).filter((name) => name.endsWith('.md'))
+    if (markdownFiles.length > 0) {
+      vaultFile = path.join(vaultDir, markdownFiles[0])
+      break
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  if (!vaultFile) throw new Error('Obsidian vault export did not write a Markdown file')
+  const vaultContent = fs.readFileSync(vaultFile, 'utf8')
+  if (!vaultContent.includes('E2E Seeded Session') || !vaultContent.includes('Seeded transcript.')) {
+    throw new Error('Obsidian vault export wrote unexpected Markdown content')
+  }
+
+  console.log(`E2E smoke OK: ${title} (audio decode ${decoded.size} bytes, review + markdown export + vault export OK)`)
 } finally {
   if (app) await app.close().catch(() => {})
   fs.rmSync(userDataDir, { recursive: true, force: true })
