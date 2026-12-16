@@ -16,7 +16,7 @@
     "build:electron": "tsc -p electron/tsconfig.json",
     "lint:frontend": "cd frontend && npm run lint",
     "test:frontend": "cd frontend && npm run test",
-    "check": "npm run lint:frontend && npm run test:frontend && npm run build && node scripts/check-ipc-sender-checks.mjs",
+    "check": "npm run lint:frontend && npm run test:frontend && npm run build && node scripts/check-ipc-sender-checks.mjs && npm run docs:check",
     "fetch:whisper-runtime": "node scripts/fetch-whisper-runtime.mjs",
     "stage:whisper-runtime": "node scripts/stage-whisper-runtime.mjs",
     "start": "electron .",
@@ -35,7 +35,8 @@
     "release:checksums": "node scripts/generate-checksums.mjs release-win release-mac release-linux",
     "verify:release": "node scripts/verify-release.mjs",
     "audit:assets": "node scripts/find-unused-assets.mjs",
-    "test:e2e": "node scripts/e2e-smoke.mjs"
+    "test:e2e": "node scripts/e2e-smoke.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
