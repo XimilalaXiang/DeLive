@@ -24,6 +24,8 @@ export interface FileTranscriptionJob {
   mistralFileId?: string
   /** Gladia-specific remote transcription job ID */
   gladiaTranscriptionId?: string
+  /** AssemblyAI-specific remote transcription ID */
+  assemblyaiTranscriptionId?: string
   sessionId?: string
   error?: string
   createdAt: number

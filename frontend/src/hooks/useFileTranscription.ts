@@ -10,6 +10,7 @@ import { throwUserError, userErrorMessage } from '../utils/userErrors'
 import type { FileTranscriptionConfig } from '../types/fileTranscription'
 import { waitForCompletion as sonioxWaitForCompletion, deleteTranscription as sonioxDeleteTranscription, deleteFile as sonioxDeleteFile } from '../utils/sonioxAsyncApi'
 import { waitForCompletion as gladiaWaitForCompletion } from '../utils/gladiaFileApi'
+import { waitForCompletion as assemblyaiWaitForCompletion } from '../utils/assemblyaiFileApi'
 import { getFileTranscriptionConfigError } from '../utils/fileTranscriptionRouting'
 import { buildProviderConnectConfig } from '../utils/providerConfig'
 import type { ProviderConfigData } from '../types'
@@ -23,6 +24,11 @@ import {
   gladiaUtterancesToTokens,
   sonioxTokenToStoredToken,
 } from '../services/fileTranscriptionAsyncExecutors'
+import {
+  assemblyaiExtractSpeakers,
+  assemblyaiUtterancesToSegments,
+  assemblyaiWordsToTokens,
+} from '../services/fileTranscriptionStreamExecutors'
 
 /* ─── Main hook ─────────────────────────────────────────────── */
 
@@ -133,10 +139,12 @@ export function useFileTranscription() {
     const job = useFileTranscriptionStore.getState().getJob(jobId)
     if (!job) return
     const provider = job.provider
-    if (provider !== 'soniox' && provider !== 'gladia') return
+    if (provider !== 'soniox' && provider !== 'gladia' && provider !== 'assemblyai') return
     const transcriptionId = provider === 'soniox'
       ? job.sonioxTranscriptionId
-      : job.gladiaTranscriptionId
+      : provider === 'gladia'
+        ? job.gladiaTranscriptionId
+        : job.assemblyaiTranscriptionId
     if (!transcriptionId) return
 
     const settingsState = useSettingsStore.getState()
@@ -182,7 +190,7 @@ export function useFileTranscription() {
             speakers: extractSpeakers(storedTokens),
             durationMs: storedTokens.length > 0 ? (storedTokens[storedTokens.length - 1].endMs ?? 0) : 0,
           }
-        } else {
+        } else if (provider === 'gladia') {
           const remote = await gladiaWaitForCompletion(apiKey, transcriptionId, onProgress, controller.signal)
           const utterances = remote.result?.transcription?.utterances ?? []
           const fullTranscript = remote.result?.transcription?.full_transcript ?? ''
@@ -201,6 +209,30 @@ export function useFileTranscription() {
             durationMs: remote.result?.metadata?.audio_duration
               ? remote.result.metadata.audio_duration * 1000
               : (storedTokens.length > 0 ? (storedTokens[storedTokens.length - 1].endMs ?? 0) : 0),
+          }
+        } else {
+          const remote = await assemblyaiWaitForCompletion(
+            apiKey,
+            transcriptionId,
+            controller.signal,
+            (status) => onProgress(status),
+          )
+          const words = remote.words ?? []
+          const utterances = remote.utterances ?? []
+          const durationMs = (remote.audio_duration ?? 0) * 1000
+          if (!remote.text && words.length === 0) {
+            throw new Error('AssemblyAI returned an empty transcription result')
+          }
+          result = {
+            transcript: remote.text ?? '',
+            tokens: words.length > 0
+              ? assemblyaiWordsToTokens(words)
+              : [{ text: remote.text ?? '', isFinal: true, startMs: 0, endMs: durationMs }],
+            segments: utterances.length > 0
+              ? assemblyaiUtterancesToSegments(utterances)
+              : [{ text: (remote.text ?? '').trim(), startMs: 0, endMs: durationMs, isFinal: true }],
+            speakers: assemblyaiExtractSpeakers(utterances),
+            durationMs,
           }
         }
 

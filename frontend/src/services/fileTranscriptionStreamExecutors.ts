@@ -249,7 +249,7 @@ export async function executeDeepgram(
 }
 
 
-function assemblyaiWordsToTokens(words: AssemblyAIWord[]): TranscriptTokenData[] {
+export function assemblyaiWordsToTokens(words: AssemblyAIWord[]): TranscriptTokenData[] {
   return words.map((w) => ({
     text: w.text,
     isFinal: true as const,
@@ -261,7 +261,7 @@ function assemblyaiWordsToTokens(words: AssemblyAIWord[]): TranscriptTokenData[]
 }
 
 
-function assemblyaiUtterancesToSegments(utterances: AssemblyAIUtterance[]): TranscriptSegment[] {
+export function assemblyaiUtterancesToSegments(utterances: AssemblyAIUtterance[]): TranscriptSegment[] {
   return utterances.map((u) => ({
     text: u.text,
     startMs: u.start,
@@ -272,7 +272,7 @@ function assemblyaiUtterancesToSegments(utterances: AssemblyAIUtterance[]): Tran
 }
 
 
-function assemblyaiExtractSpeakers(utterances: AssemblyAIUtterance[]): TranscriptSpeaker[] {
+export function assemblyaiExtractSpeakers(utterances: AssemblyAIUtterance[]): TranscriptSpeaker[] {
   const speakerSet = new Set<string>()
   for (const u of utterances) {
     if (u.speaker) speakerSet.add(u.speaker)
@@ -312,7 +312,7 @@ export async function executeAssemblyAI(
   )
   console.debug('[AssemblyAI] Transcription created:', transcriptId)
 
-  updateJob(jobId, { progress: 40 })
+  updateJob(jobId, { assemblyaiTranscriptionId: transcriptId, progress: 40 })
 
   const result = await assemblyaiWaitForCompletion(apiKey, transcriptId, signal, (status) => {
     const progressMap: Record<string, number> = { queued: 40, processing: 60 }

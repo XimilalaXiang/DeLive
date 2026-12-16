@@ -116,6 +116,7 @@ export function FileTranscriptionProgress({
             {onResume && job.status === 'error' && (
               (job.provider === 'soniox' && job.sonioxTranscriptionId)
               || (job.provider === 'gladia' && job.gladiaTranscriptionId)
+              || (job.provider === 'assemblyai' && job.assemblyaiTranscriptionId)
             ) && (
               <button
                 onClick={() => onResume(job.id)}
