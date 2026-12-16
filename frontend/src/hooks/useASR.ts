@@ -92,6 +92,9 @@ export function useASR(options: UseASROptions = {}) {
 
     captureRef.current.stop()
     await providerSessionRef.current.disconnect()
+    // Windowed/debounce providers flush their final window during disconnect.
+    // Apply those events before endCurrentSession builds the persisted snapshot.
+    transcriptBatcherRef.current?.flush()
     pendingAudioRef.current = []
     mediaRecorderBufferRef.current.reset()
     audioInputModeRef.current = null

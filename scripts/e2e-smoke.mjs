@@ -1,4 +1,5 @@
 import fs from 'fs'
+import http from 'http'
 import os from 'os'
 import path from 'path'
 import { _electron as electron } from 'playwright'
@@ -30,10 +31,49 @@ function makeSilentWav(durationSeconds = 1, sampleRate = 16000) {
   return buffer
 }
 
+
+const fakeProviderRequests = []
+const fakeProviderServer = http.createServer((req, res) => {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Content-Type': 'application/json',
+  }
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, headers)
+    res.end()
+    return
+  }
+  fakeProviderRequests.push(`${req.method} ${req.url}`)
+  if (req.method === 'POST' && req.url?.includes('/audio/transcriptions')) {
+    req.resume()
+    req.on('end', () => {
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({
+        text: 'Provider E2E transcript',
+        duration: 2,
+        segments: [{ text: 'Provider E2E transcript', start: 0, end: 2 }],
+      }))
+    })
+    return
+  }
+  if (req.method === 'GET' && req.url?.endsWith('/models')) {
+    res.writeHead(200, headers)
+    res.end(JSON.stringify({ data: [{ id: 'whisper' }] }))
+    return
+  }
+  res.writeHead(404, headers)
+  res.end(JSON.stringify({ error: 'not found' }))
+})
+await new Promise((resolve) => fakeProviderServer.listen(0, '127.0.0.1', resolve))
+const fakeProviderPort = fakeProviderServer.address().port
+const fakeProviderBaseUrl = `http://127.0.0.1:${fakeProviderPort}/v1`
+
 let app
 try {
   app = await electron.launch({
-    args: ['.', '--no-sandbox'],
+    args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '.'],
     cwd: process.cwd(),
     env,
     timeout: 60_000,
@@ -123,6 +163,42 @@ try {
     })
     db.close()
   })
+  await page.evaluate((baseUrl) => {
+    localStorage.setItem('desktoplive_settings', JSON.stringify({
+      currentVendor: 'local_openai',
+      providerConfigs: {
+        local_openai: {
+          baseUrl,
+          model: 'whisper',
+          languageHints: ['en'],
+        },
+      },
+      languageHints: ['en'],
+      aiPostProcess: { enabled: false },
+      openApi: { enabled: false },
+      cloudBackup: { enabled: false, provider: 'none', autoBackupOnComplete: false },
+    }))
+  }, fakeProviderBaseUrl)
+  await page.addInitScript(() => {
+    if (!navigator.mediaDevices) return
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ audio: true })
+      } catch (error) {
+        console.warn('[E2E] fake microphone unavailable, falling back to oscillator', error)
+        const context = new AudioContext()
+        const destination = context.createMediaStreamDestination()
+        const oscillator = context.createOscillator()
+        oscillator.frequency.value = 440
+        oscillator.connect(destination)
+        oscillator.start()
+        if (context.state === 'suspended') await context.resume()
+        window.__e2eAudioContext = context
+        window.__e2eOscillator = oscillator
+        return destination.stream
+      }
+    }
+  })
   await page.reload()
   await page.waitForSelector('#app-main', { state: 'attached', timeout: 60_000 })
   await page.locator('nav[aria-label="Main navigation"] button').nth(2).click()
@@ -138,7 +214,12 @@ try {
   // Export menu and Markdown copy are part of the review workflow.
   await page.locator('button').filter({ hasText: /Export|导出|내보내기/ }).last().click()
   await page.getByRole('button', { name: 'Copy Markdown' }).click()
-  const clipboardText = await app.evaluate(({ clipboard }) => clipboard.readText())
+  let clipboardText = ''
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    clipboardText = await app.evaluate(({ clipboard }) => clipboard.readText())
+    if (clipboardText.includes('E2E Seeded Session') && clipboardText.includes('Seeded transcript.')) break
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
   if (!clipboardText.includes('E2E Seeded Session') || !clipboardText.includes('Seeded transcript.')) {
     throw new Error('Copy Markdown did not write the session to the clipboard')
   }
@@ -166,8 +247,44 @@ try {
     throw new Error('Obsidian vault export wrote unexpected Markdown content')
   }
 
-  console.log(`E2E smoke OK: ${title} (audio decode ${decoded.size} bytes, review + markdown export + vault export OK)`)
+
+  // Exercise the live recording pipeline with a mocked display-capture stream
+  // and a real local OpenAI-compatible HTTP provider.
+  await page.locator('nav[aria-label="Main navigation"] button').nth(0).click()
+  const startButton = page.locator('button').filter({ hasText: /开始录制|Start Recording|녹음 시작/ }).first()
+  await startButton.waitFor({ timeout: 30_000 })
+  await startButton.click()
+  await new Promise((resolve) => setTimeout(resolve, 2500))
+  const stopButton = page.locator('button').filter({ hasText: /停止录制|Stop Recording|녹음 중지/ }).first()
+  await stopButton.click()
+  await page.getByText('Provider E2E transcript').first().waitFor({ timeout: 30_000 })
+  if (!fakeProviderRequests.some((entry) => entry.includes('/audio/transcriptions'))) {
+    throw new Error(`Local provider received no transcription request: ${JSON.stringify(fakeProviderRequests)}`)
+  }
+  let liveSessionSaved = false
+  for (let attempt = 0; attempt < 50 && !liveSessionSaved; attempt += 1) {
+    liveSessionSaved = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('delive-app', 5)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+      const sessions = await new Promise((resolve, reject) => {
+        const tx = db.transaction('sessions', 'readonly')
+        const req = tx.objectStore('sessions').getAll()
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+      })
+      db.close()
+      return sessions.some((item) => item.providerId === 'local_openai' && item.transcript?.includes('Provider E2E transcript'))
+    })
+    if (!liveSessionSaved) await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  if (!liveSessionSaved) throw new Error('Live recording session was not persisted')
+
+  console.log(`E2E smoke OK: ${title} (audio decode ${decoded.size} bytes, review + markdown export + vault export + live provider OK)`)
 } finally {
   if (app) await app.close().catch(() => {})
+  await new Promise((resolve) => fakeProviderServer.close(() => resolve(undefined)))
   fs.rmSync(userDataDir, { recursive: true, force: true })
 }
