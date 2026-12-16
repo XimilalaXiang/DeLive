@@ -16,6 +16,7 @@ describe('credential header policy', () => {
     expect(resolveCredentialSecretKey('https://api.deepgram.com/v1/listen', baseUrl)).toBe('provider_secret_deepgram')
     expect(resolveCredentialSecretKey('https://api.groq.com/openai/v1/audio/transcriptions', baseUrl)).toBe('provider_secret_groq')
     expect(resolveCredentialSecretKey('https://api.cloudflare.com/client/v4/accounts/abc', baseUrl)).toBe('provider_secret_cloudflare_apiToken')
+    expect(resolveCredentialSecretKey('https://api.soniox.com/v1/files', baseUrl)).toBe('provider_secret_soniox')
   })
 
   it('rejects other origins and paths outside the configured base path', () => {

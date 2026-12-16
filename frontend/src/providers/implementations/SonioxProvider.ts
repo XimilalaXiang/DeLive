@@ -4,6 +4,7 @@
  */
 
 import { BaseASRProvider } from '../base'
+import { getProxyWsUrl } from '../../utils/proxyUrl'
 import type {
   ASRProviderInfo,
   ProviderConfig,
@@ -11,7 +12,6 @@ import type {
   ASRVendor,
 } from '../../types/asr'
 import {
-  SONIOX_WEBSOCKET_URL,
   SONIOX_DEFAULT_MODEL,
   type SonioxConfig,
   type SonioxResponse,
@@ -209,10 +209,11 @@ export class SonioxProvider extends BaseASRProvider {
     this.setState('connecting')
     this.finalTokens = []
 
+    const proxyBaseUrl = await getProxyWsUrl('/ws/soniox')
     return new Promise((resolve, reject) => {
       try {
         console.log('[SonioxProvider] 建立 WebSocket 连接...')
-        this.ws = new WebSocket(SONIOX_WEBSOCKET_URL)
+        this.ws = new WebSocket(proxyBaseUrl)
 
         this.ws.onopen = () => {
           console.log('[SonioxProvider] WebSocket 已连接')

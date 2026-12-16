@@ -12,6 +12,7 @@ export const VAULT_PROVIDER_IDS = new Set([
   'siliconflow',
   'groq',
   'sixtydb',
+  'soniox',
 ])
 
 const PROVIDER_HOST_SECRET_KEYS: Record<string, string> = {

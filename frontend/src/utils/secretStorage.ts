@@ -135,7 +135,10 @@ export async function resolveApiKeysFromSafeStorage(
 
   const resolved = { ...settings }
 
-  if (resolved.apiKey === SAFE_STORAGE_PLACEHOLDER) {
+  if (
+    resolved.apiKey === SAFE_STORAGE_PLACEHOLDER
+    && !VAULT_PROVIDER_IDS.has(settings.currentVendor || 'soniox')
+  ) {
     const value = await window.electronAPI.safeStorageGet(safeStorageKeyFor('legacy_apiKey'))
     if (value) {
       resolved.apiKey = value

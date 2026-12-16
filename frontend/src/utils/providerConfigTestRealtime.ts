@@ -16,8 +16,9 @@ export const realtimeProviderConfigTesters: Partial<Record<ASRVendor, ProviderCo
       throwUserError('enterApiKey')
     }
 
+    const sonioxBaseUrl = await getProxyWsUrl('/ws/soniox')
     await new Promise<void>((resolve, reject) => {
-      const ws = new WebSocket('wss://stt-rt.soniox.com/transcribe-websocket')
+      const ws = new WebSocket(sonioxBaseUrl)
       const timeout = setTimeout(() => {
         ws.close()
         reject(new Error('连接超时，请检查网络'))

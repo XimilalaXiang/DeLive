@@ -79,7 +79,7 @@ describe('settingsSecretFields', () => {
     expect(safeStorageSet).toHaveBeenCalledWith(OPEN_API_TOKEN_STORAGE_KEY, 'dlv_open_api_token')
   })
 
-  it('loadSettings + setCurrentVendor no longer writes resolved plaintext back', async () => {
+  it('loadSettings keeps vault-managed legacy and Soniox keys as placeholders', async () => {
     const store = new Map<string, string>()
     ;(globalThis as { localStorage?: unknown }).localStorage = {
       getItem: (key: string) => store.get(key) ?? null,
@@ -90,12 +90,15 @@ describe('settingsSecretFields', () => {
       provider_secret_legacy_apiKey: 'sk-legacy-plain',
       provider_secret_soniox: 'sk-soniox-secret',
     }
+    const safeStorageGet = vi.fn(async (key: string) => safeValues[key] ?? null)
+    const configureAiCredentialProxy = vi.fn(async () => true)
     ;(globalThis as { window?: unknown }).window = {
       electronAPI: {
         safeStorageAvailable: async () => true,
-        safeStorageGet: async (key: string) => safeValues[key] ?? null,
+        safeStorageGet,
         safeStorageSet: async (key: string, value: string) => { safeValues[key] = value; return true },
         apiUpdateOpenApiConfig: () => {},
+        configureAiCredentialProxy,
       },
     }
     store.set('desktoplive_settings', JSON.stringify({
@@ -107,7 +110,11 @@ describe('settingsSecretFields', () => {
 
     const { useSettingsStore } = await import('../../stores/settingsStore')
     useSettingsStore.getState().loadSettings()
-    await vi.waitFor(() => expect(useSettingsStore.getState().settings.apiKey).toBe('sk-legacy-plain'))
+    await vi.waitFor(() => expect(useSettingsStore.getState().settings.providerConfigs?.soniox.apiKey).toBe('{{SAFE_STORAGE}}'))
+    expect(useSettingsStore.getState().settings.apiKey).toBe('{{SAFE_STORAGE}}')
+    expect(safeStorageGet).not.toHaveBeenCalledWith('provider_secret_legacy_apiKey')
+    expect(safeStorageGet).not.toHaveBeenCalledWith('provider_secret_soniox')
+    expect(configureAiCredentialProxy).toHaveBeenCalled()
 
     useSettingsStore.getState().setCurrentVendor('groq')
     const persisted = JSON.parse(store.get('desktoplive_settings') ?? '{}') as AppSettings

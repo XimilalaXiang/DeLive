@@ -11,6 +11,7 @@ import { attachAssemblyAIProxyServer } from '../shared/assemblyaiProxyCore'
 import { attachElevenLabsProxyServer } from '../shared/elevenlabsProxyCore'
 import { attachGladiaProxyServer } from '../shared/gladiaProxyCore'
 import { attachSixtydbProxyServer } from '../shared/sixtydbProxyCore'
+import { attachSonioxProxyServer } from './sonioxProxyCore'
 import { readSafeStorageValue } from './safeStorageStore'
 import { SAFE_STORAGE_PLACEHOLDER } from '../shared/credentialHeaderPolicy'
 
@@ -37,6 +38,7 @@ const PROXY_PROVIDER_PATH_VENDORS: Record<string, string> = {
   '/ws/elevenlabs': 'elevenlabs',
   '/ws/gladia': 'gladia',
   '/ws/sixtydb': 'sixtydb',
+  '/ws/soniox': 'soniox',
 }
 const PROXY_PROVIDER_SECRET_FIELDS: Record<string, readonly string[]> = {
   volc: ['appKey', 'accessKey'],
@@ -196,6 +198,9 @@ export async function startVolcProxyServer(): Promise<{ server: Server; port: nu
   const sixtydbWss = new WebSocketServer({ noServer: true })
   attachSixtydbProxyServer(sixtydbWss)
 
+  const sonioxWss = new WebSocketServer({ noServer: true })
+  attachSonioxProxyServer(sonioxWss)
+
   registerUpgradeRoute(server, '/ws/volc', volcWss)
   registerUpgradeRoute(server, '/ws/mistral', mistralWss)
   registerUpgradeRoute(server, '/ws/deepgram', deepgramWss)
@@ -203,6 +208,7 @@ export async function startVolcProxyServer(): Promise<{ server: Server; port: nu
   registerUpgradeRoute(server, '/ws/elevenlabs', elevenlabsWss)
   registerUpgradeRoute(server, '/ws/gladia', gladiaWss)
   registerUpgradeRoute(server, '/ws/sixtydb', sixtydbWss)
+  registerUpgradeRoute(server, '/ws/soniox', sonioxWss)
 
   let boundPort: number | null = null
   for (const port of FALLBACK_PORTS) {
