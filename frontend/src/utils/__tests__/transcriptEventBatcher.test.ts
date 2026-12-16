@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createTranscriptEventBatcher } from '../transcriptEventBatcher'
+import { createTranscriptEventBatcher, mergeTranscriptEvents } from '../transcriptEventBatcher'
 
 describe('createTranscriptEventBatcher', () => {
   it('coalesces events into one scheduled apply and preserves order', () => {
@@ -18,6 +18,20 @@ describe('createTranscriptEventBatcher', () => {
     expect(applied).toEqual([
       { type: 'tokens', tokens: [] },
       { type: 'partial-text', text: 'a' },
+    ])
+  })
+
+  it('merges adjacent token events while preserving other event boundaries', () => {
+    const merged = mergeTranscriptEvents([
+      { type: 'tokens', tokens: [{ text: 'a', isFinal: true }] },
+      { type: 'tokens', tokens: [{ text: 'b', isFinal: true }] },
+      { type: 'partial-text', text: 'c' },
+      { type: 'tokens', tokens: [{ text: 'd', isFinal: true }] },
+    ])
+    expect(merged).toEqual([
+      { type: 'tokens', tokens: [{ text: 'a', isFinal: true }, { text: 'b', isFinal: true }] },
+      { type: 'partial-text', text: 'c' },
+      { type: 'tokens', tokens: [{ text: 'd', isFinal: true }] },
     ])
   })
 

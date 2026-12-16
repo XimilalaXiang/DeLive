@@ -288,14 +288,16 @@ export function applyTranscriptEvent(
         }
       }
 
-      const finalTokens = addedFinalTokens.length > 0
-        ? state.finalTokens.concat(addedFinalTokens)
-        : state.finalTokens
+      // finalTokens is an append-only in-memory buffer. Copying the full
+      // array on every final token made long sessions O(N²); no UI selector
+      // reads finalTokens directly, snapshots materialize it periodically.
+      const hasExistingTokens = state.finalTokens.length > 0
+      const finalTokens = state.finalTokens
+      if (addedFinalTokens.length > 0) finalTokens.push(...addedFinalTokens)
       const finalTokensText = state.finalTokensText + addedFinalText
       const finalText = state.transcriptPrefix + finalTokensText
       const currentTranscript = finalText + nonFinalText
       const currentTranslatedTranscript = translatedFinalText + translatedNonFinalText
-      const hasExistingTokens = state.finalTokens.length > 0
       const baseSegments = hasExistingTokens ? state.currentSegments : []
       const baseSpeakers = hasExistingTokens ? state.currentSpeakers : []
       const shouldRebuildSegments = hasExistingTokens && state.currentSegments.length === 0

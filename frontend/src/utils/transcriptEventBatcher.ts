@@ -1,4 +1,5 @@
 import type { TranscriptEvent } from './transcriptState'
+import type { TranscriptToken } from '../types/asr'
 
 export interface TranscriptEventBatch {
   push: (event: TranscriptEvent) => void
@@ -11,6 +12,30 @@ export interface TranscriptEventBatch {
  * one store update / caption update per animation frame. Manual flush is used
  * before stop, switch and reconnect paths so order and data are preserved.
  */
+
+/** Merge consecutive additive token events without changing event order. */
+export function mergeTranscriptEvents(events: TranscriptEvent[]): TranscriptEvent[] {
+  const merged: TranscriptEvent[] = []
+  let pendingTokens: TranscriptToken[] | null = null
+  const flushTokens = () => {
+    if (pendingTokens) {
+      merged.push({ type: 'tokens', tokens: pendingTokens })
+      pendingTokens = null
+    }
+  }
+  for (const event of events) {
+    if (event.type === 'tokens') {
+      if (!pendingTokens) pendingTokens = []
+      pendingTokens.push(...event.tokens)
+      continue
+    }
+    flushTokens()
+    merged.push(event)
+  }
+  flushTokens()
+  return merged
+}
+
 export function createTranscriptEventBatcher(
   apply: (events: TranscriptEvent[]) => void,
   schedule?: (flush: () => void) => void,
@@ -32,7 +57,7 @@ export function createTranscriptEventBatcher(
     if (pending.length === 0) return
     const events = pending
     pending = []
-    apply(events)
+    apply(mergeTranscriptEvents(events))
   }
 
   return {
