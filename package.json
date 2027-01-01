@@ -49,10 +49,10 @@
     "@types/ws": "^8.18.2",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^45.7.0",
+    "electron": "^45.8.2",
     "electron-builder": "^25.1.8",
     "mermaid": "^11.17.2",
-    "playwright": "^1.66.0",
+    "playwright": "^1.66.1",
     "png-to-ico": "^3.0.2",
     "sharp": "^0.35.6",
     "typescript": "^5.0.0",
@@ -199,14 +199,14 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
-    "adm-zip": "^0.6.1",
+    "@aws-sdk/client-s3": "^3.1198.0",
+    "adm-zip": "^0.7.2",
     "cors": "^2.8.6",
     "electron-updater": "^6.8.11",
     "express": "^4.22.3",
     "ffmpeg-static": "^5.3.0",
-    "https-proxy-agent": "^7.0.6",
+    "https-proxy-agent": "^7.0.7",
     "pako": "^2.2.0",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   }
 }
